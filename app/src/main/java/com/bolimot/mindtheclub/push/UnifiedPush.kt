@@ -2,16 +2,30 @@ package com.bolimot.mindtheclub.push
 
 import android.content.Context
 import androidx.core.content.edit
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import com.bolimot.mindtheclub.BuildConfig
 import com.bolimot.mindtheclub.billing.TrialManager
 import com.bolimot.mindtheclub.crypto.KeyManager
 import com.bolimot.mindtheclub.functions.InstallationIdentity
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.start.App
+import com.bolimot.mindtheclub.start.syncFirebaseTokenInBackground
+import com.bolimot.mindtheclub.tools.MySelf
 import com.google.firebase.Firebase
 import com.google.firebase.functions.functions
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import org.unifiedpush.android.connector.UnifiedPush
+import java.util.concurrent.TimeUnit
 
 /*
  * mtcx only: the wake-up channel is UnifiedPush instead of FCM.
@@ -39,6 +53,7 @@ object PushEndpointStore {
     private const val KEY_P256DH = "p256dh"
     private const val KEY_AUTH = "auth"
     private const val KEY_PUBLISHED = "publishedUrl"
+    private const val KEY_PUBLISHED_AT = "publishedAt"
 
     private fun prefs(context: Context) =
         context.createDeviceProtectedStorageContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -66,7 +81,112 @@ object PushEndpointStore {
     fun published(context: Context = App.context()): String? = prefs(context).getString(KEY_PUBLISHED, null)
 
     fun setPublished(url: String?, context: Context = App.context()) {
-        prefs(context).edit { if (url == null) remove(KEY_PUBLISHED) else putString(KEY_PUBLISHED, url) }
+        prefs(context).edit {
+            if (url == null) {
+                remove(KEY_PUBLISHED); remove(KEY_PUBLISHED_AT)
+            } else {
+                putString(KEY_PUBLISHED, url)
+                putLong(KEY_PUBLISHED_AT, System.currentTimeMillis())
+            }
+        }
+    }
+
+    /** When the endpoint was last published successfully; 0 when never (or before 1100). */
+    fun publishedAt(context: Context = App.context()): Long = prefs(context).getLong(KEY_PUBLISHED_AT, 0L)
+}
+
+/**
+ * Re-publishes the endpoint even when this phone believes it is already published.
+ *
+ * The server can lose pushEndpoints/{id} while the phone keeps the same endpoint:
+ * sendUnifiedPush deletes it on a 404/410 from the distributor, and nothing else ever told
+ * the phone. publishedUrl then still equals the endpoint, onNewEndpoint and the start-up sync
+ * both see "in sync", and the phone stays unreachable for ever: every signal to it answers
+ * not-found, and a sender that gets not-found drops its pending queue for us. Measured on
+ * 28 Nov 2026 on a phone deaf since 23 Nov.
+ *
+ * The phone cannot read pushEndpoints, so it cannot check: it simply publishes again when the
+ * last success is older than REFRESH_AFTER_MS. It does it through syncFirebaseTokenInBackground
+ * with the published marker cleared, so the same guards apply as at start-up: a deactivated
+ * installation, or an identity now owned by another installation (which deactivates us instead
+ * of taking the identity back), never publishes.
+ *
+ * Runs once a day from a periodic job, so a phone whose app is never opened heals too, and at
+ * app start when the last publish is stale. Cost: two light callables per phone per day at most.
+ */
+class PushEndpointRefreshWorker(
+    context: Context,
+    params: WorkerParameters
+) : CoroutineWorker(context, params) {
+
+    companion object {
+        private const val TAG = "PushEndpointRefresh"
+        private const val PERIODIC_NAME = "PushEndpointRefreshPeriodic"
+        private const val NOW_NAME = "PushEndpointRefreshNow"
+        private const val REFRESH_AFTER_MS = 12 * 60 * 60 * 1000L
+        private const val PERIOD_HOURS = 24L
+        private const val MAX_ATTEMPTS = 3
+
+        // The periodic job and the start-up job can run together; one publish is enough.
+        private val lock = Mutex()
+
+        private fun isStale(context: Context): Boolean =
+            System.currentTimeMillis() - PushEndpointStore.publishedAt(context) > REFRESH_AFTER_MS
+
+        private fun network() = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        /**
+         * Daily job (KEEP: its rhythm survives app starts), plus an immediate one when the last
+         * publish is stale. The immediate one waits a little so the register round trip and the
+         * start-up sync, which run at the same moment, settle first.
+         */
+        fun schedule(context: Context) {
+            val wm = WorkManager.getInstance(context)
+            wm.enqueueUniquePeriodicWork(
+                PERIODIC_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<PushEndpointRefreshWorker>(PERIOD_HOURS, TimeUnit.HOURS)
+                    .setConstraints(network())
+                    .build()
+            )
+            if (isStale(context)) {
+                wm.enqueueUniqueWork(
+                    NOW_NAME,
+                    ExistingWorkPolicy.KEEP,
+                    OneTimeWorkRequestBuilder<PushEndpointRefreshWorker>()
+                        .setInitialDelay(30, TimeUnit.SECONDS)
+                        .setConstraints(network())
+                        .build()
+                )
+            }
+        }
+    }
+
+    override suspend fun doWork(): Result = lock.withLock {
+        val context = applicationContext
+        if (InstallationIdentity.isDeactivated(context)) return@withLock Result.success()
+        val myUserId = MySelf.userId() ?: return@withLock Result.success()
+        // No endpoint yet: onNewEndpoint publishes it when the distributor answers.
+        if (PushEndpointStore.current(context) == null) return@withLock Result.success()
+        if (!isStale(context)) return@withLock Result.success()
+
+        debugLine(TAG, "Last publish is stale, publishing the endpoint again")
+        // Cleared marker: the sync sees "never published" and runs its full path. If it fails,
+        // the marker stays cleared, so the next start-up sync or onNewEndpoint publishes too.
+        PushEndpointStore.setPublished(null, context)
+        syncFirebaseTokenInBackground(myUserId)
+
+        when {
+            PushEndpointStore.publishedAt(context) > 0L -> Result.success()
+            InstallationIdentity.isDeactivated(context) -> Result.success()
+            runAttemptCount + 1 >= MAX_ATTEMPTS -> {
+                debugLine(TAG, "Endpoint not published after $MAX_ATTEMPTS attempts")
+                Result.success()
+            }
+            else -> Result.retry()
+        }
     }
 }
 
@@ -133,6 +253,7 @@ object UnifiedPushSetup {
         // distributor (what the AppTab notice asks) registers straight away.
         if (started || !hasDistributor(context)) return
         started = true
+        PushEndpointRefreshWorker.schedule(context.applicationContext)
         UnifiedPush.tryUseCurrentOrDefaultDistributor(context) { success ->
             if (!success) {
                 val installed = UnifiedPush.getDistributors(context)
