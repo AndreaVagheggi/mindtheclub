@@ -163,6 +163,11 @@
     <string name="update_downloading">Downloading the update…</string>
     <string name="update_allow_install">To update, allow MindTheClub to install apps, then tap Check for updates again</string>
     <string name="update_failed">The update could not be installed, try again later</string>
+    <string name="member_card_asked">Request sent to %1$s, the group admin. The contact will arrive in your chat with %1$s: tap it there to add it.</string>
+    <string name="member_card_no_admin">For your security, a contact can only be added through someone who already has it. No admin of this group is among your contacts: ask a mutual contact to share it with you.</string>
+    <string name="member_card_failed">Could not send the request, try again later</string>
+    <string name="not_a_contact_notice">%1$s no longer has you among their contacts: your messages are not delivered. Ask them to add you again.</string>
+    <string name="not_a_contact_channel">Contacts</string>
     <string name="feedback_prompt_title">We value your opinion</string>
     <string name="feedback_prompt_body">Could you spare 2 minutes to tell us what you think of MindTheClub?</string>
     <string name="feedback_prompt_yes">Give feedback</string>

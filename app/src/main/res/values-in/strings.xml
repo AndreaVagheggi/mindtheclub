@@ -164,6 +164,11 @@
     <string name="update_downloading">Mengunduh pembaruan…</string>
     <string name="update_allow_install">Untuk memperbarui, izinkan MindTheClub menginstal aplikasi, lalu ketuk lagi Periksa pembaruan</string>
     <string name="update_failed">Pembaruan tidak dapat dipasang, coba lagi nanti</string>
+    <string name="member_card_asked">Permintaan dikirim ke %1$s, admin grup. Kontak akan masuk ke chat kamu dengan %1$s: ketuk di sana untuk menambahkannya.</string>
+    <string name="member_card_no_admin">Demi keamananmu, kontak hanya bisa ditambahkan melalui orang yang sudah memilikinya. Tidak ada admin grup ini di kontakmu: minta teman bersama untuk membagikannya kepadamu.</string>
+    <string name="member_card_failed">Tidak dapat mengirim permintaan, coba lagi nanti</string>
+    <string name="not_a_contact_notice">%1$s tidak lagi menyimpanmu di kontaknya: pesanmu tidak terkirim. Minta dia menambahkanmu lagi.</string>
+    <string name="not_a_contact_channel">Kontak</string>
     <string name="feedback_prompt_title">Pendapatmu penting bagi kami</string>
     <string name="feedback_prompt_body">Bisakah kamu meluangkan 2 menit untuk memberi tahu kami pendapatmu tentang MindTheClub?</string>
     <string name="feedback_prompt_yes">Beri masukan</string>

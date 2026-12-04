@@ -69,6 +69,7 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.DateNavigatorAdapter
 import com.bolimot.mindtheclub.adapters.MessagesAdapter
 import com.bolimot.mindtheclub.adapters.TypingIndicatorAdapter
+import com.bolimot.mindtheclub.contactAcquisition.MemberCard
 import com.bolimot.mindtheclub.contactAcquisition.NewPeerDialog
 import com.bolimot.mindtheclub.contactAcquisition.acquiringNewContact
 import com.bolimot.mindtheclub.crypto.KeyManager
@@ -2731,9 +2732,23 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 messagesAdapter.removeSelection()
                 toggleMenu(false)
 
+                // A group member comes with no key we can trust, so a direct request could only
+                // ever be refused (see MemberCard): ask a group admin who is our contact to send
+                // us the member's card instead.
                 val senderId = message.originalSenderId ?: message.fromUserId
-                val dialog = NewPeerDialog.newInstance(senderId, getString(R.string.member), "")
-                dialog.show(supportFragmentManager, "confirmNewPeer")
+                val groupId = message.chatGroupId ?: return@setOnClickListener
+                lifecycleScope.launch {
+                    val text = when (val outcome = MemberCard.request(applicationContext, groupId, senderId)) {
+                        is MemberCard.Outcome.Asked -> getString(R.string.member_card_asked, outcome.adminName)
+                        MemberCard.Outcome.NoAdminContact -> getString(R.string.member_card_no_admin)
+                        MemberCard.Outcome.Failed -> getString(R.string.member_card_failed)
+                    }
+                    if (isFinishing || isDestroyed) return@launch
+                    AlertDialog.Builder(this@ChatScreen)
+                        .setMessage(text)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
             }
             wrapperLayout.addView(requestContactView)
         }

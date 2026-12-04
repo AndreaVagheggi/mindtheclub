@@ -162,6 +162,11 @@
     <string name="update_downloading">Update wird heruntergeladen…</string>
     <string name="update_allow_install">Erlaube MindTheClub, Apps zu installieren, und tippe dann erneut auf Nach Updates suchen</string>
     <string name="update_failed">Das Update konnte nicht installiert werden, versuche es später erneut</string>
+    <string name="member_card_asked">Anfrage an %1$s, Admin der Gruppe, gesendet. Der Kontakt kommt in deinem Chat mit %1$s an: tippe ihn dort an, um ihn hinzuzufügen.</string>
+    <string name="member_card_no_admin">Zu deiner Sicherheit kann ein Kontakt nur über jemanden hinzugefügt werden, der ihn bereits hat. Kein Admin dieser Gruppe ist in deinen Kontakten: bitte einen gemeinsamen Kontakt, ihn mit dir zu teilen.</string>
+    <string name="member_card_failed">Anfrage konnte nicht gesendet werden, versuche es später erneut</string>
+    <string name="not_a_contact_notice">%1$s hat dich nicht mehr in den Kontakten: deine Nachrichten werden nicht zugestellt. Bitte darum, dich wieder hinzuzufügen.</string>
+    <string name="not_a_contact_channel">Kontakte</string>
     <string name="feedback_prompt_title">Deine Meinung ist uns wichtig</string>
     <string name="feedback_prompt_body">Hast du 2 Minuten Zeit, um uns zu sagen, was du von MindTheClub hältst?</string>
     <string name="feedback_prompt_yes">Feedback geben</string>

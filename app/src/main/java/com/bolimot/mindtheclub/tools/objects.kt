@@ -83,6 +83,17 @@ object Notify {
     const val CONTACT_REQUEST = "contactRequest"
     const val CANCEL_TRANSFER = "cancelTransfer"
 
+    // A group member asks a group admin (who is their contact) for another member's contact
+    // card: the admin added that member from their own contacts, so the card carries a key the
+    // requester can trust. Content "memberUserId#groupId". See contactAcquisition/memberCard.kt.
+    const val MEMBER_CARD_REQUEST = "memberCardRequest"
+
+    // Receiver to sender: a direct (non group) message from someone who is not among my
+    // contacts was refused. Sent together with CANCEL_TRANSFER, which is what actually stops
+    // the sender, older builds included; this one only lets an updated sender explain why.
+    // Older versions ignore unknown types.
+    const val NOT_A_CONTACT = "notAContact"
+
     // Liveness probe used before choosing who to send a heavy group message to. Both travel on
     // the instant path, so they carry the 15 second TTL: an answer arriving two minutes later is
     // not an answer, the sender has moved on. See PeerProbe for why the flag in the delivery
