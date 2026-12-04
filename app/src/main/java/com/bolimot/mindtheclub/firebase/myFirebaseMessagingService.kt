@@ -57,6 +57,8 @@ import com.bolimot.mindtheclub.receiving.DataSyncService
 import com.bolimot.mindtheclub.receiving.checkIfMessageIsCompleted
 import com.bolimot.mindtheclub.receiving.missingChunksByContent
 import com.bolimot.mindtheclub.sending.computeDeliveryDocId
+import com.bolimot.mindtheclub.contactAcquisition.MemberCard
+import com.bolimot.mindtheclub.functions.showNotAContactNotice
 import com.bolimot.mindtheclub.sending.handleGroupDeliveryConfirmation
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
 import com.bolimot.mindtheclub.sending.promoteGroupAggregate
@@ -1155,6 +1157,32 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                     reSendMessage(fromUserId, messageId, missingItems, applicationContext)
                 } catch(ex: Exception){
                     debugLine(tag, "Exception on someMissing reception: ${ex.message}")
+                }
+            }
+
+            Notify.MEMBER_CARD_REQUEST -> {
+                debugLine(tag, "Member card request from $fromUserId")
+                channelId?.let { payload ->
+                    appScope.launch {
+                        try {
+                            MemberCard.serve(applicationContext, fromUserId, payload)
+                        } catch (ex: Exception) {
+                            debugLine(tag, "Exception on memberCardRequest: ${ex.message}")
+                        }
+                    }
+                }
+            }
+
+            Notify.NOT_A_CONTACT -> {
+                // CANCEL_TRANSFER, sent with it, already stopped the message: this only
+                // tells the user why it will never arrive.
+                debugLine(tag, "$fromUserId does not have me among contacts: $channelId")
+                appScope.launch {
+                    try {
+                        showNotAContactNotice(applicationContext, fromUserId)
+                    } catch (ex: Exception) {
+                        debugLine(tag, "Exception on notAContact: ${ex.message}")
+                    }
                 }
             }
 

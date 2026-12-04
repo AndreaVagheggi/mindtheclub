@@ -8,25 +8,22 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.Support
-import com.bolimot.mindtheclub.dataModels.MessageData
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
 import com.bolimot.mindtheclub.database.peer.PeerRepository
 import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getMessageRepository
-import com.bolimot.mindtheclub.functions.getMessageViewModel
 import com.bolimot.mindtheclub.functions.guid
 import com.bolimot.mindtheclub.functions.saveBitmapFromUri
+import com.bolimot.mindtheclub.functions.sendContactCard
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
-import com.bolimot.mindtheclub.sending.sendMessage
 import com.bolimot.mindtheclub.sending.sendProfile
 import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bolimot.mindtheclub.tools.Notify
-import com.bolimot.mindtheclub.tools.Type
 import com.google.firebase.firestore.ktx.firestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -156,45 +153,9 @@ class PeerViewModel(application: Application, private val repository: PeerReposi
         }
     }
 
+    // Body moved to functions/contactCard.kt, so the FCM service can send a card too.
     private suspend fun sendContact(contactUserId: String, remoteUserId: String) {
-        try {
-            val peer = getPeer(contactUserId) ?: return
-
-            val profileString = Json.encodeToString(peer)
-            if(profileString.isEmpty()) return
-
-            val myUserId = MySelf.userId()
-            if(myUserId.isNullOrEmpty()) return
-
-            val profilePicture = peer.picture?.takeIf { it != "null" && it.isNotEmpty() } ?: ""
-
-            val messageViewModel = getMessageViewModel(myUserId, remoteUserId)
-
-            val message = Message(
-                0,
-                myUserId,
-                remoteUserId,
-                guid(),
-                "",
-                "",
-                0,
-                profileString,
-                null,
-                null,
-                profilePicture,
-                Type.CONTACT,
-                null,
-                System.currentTimeMillis(),
-                "",
-                null
-            )
-
-            if (messageViewModel.insert(message)) {
-                sendMessage(MessageData.fromMessage(message))
-            }
-        } catch (ex: Exception) {
-            debugLine("sendContact", "Cannot send contact: ${ex.message}")
-        }
+        sendContactCard(contactUserId, remoteUserId)
     }
 
     fun broadcastMyProfileToAllPeers() {

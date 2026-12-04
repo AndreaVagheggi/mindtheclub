@@ -162,6 +162,11 @@
     <string name="update_downloading">Téléchargement de la mise à jour…</string>
     <string name="update_allow_install">Pour mettre à jour, autorise MindTheClub à installer des applis, puis touche à nouveau Rechercher des mises à jour</string>
     <string name="update_failed">La mise à jour n\'a pas pu être installée, réessaie plus tard</string>
+    <string name="member_card_asked">Demande envoyée à %1$s, administrateur du groupe. Le contact arrivera dans ta discussion avec %1$s : touche-le pour l\'ajouter.</string>
+    <string name="member_card_no_admin">Pour ta sécurité, un contact ne peut être ajouté que par quelqu\'un qui l\'a déjà. Aucun administrateur de ce groupe n\'est dans tes contacts : demande à un contact commun de te le partager.</string>
+    <string name="member_card_failed">Impossible d\'envoyer la demande, réessaie plus tard</string>
+    <string name="not_a_contact_notice">%1$s ne t\'a plus dans ses contacts : tes messages ne sont pas distribués. Demande-lui de t\'ajouter à nouveau.</string>
+    <string name="not_a_contact_channel">Contacts</string>
     <string name="feedback_prompt_title">Ton avis compte pour nous</string>
     <string name="feedback_prompt_body">Peux-tu prendre 2 minutes pour nous dire ce que tu penses de MindTheClub ?</string>
     <string name="feedback_prompt_yes">Donner mon avis</string>

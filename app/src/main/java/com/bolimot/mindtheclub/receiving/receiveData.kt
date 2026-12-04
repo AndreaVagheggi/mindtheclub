@@ -6,6 +6,7 @@ import com.bolimot.mindtheclub.database.inbox.InboxDao
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.outbox.Outbox
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
+import com.bolimot.mindtheclub.functions.DirectContactGate
 import com.bolimot.mindtheclub.functions.contentKeyOf
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
@@ -48,6 +49,17 @@ suspend fun receiveData(remoteUserId: String,
     val incomingContentKey = contentKeyOf(message)
     if (CancelledTransferRegistry.isContentCancelled(App.context(), incomingContentKey)) {
         debugLine("receiveData", "Content $incomingContentKey was refused, dropping chunk ${message.sequenceNo}")
+        return
+    }
+
+    // A DIRECT message only from a contact: a fellow group member who is not (or no longer)
+    // one gets through the FCM gate for the group's sake, and their direct message would be
+    // saved and notified with no chat to show it (see DirectContactGate). Group traffic carries
+    // chatGroupId and is untouched; a profile is how a contact is acquired, so it must pass.
+    if (message.chatGroupId.isNullOrEmpty() && message.type != Type.PROFILE &&
+        !DirectContactGate.isKnownContact(App.context(), remoteUserId)
+    ) {
+        DirectContactGate.refuse(App.context(), remoteUserId, message.messageId)
         return
     }
 

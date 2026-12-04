@@ -23,6 +23,8 @@ private val WAKE_TYPES = setOf(
     Notify.PENDING,
     Notify.SEND_ME,
     Notify.CONTACT_REQUEST,
+    // The requester is waiting for the card: one per tap, never periodic.
+    Notify.MEMBER_CARD_REQUEST,
     Notify.CANCEL_TRANSFER,
     Notify.GROUP,
     Notify.GROUP_REMOVED,
