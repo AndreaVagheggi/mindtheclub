@@ -1,11 +1,13 @@
 package com.bolimot.mindtheclub.fragments
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -55,7 +57,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import androidx.paging.LoadState
 import com.bolimot.mindtheclub.views.InviteActivity
-import com.bolimot.mindtheclub.views.OptionsActivity
 import com.bolimot.mindtheclub.views.AppTab
 
 class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDialog.BlockPeerListener {
@@ -63,6 +64,7 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
     private lateinit var viewModel: PeerViewModel
     private lateinit var peersAdapter: PeersAdapter
     private lateinit var addContactButtonContainer: FrameLayout
+    private lateinit var emptyState: View
 
     private var isTransparent = false
     private var clubbyRow: View? = null
@@ -381,30 +383,23 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
                 }
         }
 
-        val inviteFriendButton = view.findViewById<View>(R.id.inviteFriendButton)
-        val emptyListText = view.findViewById<View>(R.id.emptyListText)
-        val emptyListHelp = view.findViewById<View>(R.id.emptyListHelp)
+        emptyState = view.findViewById(R.id.emptyState)
+        emptyState.applyNavigationBarPadding()
 
-        // Same screen the toolbar gear opens, where Clubby and the MTC team are switched on.
-        emptyListHelp.setOnClickListener {
-            startActivity(Intent(requireContext(), OptionsActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            })
+        view.findViewById<View>(R.id.emptyAddFriend).setOnClickListener { openInvite() }
+
+        // Not built yet: the group invite sent through other apps, and clubs.
+        view.findViewById<View>(R.id.emptyCreateGroup).setOnClickListener {
+            showToast(getString(R.string.coming_soon), requireContext())
+        }
+        view.findViewById<View>(R.id.emptyCreateClub).setOnClickListener {
+            showToast(getString(R.string.coming_soon), requireContext())
         }
 
-        inviteFriendButton.setOnClickListener {
-            val name = MySelf.name()?.trim() ?: ""
-            val userId = MySelf.userId() ?: ""
-            val bio = MySelf.bio()?.trim() ?: ""
-
-            if (listOf(name, userId).any { it.isEmpty() }) {
-                showToast("No profile to share", requireContext())
-                return@setOnClickListener
-            }
-
-            val fingerprint = com.bolimot.mindtheclub.crypto.KeyManager.getMyPublicKeyFingerprint() ?: ""
-            val payload = "mtc;$name;$userId;$bio;$fingerprint"
-            startActivity(Intent(requireContext(), InviteActivity::class.java).putExtra("payload", payload))
+        view.findViewById<View>(R.id.emptySupport).apply {
+            // The support phone itself: there is no team to add.
+            if (Support.isMe()) visibility = View.GONE
+            setOnClickListener { openSupportChat() }
         }
 
         lifecycleScope.launch {
@@ -412,10 +407,7 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
                 // The pinned pseudo peers are filtered out of the adapter, so an empty adapter
                 // means no real contacts, exactly when the empty state should show.
                 val isEmpty = loadStates.refresh is LoadState.NotLoading && peersAdapter.itemCount == 0
-                val visibility = if (isEmpty) View.VISIBLE else View.GONE
-                inviteFriendButton.visibility = visibility
-                emptyListText.visibility = visibility
-                emptyListHelp.visibility = visibility
+                showEmptyState(isEmpty)
 
                 // Peer table changes (a new message bumps lastMessageAt) land here too: keep the
                 // pinned rows' previews in sync.
@@ -510,6 +502,101 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         selectedIds.forEach { userId ->
             notifyRemotePeer(userId, gId, Notify.GROUP, groupName)
         }
+    }
+
+    private fun openInvite() {
+        val name = MySelf.name()?.trim() ?: ""
+        val userId = MySelf.userId() ?: ""
+        val bio = MySelf.bio()?.trim() ?: ""
+
+        if (listOf(name, userId).any { it.isEmpty() }) {
+            showToast("No profile to share", requireContext())
+            return
+        }
+
+        val fingerprint = com.bolimot.mindtheclub.crypto.KeyManager.getMyPublicKeyFingerprint() ?: ""
+        val payload = "mtc;$name;$userId;$bio;$fingerprint"
+        startActivity(Intent(requireContext(), InviteActivity::class.java).putExtra("payload", payload))
+    }
+
+    /**
+     * The empty state takes the place of the group button, which needs contacts to select. It
+     * animates only when it appears, not on every load state the adapter emits.
+     */
+    private fun showEmptyState(show: Boolean) {
+        addContactButtonContainer.visibility = if (show) View.GONE else View.VISIBLE
+        val target = if (show) View.VISIBLE else View.GONE
+        if (emptyState.visibility == target) return
+        emptyState.visibility = target
+        if (show) animateEmptyStateIn()
+    }
+
+    /** Staggered rise of the empty state, skipped when the user turned animations off. */
+    private fun animateEmptyStateIn() {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        val root = view ?: return
+        val rise = 24 * resources.displayMetrics.density
+        // Material 3 "emphasized decelerate" easing, for elements entering the screen.
+        val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+        listOf(
+            R.id.emptyStateTitle, R.id.emptyStateBody, R.id.emptyAddFriend,
+            R.id.emptyCreateGroup, R.id.emptyCreateClub, R.id.emptySupport
+        ).forEachIndexed { index, id ->
+            root.findViewById<View>(id).apply {
+                alpha = 0f
+                translationY = rise
+                animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(index * 50L)
+                    .setDuration(400L)
+                    .setInterpolator(emphasizedDecelerate)
+                    .start()
+            }
+        }
+    }
+
+    /**
+     * Same paths as the Options switch: the first time, the disclosure and the contact request;
+     * already known but hidden, show it again and re-send the request in case the support phone
+     * lost us. Connected: open the chat.
+     */
+    private fun openSupportChat() {
+        val activity = requireActivity()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val peer = Support.getPeer(activity)
+            if (peer == null) {
+                Support.confirmAndConnect(activity) { added ->
+                    if (added && isAdded) {
+                        showToast(getString(R.string.support_connecting), activity)
+                        showSupportInList()
+                    }
+                }
+                return@launch
+            }
+
+            Support.setVisible(activity, true)
+            Support.resendContactRequest(activity)
+            showSupportInList()
+
+            if (peer.status == Contact.ACTIVE) {
+                startActivity(Intent(activity, ChatScreen::class.java).apply {
+                    putExtra("userId", peer.userId)
+                    putExtra("name", peer.name)
+                    putExtra("bio", peer.bio)
+                    putExtra("picture", peer.picture)
+                })
+            } else {
+                showToast(getString(R.string.support_connecting), activity)
+            }
+        }
+    }
+
+    /** The list reads the MTC team option only when paging data is emitted, and no onResume
+     *  follows a dialog: reload so the team row appears now. */
+    private fun showSupportInList() {
+        supportShown = true
+        viewModel.reloadPeers()
     }
 
     private fun revertNavigationBarTransparency() {

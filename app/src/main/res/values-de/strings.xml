@@ -220,8 +220,17 @@
     <string name="invite_friends">Freunde einladen</string>
     <string name="invite_tab_sms">SMS</string>
     <string name="invite_tab_share">Andere Apps</string>
-    <string name="contact_list_empty">Deine Kontaktliste ist leer</string>
-    <string name="empty_list_help">Brauchst du Hilfe? Lerne Clubby kennen, unseren KI-Support, oder chatte mit dem MindTheClub-Team. <u>Du findest beides in den Optionen.</u></string>
+    <!-- Empty contact list: the first steps of a new user -->
+    <string name="empty_welcome_title">Willkommen im Club</string>
+    <string name="empty_welcome_body">Deine Chats gehen von deinem Handy zu ihrem, Peer-to-Peer und Ende-zu-Ende-verschlüsselt.</string>
+    <string name="empty_add_friend">Freund hinzufügen</string>
+    <string name="empty_add_friend_sub">Wähle aus deinen Kontakten oder teile einen Einladungslink</string>
+    <string name="empty_create_group">Gruppe erstellen</string>
+    <string name="empty_create_group_sub">Lade eine ganze Gruppe über andere Apps, E-Mail und mehr ein</string>
+    <string name="empty_create_club">Club erstellen</string>
+    <string name="empty_create_club_sub">Eine Community rund um das, was du liebst</string>
+    <string name="empty_support_sub">Ein echter Mensch antwortet, meist innerhalb von 48 Stunden</string>
+    <string name="coming_soon">Demnächst verfügbar</string>
     <string name="invite_share_other">Mit anderen Apps teilen</string>
     <string name="contacts_permission_needed">Die Kontaktberechtigung wird benötigt, um dein Adressbuch anzuzeigen</string>
     <string name="no_sms_app">Keine Messaging-App gefunden</string>
@@ -287,7 +296,7 @@
     <string name="assistant_enable_accept">Aktivieren</string>
 
     <!-- Chat with the MTC team (support contact) -->
-    <string name="show_support">Mit dem MTC-Team chatten</string>
+    <string name="show_support">Mit dem MTC-Supportteam sprechen</string>
     <string name="show_support_help">Fügt das MindTheClub-Team zu deinen Kontakten hinzu, damit du uns Fragen stellen, Probleme melden oder Ideen teilen kannst. Wenn du die Option ausschaltest, wird der Kontakt ausgeblendet; die Unterhaltung bleibt erhalten und ist wieder da, sobald du sie einschaltest.</string>
     <string name="support_dialog_title">Mit dem MTC-Team chatten?</string>
     <string name="support_dialog_text">Damit wird das MindTheClub-Team als ganz normaler Kontakt zu deinen Kontakten hinzugefügt.\n\n• Der Chat ist Peer-to-Peer und Ende-zu-Ende-verschlüsselt, wie alle deine anderen Chats.\n• Das Team sieht deinen Profilnamen, deine Bio und dein Bild, wie jeder Kontakt. Sonst nichts: weder deine anderen Chats noch deine Kontakte.\n• Es antwortet ein echter Mensch, meist innerhalb von 48 Stunden.\n\nDu kannst den Kontakt jederzeit wieder ausblenden, indem du diese Option ausschaltest.</string>

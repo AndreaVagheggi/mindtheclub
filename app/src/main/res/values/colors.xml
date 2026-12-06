@@ -49,6 +49,18 @@
     <!-- AI Assistant (Clubby) name in the chat list -->
     <color name="assistant_name">#1E88E5</color>
 
+    <!-- Empty contact list: the four first steps -->
+    <color name="empty_state_title">#1A1C1E</color>
+    <color name="empty_state_supporting">#4F5661</color>
+    <color name="empty_state_row">#EEF2F7</color>
+    <color name="empty_state_primary">#0277BD</color>
+    <color name="empty_state_group_bg">#DCD0F7</color>
+    <color name="empty_state_group_fg">#4A2F95</color>
+    <color name="empty_state_club_bg">#C6EAD9</color>
+    <color name="empty_state_club_fg">#16664A</color>
+    <color name="empty_state_support_bg">#FAD9AE</color>
+    <color name="empty_state_support_fg">#7E4A0C</color>
+
     <!-- Onboarding typography (tweak these to refine the look) -->
     <color name="onboarding_background">#FAFAFA</color>
     <color name="onboarding_title_text">#1A1A1A</color>

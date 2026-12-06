@@ -221,8 +221,17 @@
     <string name="invite_friends">Invite friends</string>
     <string name="invite_tab_sms">SMS</string>
     <string name="invite_tab_share">Other apps</string>
-    <string name="contact_list_empty">Your contact list is empty</string>
-    <string name="empty_list_help">Need help? Meet Clubby, our AI support, or chat with the MindTheClub team. <u>Find them in Options.</u></string>
+    <!-- Empty contact list: the first steps of a new user -->
+    <string name="empty_welcome_title">Welcome to the Club</string>
+    <string name="empty_welcome_body">Your chats go from your phone to theirs, peer-to-peer and end-to-end encrypted.</string>
+    <string name="empty_add_friend">Add a friend</string>
+    <string name="empty_add_friend_sub">Pick from your contacts or share an invite link</string>
+    <string name="empty_create_group">Create a group</string>
+    <string name="empty_create_group_sub">Invite a whole group through other apps, email and more</string>
+    <string name="empty_create_club">Create a club</string>
+    <string name="empty_create_club_sub">A community around what you love</string>
+    <string name="empty_support_sub">A real person answers, usually within 48 hours</string>
+    <string name="coming_soon">Coming soon</string>
     <string name="invite_share_other">Share with other apps</string>
     <string name="contacts_permission_needed">Contacts permission is needed to show your address book</string>
     <string name="no_sms_app">No messaging app found</string>
@@ -287,7 +296,7 @@
     <string name="assistant_enable_accept">Turn on</string>
 
     <!-- Chat with the MTC team (support contact) -->
-    <string name="show_support">Chat with the MTC team</string>
+    <string name="show_support">Talk to the MTC support team</string>
     <string name="show_support_help">Adds the MindTheClub team to your contacts, so you can ask us questions, report a problem or share ideas. Turning it off hides the contact; your conversation is kept and comes back when you turn it on again.</string>
     <string name="support_dialog_title">Chat with the MTC team?</string>
     <string name="support_dialog_text">This adds the MindTheClub team to your contacts, as a normal contact.\n\n• The chat is peer-to-peer and end-to-end encrypted, like all your other chats.\n• The team will see your profile name, bio and picture, as any contact does. Nothing else: not your other chats, not your contacts.\n• A real person answers, usually within 48 hours.\n\nYou can hide the contact again at any time by turning this option off.</string>

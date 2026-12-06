@@ -222,8 +222,17 @@
     <string name="invite_friends">Undang teman</string>
     <string name="invite_tab_sms">SMS</string>
     <string name="invite_tab_share">Aplikasi lain</string>
-    <string name="contact_list_empty">Daftar kontak Anda kosong</string>
-    <string name="empty_list_help">Butuh bantuan? Kenali Clubby, dukungan AI kami, atau chat dengan tim MindTheClub. <u>Temukan di Opsi.</u></string>
+    <!-- Empty contact list: the first steps of a new user -->
+    <string name="empty_welcome_title">Selamat datang di klub</string>
+    <string name="empty_welcome_body">Chatmu dikirim dari ponselmu ke ponsel mereka, peer-to-peer dan terenkripsi end-to-end.</string>
+    <string name="empty_add_friend">Tambah teman</string>
+    <string name="empty_add_friend_sub">Pilih dari kontakmu atau bagikan tautan undangan</string>
+    <string name="empty_create_group">Buat grup</string>
+    <string name="empty_create_group_sub">Undang seluruh grup lewat aplikasi lain, email, dan lainnya</string>
+    <string name="empty_create_club">Buat klub</string>
+    <string name="empty_create_club_sub">Komunitas seputar hal yang kamu sukai</string>
+    <string name="empty_support_sub">Dijawab oleh orang sungguhan, biasanya dalam 48 jam</string>
+    <string name="coming_soon">Segera hadir</string>
     <string name="invite_share_other">Bagikan dengan aplikasi lain</string>
     <string name="contacts_permission_needed">Izin kontak diperlukan untuk menampilkan buku alamat Anda</string>
     <string name="no_sms_app">Tidak ada aplikasi pesan yang ditemukan</string>
@@ -288,7 +297,7 @@
     <string name="assistant_enable_accept">Aktifkan</string>
 
     <!-- Chat with the MTC team (support contact) -->
-    <string name="show_support">Chat dengan tim MTC</string>
+    <string name="show_support">Bicara dengan tim dukungan MTC</string>
     <string name="show_support_help">Menambahkan tim MindTheClub ke kontakmu, supaya kamu bisa bertanya, melaporkan masalah, atau berbagi ide. Jika dinonaktifkan, kontak ini disembunyikan; percakapanmu tetap tersimpan dan muncul lagi saat kamu mengaktifkannya kembali.</string>
     <string name="support_dialog_title">Chat dengan tim MTC?</string>
     <string name="support_dialog_text">Ini menambahkan tim MindTheClub ke kontakmu, sebagai kontak biasa.\n\n• Chat ini peer-to-peer dan terenkripsi end-to-end, seperti semua chatmu yang lain.\n• Tim akan melihat nama profil, bio, dan fotomu, seperti kontak lainnya. Tidak lebih: bukan chatmu yang lain, bukan kontakmu.\n• Yang menjawab adalah orang sungguhan, biasanya dalam 48 jam.\n\nKamu bisa menyembunyikan kontak ini lagi kapan saja dengan menonaktifkan opsi ini.</string>
