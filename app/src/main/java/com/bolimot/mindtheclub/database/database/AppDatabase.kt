@@ -25,6 +25,8 @@ import com.bolimot.mindtheclub.database.blockeduser.BlockedUser
 import com.bolimot.mindtheclub.database.blockeduser.BlockedUserDao
 import com.bolimot.mindtheclub.database.groupMessageStatus.GroupMessageStatus
 import com.bolimot.mindtheclub.database.groupMessageStatus.GroupMessageStatusDao
+import com.bolimot.mindtheclub.database.memberProfile.MemberProfile
+import com.bolimot.mindtheclub.database.memberProfile.MemberProfileDao
 
 @Database(entities = [
     Reaction::class,
@@ -36,8 +38,9 @@ import com.bolimot.mindtheclub.database.groupMessageStatus.GroupMessageStatusDao
     Outbox::class,
     BlockedUser::class,
     Message::class,
-    GroupMessageStatus::class],
-    version = 1066)
+    GroupMessageStatus::class,
+    MemberProfile::class],
+    version = 1067)
 
 abstract class AppDatabase : RoomDatabase() {
     abstract fun peerDao(): PeerDao
@@ -49,6 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun reactionDao(): ReactionDao
     abstract fun blockedUserDao(): BlockedUserDao
     abstract fun groupMessageStatusDao(): GroupMessageStatusDao
+    abstract fun memberProfileDao(): MemberProfileDao
 
     companion object {
         @Volatile
@@ -164,6 +168,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Name, bio and picture of group members who are not contacts (MemberProfileExchange).
+        // A new table only: nothing existing is touched.
+        private val MIGRATION_1066_1067 = object : Migration(1066, 1067) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+            CREATE TABLE IF NOT EXISTS MemberProfile (
+                userId TEXT NOT NULL,
+                name TEXT NOT NULL,
+                bio TEXT,
+                picture TEXT,
+                fetchedAt INTEGER NOT NULL,
+                PRIMARY KEY(userId)
+            )
+        """.trimIndent())
+            }
+        }
+
         /**
          * The single source of truth for the migration chain. EVERY builder that opens a database
          * with this class MUST use this array.
@@ -184,6 +205,7 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_1063_1064,
             MIGRATION_1064_1065,
             MIGRATION_1065_1066,
+            MIGRATION_1066_1067,
         )
 
         private fun buildDatabase(context: Context): AppDatabase {

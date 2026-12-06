@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.MembersAdapter
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.dataModels.ReceivedRequest
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.peer.PeerRepository
@@ -40,6 +41,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -98,6 +100,8 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
             putExtra("bio", request.bio)
             putExtra("picture", request.picture)
             putExtra("fromChat", true)
+            // Lets PeerView offer "Request contact" for a member who is not a contact.
+            putExtra("groupId", groupId)
         }
         startActivity(intent)
     }
@@ -179,6 +183,13 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
         }
 
         setupFirestoreListener()
+
+        // A member profile that lands while the list is open replaces "Member" in place.
+        viewLifecycleOwner.lifecycleScope.launch {
+            MemberProfileExchange.changes(requireContext().applicationContext).drop(1).collect {
+                showMembers()
+            }
+        }
     }
 
     private fun setupFirestoreListener() {
@@ -229,30 +240,7 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 debugLine("GroupMembers", "Found ${memberUserIds.size} members (excluding self)")
 
                 lifecycleScope.launch {
-                    val membersList = withContext(Dispatchers.IO) {
-                        memberUserIds.map { userId ->
-                            val peer = viewModel.getPeer(userId)
-                            if (peer != null) {
-                                ReceivedRequest(
-                                    userId = peer.userId,
-                                    name = peer.name,
-                                    bio = peer.bio,
-                                    picture = peer.picture,
-                                    role = membersMap[userId]
-                                )
-                            } else {
-                                debugLine("GroupMembers", "Peer not found locally for $userId")
-                                ReceivedRequest(
-                                    userId = userId,
-                                    name = membersMap[userId] ?: "Unknown",
-                                    bio = null,
-                                    picture = null,
-                                    role = membersMap[userId]
-                                )
-                            }
-                        }
-                    }
-                    membersAdapter.submitList(membersList)
+                    showMembers()
 
                     // Update local Peer with latest picture URL from Firestore
                     if (!pictureUrl.isNullOrEmpty()) {
@@ -266,6 +254,29 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 membersAdapter.submitList(emptyList())
             }
         }
+    }
+
+    /**
+     * Builds the list from the last snapshot. A contact shows as such; a non contact shows their
+     * member profile, asked for in the background when missing, and "Member" until it arrives.
+     */
+    private suspend fun showMembers() {
+        val context = context?.applicationContext ?: return
+        val fallbackName = getString(R.string.member)
+        val roles = currentRoles
+        val membersList = withContext(Dispatchers.IO) {
+            currentMemberUserIds.map { userId ->
+                val identity = MemberProfileExchange.resolve(context, userId, groupId)
+                ReceivedRequest(
+                    userId = userId,
+                    name = identity.displayName ?: fallbackName,
+                    bio = identity.bio,
+                    picture = identity.picture,
+                    role = roles[userId]
+                )
+            }
+        }
+        if (isAdded) membersAdapter.submitList(membersList)
     }
 
     private fun showHeader() {

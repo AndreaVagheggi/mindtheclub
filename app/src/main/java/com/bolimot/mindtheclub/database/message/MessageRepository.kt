@@ -9,6 +9,7 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.room.Transaction
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
 import com.bolimot.mindtheclub.functions.DeliveryHealth
 import com.bolimot.mindtheclub.functions.GroupSeenTracker
@@ -94,7 +95,9 @@ class MessageRepository(private val messageDao: MessageDao) {
         val message = messageDao.getMessage(messageId) ?: return null
         val userId = message.originalSenderId ?: message.fromUserId
 
-        return getPeerViewModel().getPeer(userId)?.picture
+        // A non contact member's picture comes from their member profile. No groupId: asking is
+        // left to getPeerName, called for the same bubble.
+        return MemberProfileExchange.resolve(App.context(), userId, null).picture
     }
 
     suspend fun groupMessageExists(chatGroupId: String, senderId: String, date: Long): Boolean {
@@ -133,7 +136,8 @@ class MessageRepository(private val messageDao: MessageDao) {
         val message = messageDao.getMessage(messageId) ?: return null
         val userId = message.originalSenderId ?: message.fromUserId
 
-        return getPeerViewModel().getPeer(userId)?.name
+        // Contact name, else the member profile of a non contact (asked for when missing).
+        return MemberProfileExchange.resolve(App.context(), userId, message.chatGroupId).displayName
     }
 
     suspend fun getProfilePic(messageId: String): String? {

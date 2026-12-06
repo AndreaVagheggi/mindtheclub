@@ -14,8 +14,8 @@ import com.bolimot.mindtheclub.adapters.ReactionsAdapter
 import com.bolimot.mindtheclub.database.reaction.Reaction
 import com.bolimot.mindtheclub.database.reaction.ReactionManager
 import com.bolimot.mindtheclub.database.reaction.groupByEmoji
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.functions.getMessageRepository
-import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.sending.sendReaction
 import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.tools.MySelf
@@ -79,19 +79,22 @@ class ReactionsBottomSheet : BottomSheetDialogFragment() {
     }
 
     private suspend fun toItems(reactions: List<Reaction>): List<ReactionItem> {
-        val peerViewModel = getPeerViewModel()
         val myUserId = MySelf.userId()
+        val context = requireContext().applicationContext
+        // A non contact reactor is resolved through their member profile, asked for if missing.
+        val chatGroupId = getMessageRepository(context).getMessage(messageId)?.chatGroupId
 
         return reactions.map { reaction ->
             val isMe = reaction.reactorUserId == myUserId
-            val peer = if (isMe) null else peerViewModel.getPeer(reaction.reactorUserId)
+            val peer = if (isMe) null else
+                MemberProfileExchange.resolve(context, reaction.reactorUserId, chatGroupId)
 
             ReactionItem(
                 userId = reaction.reactorUserId,
                 name = if (isMe) {
                     getString(R.string.you)
                 } else {
-                    peer?.name?.takeIf { it.isNotEmpty() } ?: getString(R.string.member)
+                    peer?.displayName?.takeIf { it.isNotEmpty() } ?: getString(R.string.member)
                 },
                 // Own row: the picture cannot come from the peer table, we are not
                 // one of our own contacts, so getPeer would always return null.

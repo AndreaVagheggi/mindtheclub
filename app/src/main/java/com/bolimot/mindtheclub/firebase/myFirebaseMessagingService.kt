@@ -58,6 +58,7 @@ import com.bolimot.mindtheclub.receiving.checkIfMessageIsCompleted
 import com.bolimot.mindtheclub.receiving.missingChunksByContent
 import com.bolimot.mindtheclub.sending.computeDeliveryDocId
 import com.bolimot.mindtheclub.contactAcquisition.MemberCard
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.functions.showNotAContactNotice
 import com.bolimot.mindtheclub.sending.handleGroupDeliveryConfirmation
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
@@ -1168,6 +1169,19 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                             MemberCard.serve(applicationContext, fromUserId, payload)
                         } catch (ex: Exception) {
                             debugLine(tag, "Exception on memberCardRequest: ${ex.message}")
+                        }
+                    }
+                }
+            }
+
+            Notify.MEMBER_PROFILE_REQUEST -> {
+                debugLine(tag, "Member profile request from $fromUserId")
+                channelId?.let { groupId ->
+                    appScope.launch {
+                        try {
+                            MemberProfileExchange.serve(applicationContext, fromUserId, groupId)
+                        } catch (ex: Exception) {
+                            debugLine(tag, "Exception on memberProfileRequest: ${ex.message}")
                         }
                     }
                 }

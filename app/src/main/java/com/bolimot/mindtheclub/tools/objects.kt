@@ -88,6 +88,12 @@ object Notify {
     // requester can trust. Content "memberUserId#groupId". See contactAcquisition/memberCard.kt.
     const val MEMBER_CARD_REQUEST = "memberCardRequest"
 
+    // A group member asks a fellow member who is not their contact for name, bio and picture,
+    // to show them in the group instead of a generic "Member". Content "groupId". The answer is
+    // a Type.PROFILE message with SubType.MEMBER_PROFILE. Older versions ignore unknown types.
+    // See contactAcquisition/MemberProfileExchange.kt.
+    const val MEMBER_PROFILE_REQUEST = "memberProfileRequest"
+
     // Receiver to sender: a direct (non group) message from someone who is not among my
     // contacts was refused. Sent together with CANCEL_TRANSFER, which is what actually stops
     // the sender, older builds included; this one only lets an updated sender explain why.
@@ -189,6 +195,11 @@ object ProfileType {
 object SubType {
     const val REPLY = "reply"
     const val FORWARD = "forward"
+
+    // On a Type.PROFILE message: a display only profile for a fellow group member, never a
+    // contact acquisition. receiveProfile hands it to MemberProfileExchange before any contact
+    // logic runs.
+    const val MEMBER_PROFILE = "memberProfile"
 }
 
 object Type {
