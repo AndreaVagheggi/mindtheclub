@@ -52,7 +52,10 @@
     <!-- Empty contact list: the four first steps -->
     <color name="empty_state_title">#1A1C1E</color>
     <color name="empty_state_supporting">#4F5661</color>
-    <color name="empty_state_row">#EEF2F7</color>
+    <color name="empty_state_row">#FFFFFF</color>
+    <color name="empty_state_page">#F2F5F9</color>
+    <color name="empty_state_header_end">#4E6B8F</color>
+    <color name="empty_state_header_body">#FFFFFF</color>
     <color name="empty_state_primary">#0277BD</color>
     <color name="empty_state_group_bg">#DCD0F7</color>
     <color name="empty_state_group_fg">#4A2F95</color>

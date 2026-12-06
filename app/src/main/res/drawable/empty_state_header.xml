@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Welcome header of the empty contact list: the app bar colour flowing down into a curve. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="@color/empty_state_header_end"
+        android:startColor="@color/primary_opaque" />
+    <corners
+        android:bottomLeftRadius="36dp"
+        android:bottomRightRadius="36dp"
+        android:topLeftRadius="0dp"
+        android:topRightRadius="0dp" />
+</shape>

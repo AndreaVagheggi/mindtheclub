@@ -168,6 +168,9 @@
         <item name="cardBackgroundColor">@color/empty_state_row</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeWidth">0dp</item>
+        <!-- Otherwise rows whose corners differ (top, bottom) get extra inner padding and their
+             content shifts against the middle row. The content padding already clears corners. -->
+        <item name="cardPreventCornerOverlap">false</item>
     </style>
 
     <style name="EmptyStateRowContent">

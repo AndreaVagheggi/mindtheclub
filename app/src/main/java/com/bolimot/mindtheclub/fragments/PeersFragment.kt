@@ -1,5 +1,7 @@
 package com.bolimot.mindtheclub.fragments
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -7,6 +9,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.Interpolator
+import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -70,6 +76,9 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
     private var clubbyRow: View? = null
     private var noteToSelfRow: View? = null
     private var supportShown = false
+    private var welcomeShown = true
+    private val driftAnimators = mutableListOf<Animator>()
+    private var pendingEntrance: ViewTreeObserver.OnWindowFocusChangeListener? = null
 
     override fun onItemClick(peer: Peer) {
         debugLine("onItemClick", "Peer clicked")
@@ -121,8 +130,14 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         }
 
         refreshPinnedRows()
+        updateDrift()
 
         syncGroupPictures()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopDrift()
     }
 
     /**
@@ -149,6 +164,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
 
             divider?.visibility =
                 if (clubbyPeer != null || notePeer != null) View.VISIBLE else View.GONE
+
+            setWelcomeVisible(clubbyPeer == null && notePeer == null)
         }
     }
 
@@ -283,6 +300,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         // The selection dies with this view (search, fragment replaced): the toolbar must not
         // keep offering delete and forward for it.
         (activity as? AppTab)?.onSingleSelection(null)
+        view?.let { cancelPendingEntrance(it) }
+        stopDrift()
         super.onDestroyView()
     }
 
@@ -405,9 +424,15 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         lifecycleScope.launch {
             peersAdapter.loadStateFlow.collectLatest { loadStates ->
                 // The pinned pseudo peers are filtered out of the adapter, so an empty adapter
-                // means no real contacts, exactly when the empty state should show.
-                val isEmpty = loadStates.refresh is LoadState.NotLoading && peersAdapter.itemCount == 0
-                showEmptyState(isEmpty)
+                // means no real contacts. Shown only once the source has really answered: the
+                // adapter's very first state is NotLoading with zero items, before the database
+                // was read, and a reload after any peer change passes through Loading. Deciding
+                // there would flash the empty state at every start and replay its entrance.
+                when {
+                    peersAdapter.itemCount > 0 -> showEmptyState(false)
+                    loadStates.refresh is LoadState.NotLoading &&
+                            loadStates.append.endOfPaginationReached -> showEmptyState(true)
+                }
 
                 // Peer table changes (a new message bumps lastMessageAt) land here too: keep the
                 // pinned rows' previews in sync.
@@ -519,6 +544,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         startActivity(Intent(requireContext(), InviteActivity::class.java).putExtra("payload", payload))
     }
 
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
+
     /**
      * The empty state takes the place of the group button, which needs contacts to select. It
      * animates only when it appears, not on every load state the adapter emits.
@@ -528,32 +555,160 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         val target = if (show) View.VISIBLE else View.GONE
         if (emptyState.visibility == target) return
         emptyState.visibility = target
-        if (show) animateEmptyStateIn()
+        if (show) playEntrance()
+        updateDrift()
     }
 
-    /** Staggered rise of the empty state, skipped when the user turned animations off. */
-    private fun animateEmptyStateIn() {
-        if (!ValueAnimator.areAnimatorsEnabled()) return
+    /**
+     * The welcome header greets a user who has not done anything yet. Once Clubby or Note to
+     * myself is pinned the user is already in, and the header would only push the actions down.
+     */
+    private fun setWelcomeVisible(show: Boolean) {
         val root = view ?: return
-        val rise = 24 * resources.displayMetrics.density
+        welcomeShown = show
+        root.findViewById<View>(R.id.welcomeHeader).visibility = if (show) View.VISIBLE else View.GONE
+        val actions = root.findViewById<View>(R.id.emptyActions)
+        val params = actions.layoutParams as ViewGroup.MarginLayoutParams
+        // Overlapping the header's curve, or simply below the pinned rows.
+        val top = dpToPx(if (show) -48 else 24)
+        if (params.topMargin != top) {
+            params.topMargin = top
+            actions.layoutParams = params
+        }
+        updateDrift()
+    }
+
+    private val entranceIds = listOf(
+        R.id.welcomeHeader, R.id.emptyStateTitle, R.id.emptyStateBody, R.id.emptyAddFriend,
+        R.id.emptyCreateGroup, R.id.emptyCreateClub, R.id.emptySupport
+    )
+    private val entranceIconIds =
+        listOf(R.id.emptyCreateGroupIcon, R.id.emptyCreateClubIcon, R.id.emptySupportIcon)
+
+    /**
+     * Entrance of the empty state. It waits for the window to have focus, i.e. for the screen to
+     * be really on display: started earlier, it would play behind the activity transition (the
+     * first test showed nothing). Skipped when the user turned animations off.
+     */
+    private fun playEntrance() {
+        val root = view ?: return
+        cancelPendingEntrance(root)
+        val parts = entranceIds.map { root.findViewById<View>(it) }
+        val icons = entranceIconIds.map { root.findViewById<View>(it) }
+
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            (parts + icons).forEach {
+                it.animate().cancel()
+                it.alpha = 1f
+                it.translationY = 0f
+                it.scaleX = 1f
+                it.scaleY = 1f
+            }
+            return
+        }
+
+        // Hidden until the entrance runs, so nothing shows in its final place first.
+        parts.forEach {
+            it.animate().cancel()
+            it.alpha = 0f
+        }
+        if (root.hasWindowFocus()) {
+            runEntrance(root)
+            return
+        }
+        val listener = object : ViewTreeObserver.OnWindowFocusChangeListener {
+            override fun onWindowFocusChanged(hasFocus: Boolean) {
+                if (!hasFocus) return
+                cancelPendingEntrance(root)
+                runEntrance(root)
+            }
+        }
+        pendingEntrance = listener
+        root.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+    }
+
+    private fun cancelPendingEntrance(root: View) {
+        pendingEntrance?.let { root.viewTreeObserver.removeOnWindowFocusChangeListener(it) }
+        pendingEntrance = null
+    }
+
+    /** Header fades in, texts rise, the card and the rows spring up one after another, and the
+     *  icon tiles pop. About one second in all. */
+    private fun runEntrance(root: View) {
         // Material 3 "emphasized decelerate" easing, for elements entering the screen.
-        val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
-        listOf(
-            R.id.emptyStateTitle, R.id.emptyStateBody, R.id.emptyAddFriend,
-            R.id.emptyCreateGroup, R.id.emptyCreateClub, R.id.emptySupport
-        ).forEachIndexed { index, id ->
+        val enter = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+        val spring = OvershootInterpolator(1.4f)
+        val pop = OvershootInterpolator(2.5f)
+
+        fun rise(id: Int, delay: Long, distanceDp: Int, interpolator: Interpolator) {
             root.findViewById<View>(id).apply {
                 alpha = 0f
-                translationY = rise
+                translationY = dpToPx(distanceDp).toFloat()
                 animate()
                     .alpha(1f)
                     .translationY(0f)
-                    .setStartDelay(index * 50L)
-                    .setDuration(400L)
-                    .setInterpolator(emphasizedDecelerate)
+                    .setStartDelay(delay)
+                    .setDuration(550L)
+                    .setInterpolator(interpolator)
                     .start()
             }
         }
+
+        root.findViewById<View>(R.id.welcomeHeader).apply {
+            alpha = 0f
+            animate().alpha(1f).setStartDelay(0L).setDuration(300L).setInterpolator(enter).start()
+        }
+        rise(R.id.emptyStateTitle, 80L, 24, enter)
+        rise(R.id.emptyStateBody, 140L, 24, enter)
+        rise(R.id.emptyAddFriend, 220L, 48, spring)
+        listOf(R.id.emptyCreateGroup, R.id.emptyCreateClub, R.id.emptySupport)
+            .forEachIndexed { index, id -> rise(id, 300L + 70L * index, 48, spring) }
+        entranceIconIds.forEachIndexed { index, id ->
+            root.findViewById<View>(id).apply {
+                scaleX = 0.4f
+                scaleY = 0.4f
+                animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(420L + 70L * index)
+                    .setDuration(450L)
+                    .setInterpolator(pop)
+                    .start()
+            }
+        }
+    }
+
+    /** Slow float of the header shapes, only while the header is on screen and this fragment
+     *  is resumed, so it costs nothing anywhere else. */
+    private fun updateDrift() {
+        val root = view ?: return
+        val run = isResumed && emptyState.visibility == View.VISIBLE && welcomeShown &&
+                ValueAnimator.areAnimatorsEnabled()
+        if (!run) {
+            stopDrift()
+            return
+        }
+        if (driftAnimators.isNotEmpty()) return
+        listOf(
+            Triple(R.id.welcomeDecoSquare, 7000L, 10),
+            Triple(R.id.welcomeDecoCircle, 9000L, -12),
+            Triple(R.id.welcomeDecoPill, 8000L, 8)
+        ).forEach { (id, period, distanceDp) ->
+            driftAnimators += ObjectAnimator.ofFloat(
+                root.findViewById<View>(id), View.TRANSLATION_Y, 0f, dpToPx(distanceDp).toFloat()
+            ).apply {
+                duration = period
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                interpolator = AccelerateDecelerateInterpolator()
+                start()
+            }
+        }
+    }
+
+    private fun stopDrift() {
+        driftAnimators.forEach { it.cancel() }
+        driftAnimators.clear()
     }
 
     /**
