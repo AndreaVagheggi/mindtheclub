@@ -75,7 +75,12 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
     private lateinit var groupPicEditIcon: View
     private lateinit var groupNameEditText: TextInputEditText
     private lateinit var groupNameInputLayout: TextInputLayout
+    private lateinit var groupDescriptionEditText: TextInputEditText
+    private lateinit var groupDescriptionInputLayout: TextInputLayout
     private lateinit var membersLabel: View
+
+    /** The description as last read from the group document. */
+    private var groupDescription: String = ""
 
     private val getImageResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
@@ -137,6 +142,8 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
         groupPicEditIcon = view.findViewById(R.id.groupPicEditIcon)
         groupNameEditText = view.findViewById(R.id.groupNameEditText)
         groupNameInputLayout = view.findViewById(R.id.groupNameInputLayout)
+        groupDescriptionEditText = view.findViewById(R.id.groupDescriptionEditText)
+        groupDescriptionInputLayout = view.findViewById(R.id.groupDescriptionInputLayout)
         membersLabel = view.findViewById(R.id.membersLabel)
 
         view.findViewById<RecyclerView>(R.id.contactList).apply {
@@ -180,6 +187,28 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
             } else {
                 false
             }
+        }
+
+        // Wraps over several lines but keeps a Done key, like the name: Done saves.
+        groupDescriptionEditText.imeOptions = EditorInfo.IME_ACTION_DONE
+        groupDescriptionEditText.setRawInputType(
+            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        )
+        groupDescriptionEditText.setHorizontallyScrolling(false)
+        groupDescriptionEditText.maxLines = 4
+        groupDescriptionEditText.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                saveGroupDescriptionIfChanged()
+                val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.hideSoftInputFromWindow(v.windowToken, 0)
+                view.findViewById<View>(R.id.constraintLayout)?.requestFocus()
+                true
+            } else {
+                false
+            }
+        }
+        groupDescriptionEditText.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) saveGroupDescriptionIfChanged()
         }
 
         setupFirestoreListener()
@@ -233,6 +262,25 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 groupNameEditText.setText(groupName)
                 groupNameEditText.isEnabled = isAdmin
                 groupPicEditIcon.visibility = if (isAdmin) View.VISIBLE else View.GONE
+
+                val description = snapshot.getString("description").orEmpty()
+                if (description != groupDescription) {
+                    groupDescription = description
+                    // Kept on the local group row too (Peer.bio), for the screens that read it.
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        viewModel.getPeer(groupId)?.let {
+                            viewModel.updatePeerProfile(groupId, it.name, description, it.picture)
+                        }
+                    }
+                }
+                // Never overwrite what an admin is typing.
+                if (!groupDescriptionEditText.hasFocus()) {
+                    groupDescriptionEditText.setText(description)
+                }
+                groupDescriptionEditText.isEnabled = isAdmin
+                groupDescriptionInputLayout.visibility =
+                    if (isAdmin || description.isNotEmpty()) View.VISIBLE else View.GONE
+                (activity as? GroupMembersActivity)?.onGroupLoaded(groupName, isAdmin)
 
                 val memberUserIds = membersMap.keys.filter { it != localUserId }
                 currentMemberUserIds = memberUserIds
@@ -346,6 +394,27 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 debugLine("GroupMembers", "Group name updated to: $newName")
             } catch (e: Exception) {
                 debugLine("GroupMembers", "Error updating group name: ${e.message}")
+            }
+        }
+    }
+
+    private fun saveGroupDescriptionIfChanged() {
+        if (!isAdmin) return
+        val newDescription = groupDescriptionEditText.text.toString().trim()
+        if (newDescription == groupDescription) return
+        groupDescription = newDescription
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                db.collection("groups").document(groupId)
+                    .update("description", newDescription)
+                    .await()
+                viewModel.getPeer(groupId)?.let {
+                    viewModel.updatePeerProfile(groupId, it.name, newDescription, it.picture)
+                }
+                debugLine("GroupMembers", "Group description updated")
+            } catch (e: Exception) {
+                debugLine("GroupMembers", "Error updating group description: ${e.message}")
             }
         }
     }

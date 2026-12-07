@@ -16,7 +16,6 @@
     <string name="request_contact">Minta kontak</string>
     <string name="add_member">Tambah</string>
     <string name="remove_member">Keluarkan</string>
-    <string name="select_group">Pilih 2 kontak atau lebih untuk membuat grup</string>
     <string name="group_members">Anggota</string>
     <string name="new_group">Grup baru</string>
     <string name="member">Anggota</string>
@@ -53,9 +52,7 @@
     <string name="delete_club">Hapus klub</string>
     <string name="new_contact_requests">Permintaan kontak baru</string>
     <string name="club_members">Anggota klub</string>
-    <string name="add_message">Tambahkan kontak ini?</string>
     <string name="contact_not_added">Kontak tidak ditambahkan</string>
-    <string name="delete_message">Hapus kontak ini?</string>
     <string name="delete_club_message">Hapus klub ini?</string>
     <string name="share_profile">Bagikan</string>
     <string name="share_club">Bagikan klub</string>
@@ -233,6 +230,23 @@
     <string name="empty_create_club_sub">Komunitas seputar hal yang kamu sukai</string>
     <string name="empty_support_sub">Dijawab oleh orang sungguhan, biasanya dalam 48 jam</string>
     <string name="coming_soon">Segera hadir</string>
+    <string name="new_peer_label">Kontak baru</string>
+    <string name="new_peer_message">Tambahkan %1$s ke kontakmu untuk mulai chat.</string>
+    <string name="new_peer_secure">Chatmu dikirim dari ponselmu ke ponsel mereka, terenkripsi end-to-end.</string>
+    <string name="new_peer_not_now">Nanti saja</string>
+    <string name="new_peer_add">Tambah kontak</string>
+    <string name="delete_peer_warning">Semua pesan, foto, dan file yang kamu tukar dengan %1$s akan dihapus dari ponsel ini. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="delete_group_warning">Semua pesan, foto, dan file grup ini akan dihapus dari ponsel ini. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="invite_hero_title">Ajak orang-orangmu</string>
+    <string name="invite_hero_body">MindTheClub menghubungkanmu hanya dengan teman yang kamu undang.</string>
+    <string name="invite_share_link">Bagikan link undanganmu</string>
+    <string name="invite_share_link_sub">Aplikasi pesan, email, dan lainnya</string>
+    <string name="invite_search_hint">Cari kontak</string>
+    <string name="invite_search_clear">Hapus pencarian</string>
+    <string name="invite_sms_section">Undang lewat SMS</string>
+    <string name="invite_sms_section_sub">Dari kontak ponselmu</string>
+    <string name="invite_row_button">Undang</string>
+    <string name="invite_row_button_cd">Undang %1$s</string>
     <string name="invite_share_other">Bagikan dengan aplikasi lain</string>
     <string name="contacts_permission_needed">Izin kontak diperlukan untuk menampilkan buku alamat Anda</string>
     <string name="no_sms_app">Tidak ada aplikasi pesan yang ditemukan</string>
@@ -282,7 +296,6 @@
     <string name="perm_call_needs_mic">Akses mikrofon diperlukan untuk panggilan. Aktifkan di Setelan.</string>
     <string name="perm_call_needs_camera">Akses kamera dan mikrofon diperlukan untuk panggilan video. Aktifkan di Setelan.</string>
     <string name="open_settings">Buka Setelan</string>
-    <string name="invite_share_other_apps">Undang teman lewat aplikasi lain</string>
 
     <!-- AI Assistant -->
     <string name="assistant_name">Clubby</string>
@@ -354,9 +367,6 @@
         <item quantity="other">Uji coba gratis: sisa %1$d hari</item>
     </plurals>
 
-    <!-- Battery throttling banner on the main screen -->
-    <string name="battery_banner_text">Pesan bisa datang terlambat, ponsel ini membatasi aplikasi</string>
-    <string name="battery_banner_fix">Perbaiki</string>
     <string name="backup_banner_text">Sudah lama tidak ada cadangan. Jika ponsel ini hilang, pesan dan identitas ikut hilang</string>
     <string name="backup_banner_fix">Cadangkan</string>
 
@@ -426,4 +436,34 @@
     <string name="calling">Memanggil…</string>
     <string name="call_busy">Orang tersebut sedang menelepon</string>
     <string name="no_push_services_body">Ponsel ini tidak memiliki Google Play Services maupun microG. Tanpa salah satunya, MindTheClub tidak dapat menerima pesan dan panggilan. Anda dapat memasang microG lalu membuka aplikasi lagi.</string>
+
+    <!-- New group screen, group invite links and the main screen FAB menu -->
+    <string name="create_group_add_picture">Tambahkan foto grup</string>
+    <string name="create_group_description_hint">Deskripsi (opsional)</string>
+    <string name="create_group_link_info">Kamu akan mendapat tautan undangan untuk dibagikan di aplikasi apa pun. Siapa pun yang membukanya bergabung ke grup ini, tanpa menjadi kontakmu.</string>
+    <string name="create_group_invite_contacts">Undang kontak</string>
+    <string name="create_group_selected">%d dipilih</string>
+    <string name="create_group_and_invite">Buat dan undang</string>
+    <string name="create_group_and_invite_n">Buat dan undang %d</string>
+    <string name="create_group_creating">Membuat…</string>
+    <string name="create_group_failed">Grup tidak dapat dibuat. Periksa koneksi lalu coba lagi.</string>
+    <string name="create_group_remove_cd">Hapus %1$s</string>
+    <string name="group_invite_share_text">Gabung ke grupku \"%1$s\" di MindTheClub, aplikasi pesan pribadi peer-to-peer.</string>
+    <string name="group_invite_share_title">Gabung ke \"%1$s\" di MindTheClub</string>
+    <string name="group_invite_share_link">Bagikan tautan undangan</string>
+    <string name="group_invite_label">Undangan grup</string>
+    <string name="group_invite_by">Diundang oleh %1$s</string>
+    <string name="group_invite_privacy">Anggota akan melihat nama dan fotomu. Mereka tidak akan ditambahkan ke kontakmu.</string>
+    <string name="group_invite_join">Gabung</string>
+    <string name="group_joined">Kamu bergabung ke %1$s</string>
+    <string name="group_joined_by">Kamu bergabung ke %1$s, diundang oleh %2$s</string>
+    <string name="group_invite_full">Grup ini sudah penuh.</string>
+    <string name="group_invite_gone">Grup ini sudah tidak ada.</string>
+    <string name="group_invite_failed">Tidak dapat bergabung ke grup. Periksa koneksi lalu coba lagi.</string>
+    <string name="fab_invite_friend">Undang teman</string>
+    <string name="fab_menu_open">Buka menu</string>
+    <string name="fab_menu_close">Tutup menu</string>
+    <plurals name="group_invite_member_count">
+        <item quantity="other">%d anggota</item>
+    </plurals>
 </resources>

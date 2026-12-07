@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Group screen toolbar: the invite link, for admins (GroupMembersActivity). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/share_invite_link"
+        android:icon="@drawable/ic_link"
+        android:title="@string/group_invite_share_link"
+        android:visible="false"
+        app:iconTint="@color/white"
+        app:showAsAction="always" />
+</menu>

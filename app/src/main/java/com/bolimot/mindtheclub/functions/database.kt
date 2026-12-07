@@ -184,12 +184,18 @@ fun isGroupChat(message: Message): Boolean {
     return message.chatGroupId != null
 }
 
-suspend fun saveNewGroupAsPeer(gId: String, groupName: String): Boolean {
+/** A group is kept as a Peer row; its description lives in [Peer.bio], its picture URL in picture. */
+suspend fun saveNewGroupAsPeer(
+    gId: String,
+    groupName: String,
+    description: String = "",
+    picture: String = ""
+): Boolean {
     val newPeer = Peer(
         userId = gId,
         name = groupName,
-        bio = "",
-        picture = "",
+        bio = description,
+        picture = picture,
         uid = 0,
         token = "",
         status = Contact.ACTIVE,

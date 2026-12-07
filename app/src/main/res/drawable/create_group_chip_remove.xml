@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small grey disc with a white ring: the remove mark on a selected member's avatar. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#6F7680" />
+    <stroke
+        android:width="2dp"
+        android:color="@android:color/white" />
+</shape>

@@ -2,6 +2,7 @@ package com.bolimot.mindtheclub.contactAcquisition
 
 import android.app.Dialog
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
@@ -11,6 +12,9 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.database.peer.Peer
+import com.bolimot.mindtheclub.dialogs.dialogInitialOf
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.works.AcquireContactWorker
@@ -80,13 +84,22 @@ class NewPeerDialog : DialogFragment() {
         val view = inflater.inflate(R.layout.new_peer_dialog, null, false)
         builder.setView(view)
 
-        val nameView = view.findViewById<TextView>(R.id.name)
-        val bioView = view.findViewById<TextView>(R.id.bio)
+        val displayName = peer.name.trim()
+        view.findViewById<TextView>(R.id.name).text = displayName
+        view.findViewById<TextView>(R.id.dialogInitial).text = dialogInitialOf(displayName)
+        view.findViewById<TextView>(R.id.addMessage).text =
+            getString(R.string.new_peer_message, displayName)
 
-        nameView.text = peer.name
-        bioView.text = peer.bio
+        // The bio is optional: without one the line is removed, not left blank.
+        val bio = peer.bio?.trim().orEmpty()
+        view.findViewById<TextView>(R.id.bio).apply {
+            text = bio
+            visibility = if (bio.isEmpty()) View.GONE else View.VISIBLE
+        }
 
-        builder.setPositiveButton("Yes") { dialog, _ ->
+        val dialog = builder.create()
+
+        view.findViewById<View>(R.id.dialogConfirm).setOnClickListener {
             debugLine("NewPeerDialog", "Acquiring new peer")
 
             val inputData = workDataOf(
@@ -123,10 +136,17 @@ class NewPeerDialog : DialogFragment() {
                 fragmentActivity.finish()
             }
         }
-        builder.setNegativeButton("No") { dialog, _ ->
+        view.findViewById<View>(R.id.dialogCancel).setOnClickListener {
             dialog.dismiss()
         }
 
-        return builder.create()
+        popInOnShow(dialog, view.findViewById(R.id.dialogHero))
+
+        return dialog
+    }
+
+    override fun onStart() {
+        super.onStart()
+        fitMtcDialogWindow(dialog)
     }
 }

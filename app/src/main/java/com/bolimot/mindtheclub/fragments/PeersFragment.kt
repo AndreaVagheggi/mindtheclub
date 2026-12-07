@@ -40,22 +40,16 @@ import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getMessageRepository
-import com.bolimot.mindtheclub.functions.guid
-import com.bolimot.mindtheclub.functions.saveNewGroupAsPeer
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.notifications.MessageReceivedNotification
-import com.bolimot.mindtheclub.sending.notifyRemotePeer
 import com.bolimot.mindtheclub.start.BaseActivity
 import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.NO_PICTURE
-import com.bolimot.mindtheclub.tools.Notify
 import com.bolimot.mindtheclub.viewModel.PeerViewModel
 import com.bolimot.mindtheclub.viewModel.PeerViewModelFactory
-import com.bolimot.mindtheclub.views.GroupMembersActivity
 import com.bolimot.mindtheclub.views.PeerView
 import com.bumptech.glide.Glide
-import com.google.firebase.firestore.ktx.firestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -63,6 +57,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import androidx.paging.LoadState
 import com.bolimot.mindtheclub.views.InviteActivity
+import com.bolimot.mindtheclub.views.CreateGroupActivity
 import com.bolimot.mindtheclub.views.AppTab
 
 class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDialog.BlockPeerListener {
@@ -359,7 +354,7 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         }
 
         addContactButtonContainer = view.findViewById(R.id.fab_container)
-        val addGroupButton = view.findViewById<ImageButton>(R.id.fab_add_group)
+        setUpFabMenu(view)
 
         recyclerView.applyNavigationBarPadding()
 
@@ -371,15 +366,6 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
             extraPadding
         )
         recyclerView.applyNavigationBarPadding()
-
-        addGroupButton.setOnClickListener {
-            val selected = peersAdapter.getSelectedPeersUserId()
-            if (selected.size < 2) {
-                showToast(getString(R.string.select_group), requireContext())
-            } else {
-                showGroupCreationDialog(selected)
-            }
-        }
 
         val peerRepository = PeerRepository(DatabaseProvider.provideDatabase(requireContext()).peerDao())
         val factory = PeerViewModelFactory(requireActivity().application, peerRepository)
@@ -407,10 +393,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
 
         view.findViewById<View>(R.id.emptyAddFriend).setOnClickListener { openInvite() }
 
-        // Not built yet: the group invite sent through other apps, and clubs.
-        view.findViewById<View>(R.id.emptyCreateGroup).setOnClickListener {
-            showToast(getString(R.string.coming_soon), requireContext())
-        }
+        view.findViewById<View>(R.id.emptyCreateGroup).setOnClickListener { openCreateGroup() }
+        // Not built yet: clubs.
         view.findViewById<View>(R.id.emptyCreateClub).setOnClickListener {
             showToast(getString(R.string.coming_soon), requireContext())
         }
@@ -468,67 +452,6 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         })
     }
 
-    private fun createNewGroup(selectedIds: List<String>, groupName: String) {
-        val totalMembers = selectedIds.size + 1 // including self (admin)
-        if (totalMembers > 63) {
-            showToast(getString(R.string.group_member_limit_exceeded, 63), requireContext())
-            peersAdapter.removeSelection()
-            notifySelectionChanged()
-            return
-        }
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            val gId = "group${guid()}"
-            val db = com.google.firebase.ktx.Firebase.firestore
-            val currentUserId = MySelf.userId() ?: return@launch
-            val membersMap = selectedIds.associateWith { "member" }.toMutableMap()
-
-            membersMap[currentUserId] = "admin"
-
-            val groupData = hashMapOf(
-                "groupId" to gId,
-                "createdBy" to currentUserId,
-                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-                "members" to membersMap,
-                "name" to groupName
-            )
-
-            try {
-                db.collection("groups")
-                    .document(gId)
-                    .set(groupData)
-                    .await()
-
-                debugLine("createNewGroup", "Success: Structured Group $gId created.")
-
-                if (saveNewGroupAsPeer(gId, groupName)) {
-                    sendNewGroupToMembers(gId, groupName, selectedIds)
-                }
-
-            } catch (e: Exception) {
-                debugLine("createNewGroup", "Error creating group: ${e.message}")
-                e.printStackTrace()
-            }
-
-            withContext(Dispatchers.Main) {
-                peersAdapter.removeSelection()
-                notifySelectionChanged()
-
-                val intent = Intent(requireContext(), GroupMembersActivity::class.java).apply {
-                    putExtra("userId", gId)
-                    putExtra("name", groupName)
-                }
-                startActivity(intent)
-            }
-        }
-    }
-
-    private fun sendNewGroupToMembers(gId: String, groupName: String, selectedIds: List<String>) {
-        selectedIds.forEach { userId ->
-            notifyRemotePeer(userId, gId, Notify.GROUP, groupName)
-        }
-    }
-
     private fun openInvite() {
         val name = MySelf.name()?.trim() ?: ""
         val userId = MySelf.userId() ?: ""
@@ -547,10 +470,11 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
     private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 
     /**
-     * The empty state takes the place of the group button, which needs contacts to select. It
+     * The empty state takes the place of the FAB menu, whose actions it lists itself. It
      * animates only when it appears, not on every load state the adapter emits.
      */
     private fun showEmptyState(show: Boolean) {
+        if (show) closeFabMenu(animate = false)
         addContactButtonContainer.visibility = if (show) View.GONE else View.VISIBLE
         val target = if (show) View.VISIBLE else View.GONE
         if (emptyState.visibility == target) return
@@ -762,41 +686,97 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         (activity as? BaseActivity)?.setNavigationBarColor(R.color.white_transparent)
     }
 
-    private fun showGroupCreationDialog(selectedIds: List<String>) {
-        val dialogView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_create_group, null)
+    // ---------------------------------------------------------------- FAB menu
 
-        val editText = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.groupNameEditText)
+    private var fabMenuOpen = false
 
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-            .setTitle("New Group")
-            .setView(dialogView)
-            .setPositiveButton("Create", null)
-            .setNegativeButton("Cancel") { dialog, _ ->
-                peersAdapter.removeSelection()
-                notifySelectionChanged()
-                dialog.dismiss()
-            }
-            .setOnCancelListener {
-                peersAdapter.removeSelection()
-                notifySelectionChanged()
-            }
-            .create()
-
-        dialog.show()
-
-        val createButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-        createButton.setTextColor(android.graphics.Color.RED)
-
-        createButton.setOnClickListener {
-            val groupName = editText.text.toString().trim()
-            if (groupName.isNotEmpty()) {
-                createNewGroup(selectedIds, groupName)
-                dialog.dismiss()
-            } else {
-                dialogView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.groupNameInputLayout)
-                    .error = "Name cannot be empty"
-            }
+    /**
+     * The FAB opens two actions above it, Invite a friend and Create a group (Material 3 "FAB
+     * menu"). Contacts selected in the list when the menu opens start out selected on the New
+     * group screen.
+     */
+    private fun setUpFabMenu(root: View) {
+        root.findViewById<View>(R.id.fab_main).setOnClickListener {
+            if (fabMenuOpen) closeFabMenu() else openFabMenu()
         }
+        root.findViewById<View>(R.id.fab_scrim).setOnClickListener { closeFabMenu() }
+        root.findViewById<View>(R.id.fab_invite_friend).setOnClickListener {
+            closeFabMenu(animate = false)
+            openInvite()
+        }
+        root.findViewById<View>(R.id.fab_create_group).setOnClickListener {
+            closeFabMenu(animate = false)
+            openCreateGroup()
+        }
+    }
+
+    fun isFabMenuOpen(): Boolean = fabMenuOpen
+
+    private fun openFabMenu() {
+        val root = view ?: return
+        fabMenuOpen = true
+        val scrim = root.findViewById<View>(R.id.fab_scrim)
+        val menu = root.findViewById<ViewGroup>(R.id.fab_menu)
+        val fab = root.findViewById<ImageButton>(R.id.fab_main)
+        fab.contentDescription = getString(R.string.fab_menu_close)
+
+        scrim.visibility = View.VISIBLE
+        menu.visibility = View.VISIBLE
+
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            scrim.alpha = 1f
+            fab.rotation = 45f
+            return
+        }
+        scrim.animate().alpha(1f).setDuration(180).start()
+        fab.animate().rotation(45f).setDuration(200)
+            .setInterpolator(AccelerateDecelerateInterpolator()).start()
+        // The action nearest the FAB comes first, the other follows.
+        val count = menu.childCount
+        for (i in 0 until count) {
+            val item = menu.getChildAt(i)
+            item.alpha = 0f
+            item.translationY = dpToPx(16).toFloat()
+            item.animate().alpha(1f).translationY(0f)
+                .setStartDelay(((count - 1 - i) * 50).toLong())
+                .setDuration(200)
+                .setInterpolator(OvershootInterpolator(1.2f))
+                .start()
+        }
+    }
+
+    fun closeFabMenu(animate: Boolean = true) {
+        val root = view ?: return
+        if (!fabMenuOpen) return
+        fabMenuOpen = false
+        val scrim = root.findViewById<View>(R.id.fab_scrim)
+        val menu = root.findViewById<ViewGroup>(R.id.fab_menu)
+        val fab = root.findViewById<ImageButton>(R.id.fab_main)
+        fab.contentDescription = getString(R.string.fab_menu_open)
+
+        if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
+            scrim.animate().cancel()
+            scrim.alpha = 0f
+            scrim.visibility = View.GONE
+            menu.visibility = View.GONE
+            fab.rotation = 0f
+            return
+        }
+        fab.animate().rotation(0f).setDuration(200).start()
+        menu.animate().alpha(0f).setDuration(120).withEndAction {
+            menu.visibility = View.GONE
+            menu.alpha = 1f
+        }.start()
+        scrim.animate().alpha(0f).setDuration(180).withEndAction {
+            scrim.visibility = View.GONE
+        }.start()
+    }
+
+    private fun openCreateGroup() {
+        val selected = if (::peersAdapter.isInitialized) peersAdapter.getSelectedPeersUserId() else emptyList()
+        clearSelection()
+        startActivity(Intent(requireContext(), CreateGroupActivity::class.java).apply {
+            putStringArrayListExtra(CreateGroupActivity.EXTRA_PRESELECTED, ArrayList(selected))
+        })
     }
 }

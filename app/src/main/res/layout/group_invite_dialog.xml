@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Join this group?": an invite link opened with the app installed, or a contact who added
+     this user to a group. Shared look: MtcDialog styles in themes.xml. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/MtcDialog.Card">
+
+    <LinearLayout style="@style/MtcDialog.Content">
+
+        <FrameLayout
+            android:id="@+id/dialogHero"
+            style="@style/MtcDialog.Hero">
+
+            <!-- The group picture once it is loaded, the group placeholder until then. -->
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/groupInvitePic"
+                style="@style/MtcDialog.Photo"
+                android:src="@drawable/group_placeholder"
+                android:visibility="visible" />
+
+            <FrameLayout style="@style/MtcDialog.BadgeRing">
+
+                <ImageView
+                    style="@style/MtcDialog.Badge"
+                    android:backgroundTint="@color/empty_state_group_bg"
+                    android:src="@drawable/ic_groups"
+                    app:tint="@color/empty_state_group_fg" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <TextView
+            style="@style/MtcDialog.Chip"
+            android:backgroundTint="@color/dialog_chip_bg"
+            android:text="@string/group_invite_label"
+            android:textColor="@color/dialog_chip_fg" />
+
+        <TextView
+            android:id="@+id/groupInviteName"
+            style="@style/MtcDialog.Title" />
+
+        <!-- Optional: gone when the group has no description. -->
+        <TextView
+            android:id="@+id/groupInviteDescription"
+            style="@style/MtcDialog.Body"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:maxLines="4"
+            android:visibility="gone" />
+
+        <!-- "Invited by X · N members", each part only when known. -->
+        <TextView
+            android:id="@+id/groupInviteMeta"
+            style="@style/MtcDialog.Body"
+            android:layout_marginTop="6dp"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            style="@style/MtcDialog.InfoBox"
+            android:backgroundTint="@color/empty_state_page">
+
+            <ImageView
+                style="@style/MtcDialog.InfoIcon"
+                android:src="@drawable/lock"
+                app:tint="@color/empty_state_primary" />
+
+            <TextView
+                style="@style/MtcDialog.InfoText"
+                android:text="@string/group_invite_privacy" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/MtcDialog.Actions">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogCancel"
+                style="@style/MtcDialog.TextButton"
+                android:text="@string/new_peer_not_now" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogConfirm"
+                style="@style/MtcDialog.FilledButton"
+                android:text="@string/group_invite_join" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

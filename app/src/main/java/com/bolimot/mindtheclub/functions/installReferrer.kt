@@ -58,8 +58,14 @@ fun captureInstallReferrerOnce(context: Context) {
                         // OK is terminal regardless of content: never query again.
                         setPreference(PREF_REFERRER_CHECKED, "true", appContext)
 
-                        val seed = parseInviteReferrer(referrer)
-                        if (seed != null) {
+                        // A group invite link (www.mindtheclub.com/join): joined after onboarding,
+                        // without asking again (AppTab).
+                        val groupInvite = parseGroupInviteReferrer(referrer)
+                        val seed = if (groupInvite == null) parseInviteReferrer(referrer) else null
+                        if (groupInvite != null) {
+                            stashGroupInvite(appContext, groupInvite)
+                            debugLine("InstallReferrer", "Stashed pending group invite.")
+                        } else if (seed != null) {
                             setPreference(PREF_PENDING_INVITE_SEED, seed, appContext)
                             debugLine("InstallReferrer", "Stashed pending invite seed.")
                         } else {

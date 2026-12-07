@@ -47,9 +47,16 @@ import com.bolimot.mindtheclub.fragments.SearchResultsFragment
 import com.bolimot.mindtheclub.functions.NOTIF_BANNER_SNOOZE_MS
 import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.BackupHealth
-import com.bolimot.mindtheclub.functions.DeliveryHealth
 import com.bolimot.mindtheclub.functions.PREF_NOTIF_BANNER_SNOOZE_UNTIL
 import com.bolimot.mindtheclub.functions.PREF_PENDING_INVITE_SEED
+import com.bolimot.mindtheclub.functions.GroupInvitesToAccept
+import com.bolimot.mindtheclub.functions.GroupJoinResult
+import com.bolimot.mindtheclub.functions.hasPendingGroupInvite
+import com.bolimot.mindtheclub.functions.joinGroupByInvite
+import com.bolimot.mindtheclub.functions.showToast
+import com.bolimot.mindtheclub.functions.stashGroupInvite
+import com.bolimot.mindtheclub.functions.takePendingGroupInvite
+import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
 import com.bolimot.mindtheclub.functions.areNotificationsEnabled
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
@@ -304,6 +311,10 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
             override fun handleOnBackPressed() {
                 // Like WhatsApp: back first drops a selection, only then leaves the app.
                 val fragment = peersFragment()
+                if (fragment != null && fragment.isFabMenuOpen()) {
+                    fragment.closeFabMenu()
+                    return
+                }
                 if (fragment != null && fragment.hasSelection()) {
                     fragment.clearSelection()
                     return
@@ -366,7 +377,10 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
         if (!startedForCallOnly) {
             // Read before maybeConsumePendingInvite clears it: that dialog opens asynchronously.
-            val invitePending = !getPreference(PREF_PENDING_INVITE_SEED, this).isNullOrEmpty()
+            // Both always run: a group invite and a friend invite can be waiting together.
+            val groupInvitePending = consumePendingGroupInvite()
+            val invitePending = groupInvitePending ||
+                    !getPreference(PREF_PENDING_INVITE_SEED, this).isNullOrEmpty()
             maybeConsumePendingInvite()
 
             // Keeps the cached entitlement fresh (a purchase made on another device). The
@@ -389,7 +403,8 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
         updateNotificationsBanner()
         updateTrialBanner()
-        updateBatteryBanner()
+        // No battery reminder here: the user is told once, in onboarding
+        // (OnboardingBatteryActivity), and can find the help later in Options.
         updateBackupBanner()
     }
 
@@ -519,33 +534,6 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
     }
 
     /**
-     * Battery throttling nudge: visible only when this device is measurably delaying our
-     * wake-ups, either because the user restricted the app or because recent messages kept
-     * arriving very late (see DeliveryHealth). Being outside the battery whitelist is NOT
-     * enough to show it, quello e' normale per quasi tutte le app. Dismiss snoozes it for 30
-     * days, and it goes away on its own once deliveries are fast again.
-     */
-    private fun updateBatteryBanner() {
-        val banner = findViewById<View>(R.id.batteryBanner) ?: return
-
-        val show = DeliveryHealth.shouldWarn(this)
-        banner.visibility = if (show) View.VISIBLE else View.GONE
-        if (!show) return
-
-        findViewById<View>(R.id.batteryBannerFix).setOnClickListener {
-            // The measured history restarts from here, so a device that is really fixed stops
-            // warning instead of waiting out the old samples.
-            DeliveryHealth.resetHistory(this)
-            banner.visibility = View.GONE
-            startActivity(Intent(this, BatteryHelpActivity::class.java))
-        }
-        findViewById<View>(R.id.batteryBannerDismiss).setOnClickListener {
-            DeliveryHealth.snooze(this)
-            banner.visibility = View.GONE
-        }
-    }
-
-    /**
      * No recent backup nudge. Since automatic copies were switched off, the manual encrypted
      * backup is the only thing between a lost phone and a lost identity, and nobody can recover
      * it afterwards, so the app has to say so at least once. Shown a month after the last
@@ -600,6 +588,46 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
                 finishOnAccept = false
             )
         }
+    }
+
+    /**
+     * Group invites, once onboarding is complete. Returns true when one is being handled, so no
+     * other prompt opens on top of it.
+     *
+     *  - A link that came with the install: the person accepted by installing, so they join
+     *    without being asked and land in the group chat, which says so and offers Leave.
+     *  - A link opened with the app installed: GroupInviteDialog asks.
+     *  - A group a contact added this user to, not confirmed yet: GroupInviteDialog asks.
+     */
+    private fun consumePendingGroupInvite(): Boolean {
+        if (MySelf.name().isNullOrEmpty()) return false
+
+        if (hasPendingGroupInvite(this)) {
+            val invite = takePendingGroupInvite(this) ?: return false
+            if (!invite.fromInstall) {
+                GroupInviteDialog.show(this, GroupInviteDialog.forLink(invite))
+                return true
+            }
+            lifecycleScope.launch {
+                when (joinGroupByInvite(invite.groupId)) {
+                    GroupJoinResult.JOINED, GroupJoinResult.ALREADY_MEMBER ->
+                        GroupInviteDialog.openGroupChat(this@AppTab, invite.groupId, invite.inviterName)
+                    GroupJoinResult.FULL ->
+                        showToast(getString(R.string.group_invite_full), this@AppTab)
+                    GroupJoinResult.NOT_FOUND ->
+                        showToast(getString(R.string.group_invite_gone), this@AppTab)
+                    // Offline or Firestore unreachable: kept, tried again at the next resume.
+                    GroupJoinResult.FAILED -> stashGroupInvite(this@AppTab, invite)
+                }
+            }
+            return true
+        }
+
+        if (GroupInvitesToAccept.next(this) != null) {
+            GroupInviteDialog.askPendingIfAny(this)
+            return true
+        }
+        return false
     }
 
     override fun onNewIntent(intent: Intent) {

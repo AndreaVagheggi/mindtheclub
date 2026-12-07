@@ -81,6 +81,7 @@ import com.bolimot.mindtheclub.customViews.RichEditText
 import com.bolimot.mindtheclub.customViews.SlideUpItemAnimator
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
+import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
 import com.bolimot.mindtheclub.functions.copyUri
@@ -443,6 +444,11 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         setContentView(R.layout.screen_chat)
 
         rootLayout = findViewById(R.id.root_layout)
+
+        // Joined a moment ago through an install link: say so, with Leave.
+        if (remoteUserId.startsWith("group")) {
+            GroupInviteDialog.showJoinedNotice(this, rootLayout, remoteUserId, name)
+        }
 
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
 
@@ -1081,6 +1087,11 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             shouldFinish = false
             finish()
             return
+        }
+
+        // Added to this group by a contact and not confirmed yet (opened from the notification).
+        if (remoteUserId.startsWith("group")) {
+            GroupInviteDialog.askPendingIfAny(this, remoteUserId)
         }
 
         listenToRemoteCallEvents()

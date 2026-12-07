@@ -3,6 +3,7 @@ package com.bolimot.mindtheclub.views
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +17,7 @@ import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.deleteGroupNow
 import com.bolimot.mindtheclub.functions.isGroupAdmin
 import com.bolimot.mindtheclub.functions.leaveGroupNow
+import com.bolimot.mindtheclub.functions.shareGroupInvite
 import com.bolimot.mindtheclub.functions.showDeleteGroupDialog
 import com.bolimot.mindtheclub.functions.showLeaveGroupDialog
 import com.bolimot.mindtheclub.start.BaseActivity
@@ -200,9 +202,37 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
         }
     }
 
+    /** Name and role as the group document says right now (GroupMembersFragment's listener). */
+    private var liveGroupName: String? = null
+    private var canShareLink = false
+
+    fun onGroupLoaded(groupName: String, admin: Boolean) {
+        liveGroupName = groupName
+        if (canShareLink != admin) {
+            canShareLink = admin
+            invalidateOptionsMenu()
+        }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.group_members_toolbar, menu)
+        return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        // Admins hand out the invite link, as in the other messengers.
+        menu.findItem(R.id.share_invite_link)?.isVisible = canShareLink
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) {
             onBackPressedDispatcher.onBackPressed()
+            return true
+        }
+        if (item.itemId == R.id.share_invite_link) {
+            val name = liveGroupName ?: supportActionBar?.title?.toString().orEmpty()
+            shareGroupInvite(this, groupId, name)
             return true
         }
         return super.onOptionsItemSelected(item)
