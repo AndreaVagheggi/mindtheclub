@@ -28,8 +28,10 @@ object NoteToSelf {
 
     fun isNoteToSelf(userId: String?): Boolean = userId == USER_ID
 
-    /** "Note to myself" option (OptionsActivity), on by default. Hides the pinned row, forward
-     *  selection and search entries; the notes stay intact. */
+    /** "Note to myself" option (OptionsActivity). Hides the pinned row, forward selection and
+     *  search entries; the notes stay intact. Off for new installs, which get an explicit "false"
+     *  when the peer is first seeded; installs that already had the peer and never touched the
+     *  option keep seeing it (no saved choice = visible), as before. */
     fun isVisible(context: Context): Boolean =
         getPreference(SHOW_NOTE_TO_SELF_KEY, context) != "false"
 
@@ -52,6 +54,12 @@ object NoteToSelf {
                 val bio = context.getString(R.string.note_to_self_bio)
                 if (existing.bio != bio) peerDao.updatePeerProfile(USER_ID, name, bio, picture)
                 return
+            }
+
+            // First seed = new install: the option starts off, so the empty contact list shows
+            // its welcome. Saved before the insert, so the pinned row can never flash in.
+            if (getPreference(SHOW_NOTE_TO_SELF_KEY, context) == null) {
+                setPreference(SHOW_NOTE_TO_SELF_KEY, "false", context)
             }
 
             val peer = Peer(

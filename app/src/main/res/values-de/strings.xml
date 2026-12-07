@@ -14,7 +14,6 @@
     <string name="request_contact">Kontakt anfragen</string>
     <string name="add_member">Hinzufügen</string>
     <string name="remove_member">Entfernen</string>
-    <string name="select_group">Wähle 2 oder mehr Kontakte für eine Gruppe</string>
     <string name="group_members">Mitglieder</string>
     <string name="new_group">Neue Gruppe</string>
     <string name="member">Mitglied</string>
@@ -51,9 +50,7 @@
     <string name="delete_club">Club löschen</string>
     <string name="new_contact_requests">Neue Kontaktanfragen</string>
     <string name="club_members">Clubmitglieder</string>
-    <string name="add_message">Möchtest du diesen Kontakt hinzufügen?</string>
     <string name="contact_not_added">Kontakt nicht hinzugefügt</string>
-    <string name="delete_message">Möchtest du diesen Kontakt löschen?</string>
     <string name="delete_club_message">Möchtest du diesen Club löschen?</string>
     <string name="share_profile">Teilen</string>
     <string name="share_club">Club teilen</string>
@@ -220,8 +217,34 @@
     <string name="invite_friends">Freunde einladen</string>
     <string name="invite_tab_sms">SMS</string>
     <string name="invite_tab_share">Andere Apps</string>
-    <string name="contact_list_empty">Deine Kontaktliste ist leer</string>
-    <string name="empty_list_help">Brauchst du Hilfe? Lerne Clubby kennen, unseren KI-Support, oder chatte mit dem MindTheClub-Team. <u>Du findest beides in den Optionen.</u></string>
+    <!-- Empty contact list: the first steps of a new user -->
+    <string name="empty_welcome_title">Willkommen im Club</string>
+    <string name="empty_welcome_body">Deine Chats gehen von deinem Handy zu ihrem, Peer-to-Peer und Ende-zu-Ende-verschlüsselt.</string>
+    <string name="empty_add_friend">Freund hinzufügen</string>
+    <string name="empty_add_friend_sub">Wähle aus deinen Kontakten oder teile einen Einladungslink</string>
+    <string name="empty_create_group">Gruppe erstellen</string>
+    <string name="empty_create_group_sub">Lade eine ganze Gruppe über andere Apps, E-Mail und mehr ein</string>
+    <string name="empty_create_club">Club erstellen</string>
+    <string name="empty_create_club_sub">Eine Community rund um das, was du liebst</string>
+    <string name="empty_support_sub">Ein echter Mensch antwortet, meist innerhalb von 48 Stunden</string>
+    <string name="coming_soon">Demnächst verfügbar</string>
+    <string name="new_peer_label">Neuer Kontakt</string>
+    <string name="new_peer_message">Füge %1$s zu deinen Kontakten hinzu, um zu chatten.</string>
+    <string name="new_peer_secure">Deine Chats gehen von deinem Handy zu ihrem, Ende-zu-Ende-verschlüsselt.</string>
+    <string name="new_peer_not_now">Nicht jetzt</string>
+    <string name="new_peer_add">Kontakt hinzufügen</string>
+    <string name="delete_peer_warning">Alle Nachrichten, Fotos und Dateien, die du mit %1$s ausgetauscht hast, werden von diesem Handy gelöscht. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_group_warning">Alle Nachrichten, Fotos und Dateien dieser Gruppe werden von diesem Handy gelöscht. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="invite_hero_title">Hol deine Leute dazu</string>
+    <string name="invite_hero_body">MindTheClub verbindet dich nur mit den Freunden, die du einlädst.</string>
+    <string name="invite_share_link">Teile deinen Einladungslink</string>
+    <string name="invite_share_link_sub">Messenger, E-Mail und mehr</string>
+    <string name="invite_search_hint">Kontakte suchen</string>
+    <string name="invite_search_clear">Suche löschen</string>
+    <string name="invite_sms_section">Per SMS einladen</string>
+    <string name="invite_sms_section_sub">Aus deinen Telefonkontakten</string>
+    <string name="invite_row_button">Einladen</string>
+    <string name="invite_row_button_cd">%1$s einladen</string>
     <string name="invite_share_other">Mit anderen Apps teilen</string>
     <string name="contacts_permission_needed">Die Kontaktberechtigung wird benötigt, um dein Adressbuch anzuzeigen</string>
     <string name="no_sms_app">Keine Messaging-App gefunden</string>
@@ -272,7 +295,6 @@
     <string name="perm_call_needs_camera">Für Videoanrufe wird Zugriff auf Kamera und Mikrofon benötigt. Bitte in den Einstellungen aktivieren.</string>
     <string name="open_settings">Einstellungen öffnen</string>
 
-    <string name="invite_share_other_apps">Freunde über andere Apps einladen</string>
 
     <!-- AI Assistant -->
     <string name="assistant_name">Clubby</string>
@@ -287,7 +309,7 @@
     <string name="assistant_enable_accept">Aktivieren</string>
 
     <!-- Chat with the MTC team (support contact) -->
-    <string name="show_support">Mit dem MTC-Team chatten</string>
+    <string name="show_support">Mit dem MTC-Supportteam sprechen</string>
     <string name="show_support_help">Fügt das MindTheClub-Team zu deinen Kontakten hinzu, damit du uns Fragen stellen, Probleme melden oder Ideen teilen kannst. Wenn du die Option ausschaltest, wird der Kontakt ausgeblendet; die Unterhaltung bleibt erhalten und ist wieder da, sobald du sie einschaltest.</string>
     <string name="support_dialog_title">Mit dem MTC-Team chatten?</string>
     <string name="support_dialog_text">Damit wird das MindTheClub-Team als ganz normaler Kontakt zu deinen Kontakten hinzugefügt.\n\n• Der Chat ist Peer-to-Peer und Ende-zu-Ende-verschlüsselt, wie alle deine anderen Chats.\n• Das Team sieht deinen Profilnamen, deine Bio und dein Bild, wie jeder Kontakt. Sonst nichts: weder deine anderen Chats noch deine Kontakte.\n• Es antwortet ein echter Mensch, meist innerhalb von 48 Stunden.\n\nDu kannst den Kontakt jederzeit wieder ausblenden, indem du diese Option ausschaltest.</string>
@@ -345,9 +367,6 @@
         <item quantity="other">Kostenlos testen: noch %1$d Tage</item>
     </plurals>
 
-    <!-- Battery throttling banner on the main screen -->
-    <string name="battery_banner_text">Nachrichten koennen versp&#228;tet ankommen, dieses Telefon schr&#228;nkt die App ein</string>
-    <string name="battery_banner_fix">Beheben</string>
     <string name="backup_banner_text">Seit L&#228;ngerem kein Backup. Geht dieses Telefon verloren, gehen Nachrichten und Identit&#228;t mit</string>
     <string name="backup_banner_fix">Sichern</string>
 
@@ -417,4 +436,35 @@
     <string name="calling">Anruf läuft…</string>
     <string name="call_busy">Die andere Person telefoniert gerade</string>
     <string name="no_push_services_body">Dieses Telefon hat weder Google Play Services noch microG. Ohne eines von beiden kann MindTheClub keine Nachrichten und Anrufe empfangen. Sie können microG installieren und die App erneut öffnen.</string>
+
+    <!-- New group screen, group invite links and the main screen FAB menu -->
+    <string name="create_group_add_picture">Gruppenbild hinzufügen</string>
+    <string name="create_group_description_hint">Beschreibung (optional)</string>
+    <string name="create_group_link_info">Du erhältst einen Einladungslink, den du in jeder App teilen kannst. Wer ihn öffnet, tritt der Gruppe bei, ohne dein Kontakt zu werden.</string>
+    <string name="create_group_invite_contacts">Kontakte einladen</string>
+    <string name="create_group_selected">%d ausgewählt</string>
+    <string name="create_group_and_invite">Erstellen und einladen</string>
+    <string name="create_group_and_invite_n">Erstellen und %d einladen</string>
+    <string name="create_group_creating">Wird erstellt…</string>
+    <string name="create_group_failed">Die Gruppe konnte nicht erstellt werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="create_group_remove_cd">%1$s entfernen</string>
+    <string name="group_invite_share_text">Tritt meiner Gruppe \"%1$s\" auf MindTheClub bei, dem privaten Peer-to-Peer-Messenger.</string>
+    <string name="group_invite_share_title">Tritt \"%1$s\" auf MindTheClub bei</string>
+    <string name="group_invite_share_link">Einladungslink teilen</string>
+    <string name="group_invite_label">Gruppeneinladung</string>
+    <string name="group_invite_by">Eingeladen von %1$s</string>
+    <string name="group_invite_privacy">Die Mitglieder sehen deinen Namen und dein Foto. Sie werden nicht zu deinen Kontakten hinzugefügt.</string>
+    <string name="group_invite_join">Beitreten</string>
+    <string name="group_joined">Du bist %1$s beigetreten</string>
+    <string name="group_joined_by">Du bist %1$s beigetreten, eingeladen von %2$s</string>
+    <string name="group_invite_full">Diese Gruppe ist voll.</string>
+    <string name="group_invite_gone">Diese Gruppe gibt es nicht mehr.</string>
+    <string name="group_invite_failed">Beitritt nicht möglich. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="fab_invite_friend">Freund einladen</string>
+    <string name="fab_menu_open">Menü öffnen</string>
+    <string name="fab_menu_close">Menü schließen</string>
+    <plurals name="group_invite_member_count">
+        <item quantity="one">%d Mitglied</item>
+        <item quantity="other">%d Mitglieder</item>
+    </plurals>
 </resources>

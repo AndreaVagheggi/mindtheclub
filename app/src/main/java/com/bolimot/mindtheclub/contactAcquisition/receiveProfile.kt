@@ -15,6 +15,7 @@ import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.tools.Location
 import com.bolimot.mindtheclub.tools.Notify
 import com.bolimot.mindtheclub.tools.ProfileType
+import com.bolimot.mindtheclub.tools.SubType
 import kotlinx.serialization.json.Json
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
 import com.bolimot.mindtheclub.tools.NO_PICTURE
@@ -51,6 +52,14 @@ suspend fun receiveProfile(text: String, content: String, message: Inbox) {
 
         if (getBlockedUserRepository(App.context()).isBlocked(profileData.userId)) {
             debugLine("receiveProfile", "Blocked user ${profileData.userId}, ignoring profile")
+            return
+        }
+
+        // A fellow group member's display profile. Handled before anything below: it must never
+        // reach the contact branches, where a profile completes a contact acquisition, nor
+        // overwrite a contact's "<userId>.jpg" avatar.
+        if (message.subType == SubType.MEMBER_PROFILE) {
+            MemberProfileExchange.receive(App.context(), profileData, content, message)
             return
         }
 

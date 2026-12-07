@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind the bottom button: the list fades out instead of running under it. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="90"
+        android:centerColor="#F2FFFFFF"
+        android:endColor="#00FFFFFF"
+        android:startColor="#FFFFFFFF" />
+</shape>

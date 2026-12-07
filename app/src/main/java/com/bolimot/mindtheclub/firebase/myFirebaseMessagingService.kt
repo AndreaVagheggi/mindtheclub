@@ -49,6 +49,7 @@ import com.bolimot.mindtheclub.functions.pickRecoverySource
 import com.bolimot.mindtheclub.functions.groupHopId
 import com.bolimot.mindtheclub.functions.resolveContentKey
 import com.bolimot.mindtheclub.functions.saveNewGroupAsPeer
+import com.bolimot.mindtheclub.functions.GroupInvitesToAccept
 import com.bolimot.mindtheclub.functions.stringToListInt
 import com.bolimot.mindtheclub.functions.timer
 import com.bolimot.mindtheclub.notifications.MessageReceivedNotification
@@ -58,6 +59,7 @@ import com.bolimot.mindtheclub.receiving.checkIfMessageIsCompleted
 import com.bolimot.mindtheclub.receiving.missingChunksByContent
 import com.bolimot.mindtheclub.sending.computeDeliveryDocId
 import com.bolimot.mindtheclub.contactAcquisition.MemberCard
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.functions.showNotAContactNotice
 import com.bolimot.mindtheclub.sending.handleGroupDeliveryConfirmation
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
@@ -1277,6 +1279,19 @@ class MyFirebaseMessagingService : PushService() {
                 }
             }
 
+            Notify.MEMBER_PROFILE_REQUEST -> {
+                debugLine(tag, "Member profile request from $fromUserId")
+                channelId?.let { groupId ->
+                    appScope.launch {
+                        try {
+                            MemberProfileExchange.serve(applicationContext, fromUserId, groupId)
+                        } catch (ex: Exception) {
+                            debugLine(tag, "Exception on memberProfileRequest: ${ex.message}")
+                        }
+                    }
+                }
+            }
+
             Notify.NOT_A_CONTACT -> {
                 // CANCEL_TRANSFER, sent with it, already stopped the message: this only
                 // tells the user why it will never arrive.
@@ -1341,7 +1356,13 @@ class MyFirebaseMessagingService : PushService() {
                 if (gId == null || groupName == null) return
 
                 debugLine(tag, "GroupId = $gId, groupName = $groupName")
-                appScope.launch { saveNewGroupAsPeer(gId, groupName) }
+                // Saved at once, so messages arriving meanwhile are kept, but the user still
+                // confirms (GroupInviteDialog): "Not now" leaves the group. Marked after the
+                // save, so the dialog always finds the group.
+                appScope.launch {
+                    saveNewGroupAsPeer(gId, groupName)
+                    GroupInvitesToAccept.add(applicationContext, gId, fromUserId)
+                }
 
                 val message = Message(
                     uid = 0,

@@ -1,11 +1,19 @@
 package com.bolimot.mindtheclub.fragments
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.Interpolator
+import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -32,22 +40,16 @@ import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getMessageRepository
-import com.bolimot.mindtheclub.functions.guid
-import com.bolimot.mindtheclub.functions.saveNewGroupAsPeer
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.notifications.MessageReceivedNotification
-import com.bolimot.mindtheclub.sending.notifyRemotePeer
 import com.bolimot.mindtheclub.start.BaseActivity
 import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.NO_PICTURE
-import com.bolimot.mindtheclub.tools.Notify
 import com.bolimot.mindtheclub.viewModel.PeerViewModel
 import com.bolimot.mindtheclub.viewModel.PeerViewModelFactory
-import com.bolimot.mindtheclub.views.GroupMembersActivity
 import com.bolimot.mindtheclub.views.PeerView
 import com.bumptech.glide.Glide
-import com.google.firebase.firestore.ktx.firestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -55,7 +57,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import androidx.paging.LoadState
 import com.bolimot.mindtheclub.views.InviteActivity
-import com.bolimot.mindtheclub.views.OptionsActivity
+import com.bolimot.mindtheclub.views.CreateGroupActivity
 import com.bolimot.mindtheclub.views.AppTab
 
 class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDialog.BlockPeerListener {
@@ -63,11 +65,15 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
     private lateinit var viewModel: PeerViewModel
     private lateinit var peersAdapter: PeersAdapter
     private lateinit var addContactButtonContainer: FrameLayout
+    private lateinit var emptyState: View
 
     private var isTransparent = false
     private var clubbyRow: View? = null
     private var noteToSelfRow: View? = null
     private var supportShown = false
+    private var welcomeShown = true
+    private val driftAnimators = mutableListOf<Animator>()
+    private var pendingEntrance: ViewTreeObserver.OnWindowFocusChangeListener? = null
 
     override fun onItemClick(peer: Peer) {
         debugLine("onItemClick", "Peer clicked")
@@ -119,8 +125,14 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         }
 
         refreshPinnedRows()
+        updateDrift()
 
         syncGroupPictures()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopDrift()
     }
 
     /**
@@ -147,6 +159,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
 
             divider?.visibility =
                 if (clubbyPeer != null || notePeer != null) View.VISIBLE else View.GONE
+
+            setWelcomeVisible(clubbyPeer == null && notePeer == null)
         }
     }
 
@@ -281,6 +295,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         // The selection dies with this view (search, fragment replaced): the toolbar must not
         // keep offering delete and forward for it.
         (activity as? AppTab)?.onSingleSelection(null)
+        view?.let { cancelPendingEntrance(it) }
+        stopDrift()
         super.onDestroyView()
     }
 
@@ -338,7 +354,7 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         }
 
         addContactButtonContainer = view.findViewById(R.id.fab_container)
-        val addGroupButton = view.findViewById<ImageButton>(R.id.fab_add_group)
+        setUpFabMenu(view)
 
         recyclerView.applyNavigationBarPadding()
 
@@ -350,15 +366,6 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
             extraPadding
         )
         recyclerView.applyNavigationBarPadding()
-
-        addGroupButton.setOnClickListener {
-            val selected = peersAdapter.getSelectedPeersUserId()
-            if (selected.size < 2) {
-                showToast(getString(R.string.select_group), requireContext())
-            } else {
-                showGroupCreationDialog(selected)
-            }
-        }
 
         val peerRepository = PeerRepository(DatabaseProvider.provideDatabase(requireContext()).peerDao())
         val factory = PeerViewModelFactory(requireActivity().application, peerRepository)
@@ -381,41 +388,35 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
                 }
         }
 
-        val inviteFriendButton = view.findViewById<View>(R.id.inviteFriendButton)
-        val emptyListText = view.findViewById<View>(R.id.emptyListText)
-        val emptyListHelp = view.findViewById<View>(R.id.emptyListHelp)
+        emptyState = view.findViewById(R.id.emptyState)
+        emptyState.applyNavigationBarPadding()
 
-        // Same screen the toolbar gear opens, where Clubby and the MTC team are switched on.
-        emptyListHelp.setOnClickListener {
-            startActivity(Intent(requireContext(), OptionsActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            })
+        view.findViewById<View>(R.id.emptyAddFriend).setOnClickListener { openInvite() }
+
+        view.findViewById<View>(R.id.emptyCreateGroup).setOnClickListener { openCreateGroup() }
+        // Not built yet: clubs.
+        view.findViewById<View>(R.id.emptyCreateClub).setOnClickListener {
+            showToast(getString(R.string.coming_soon), requireContext())
         }
 
-        inviteFriendButton.setOnClickListener {
-            val name = MySelf.name()?.trim() ?: ""
-            val userId = MySelf.userId() ?: ""
-            val bio = MySelf.bio()?.trim() ?: ""
-
-            if (listOf(name, userId).any { it.isEmpty() }) {
-                showToast("No profile to share", requireContext())
-                return@setOnClickListener
-            }
-
-            val fingerprint = com.bolimot.mindtheclub.crypto.KeyManager.getMyPublicKeyFingerprint() ?: ""
-            val payload = "mtc;$name;$userId;$bio;$fingerprint"
-            startActivity(Intent(requireContext(), InviteActivity::class.java).putExtra("payload", payload))
+        view.findViewById<View>(R.id.emptySupport).apply {
+            // The support phone itself: there is no team to add.
+            if (Support.isMe()) visibility = View.GONE
+            setOnClickListener { openSupportChat() }
         }
 
         lifecycleScope.launch {
             peersAdapter.loadStateFlow.collectLatest { loadStates ->
                 // The pinned pseudo peers are filtered out of the adapter, so an empty adapter
-                // means no real contacts, exactly when the empty state should show.
-                val isEmpty = loadStates.refresh is LoadState.NotLoading && peersAdapter.itemCount == 0
-                val visibility = if (isEmpty) View.VISIBLE else View.GONE
-                inviteFriendButton.visibility = visibility
-                emptyListText.visibility = visibility
-                emptyListHelp.visibility = visibility
+                // means no real contacts. Shown only once the source has really answered: the
+                // adapter's very first state is NotLoading with zero items, before the database
+                // was read, and a reload after any peer change passes through Loading. Deciding
+                // there would flash the empty state at every start and replay its entrance.
+                when {
+                    peersAdapter.itemCount > 0 -> showEmptyState(false)
+                    loadStates.refresh is LoadState.NotLoading &&
+                            loadStates.append.endOfPaginationReached -> showEmptyState(true)
+                }
 
                 // Peer table changes (a new message bumps lastMessageAt) land here too: keep the
                 // pinned rows' previews in sync.
@@ -451,65 +452,230 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         })
     }
 
-    private fun createNewGroup(selectedIds: List<String>, groupName: String) {
-        val totalMembers = selectedIds.size + 1 // including self (admin)
-        if (totalMembers > 63) {
-            showToast(getString(R.string.group_member_limit_exceeded, 63), requireContext())
-            peersAdapter.removeSelection()
-            notifySelectionChanged()
+    private fun openInvite() {
+        val name = MySelf.name()?.trim() ?: ""
+        val userId = MySelf.userId() ?: ""
+        val bio = MySelf.bio()?.trim() ?: ""
+
+        if (listOf(name, userId).any { it.isEmpty() }) {
+            showToast("No profile to share", requireContext())
             return
         }
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            val gId = "group${guid()}"
-            val db = com.google.firebase.ktx.Firebase.firestore
-            val currentUserId = MySelf.userId() ?: return@launch
-            val membersMap = selectedIds.associateWith { "member" }.toMutableMap()
+        val fingerprint = com.bolimot.mindtheclub.crypto.KeyManager.getMyPublicKeyFingerprint() ?: ""
+        val payload = "mtc;$name;$userId;$bio;$fingerprint"
+        startActivity(Intent(requireContext(), InviteActivity::class.java).putExtra("payload", payload))
+    }
 
-            membersMap[currentUserId] = "admin"
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 
-            val groupData = hashMapOf(
-                "groupId" to gId,
-                "createdBy" to currentUserId,
-                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-                "members" to membersMap,
-                "name" to groupName
-            )
+    /**
+     * The empty state takes the place of the FAB menu, whose actions it lists itself. It
+     * animates only when it appears, not on every load state the adapter emits.
+     */
+    private fun showEmptyState(show: Boolean) {
+        if (show) closeFabMenu(animate = false)
+        addContactButtonContainer.visibility = if (show) View.GONE else View.VISIBLE
+        val target = if (show) View.VISIBLE else View.GONE
+        if (emptyState.visibility == target) return
+        emptyState.visibility = target
+        if (show) playEntrance()
+        updateDrift()
+    }
 
-            try {
-                db.collection("groups")
-                    .document(gId)
-                    .set(groupData)
-                    .await()
+    /**
+     * The welcome header greets a user who has not done anything yet. Once Clubby or Note to
+     * myself is pinned the user is already in, and the header would only push the actions down.
+     */
+    private fun setWelcomeVisible(show: Boolean) {
+        val root = view ?: return
+        welcomeShown = show
+        root.findViewById<View>(R.id.welcomeHeader).visibility = if (show) View.VISIBLE else View.GONE
+        val actions = root.findViewById<View>(R.id.emptyActions)
+        val params = actions.layoutParams as ViewGroup.MarginLayoutParams
+        // Overlapping the header's curve, or simply below the pinned rows.
+        val top = dpToPx(if (show) -48 else 24)
+        if (params.topMargin != top) {
+            params.topMargin = top
+            actions.layoutParams = params
+        }
+        updateDrift()
+    }
 
-                debugLine("createNewGroup", "Success: Structured Group $gId created.")
+    private val entranceIds = listOf(
+        R.id.welcomeHeader, R.id.emptyStateTitle, R.id.emptyStateBody, R.id.emptyAddFriend,
+        R.id.emptyCreateGroup, R.id.emptyCreateClub, R.id.emptySupport
+    )
+    private val entranceIconIds =
+        listOf(R.id.emptyCreateGroupIcon, R.id.emptyCreateClubIcon, R.id.emptySupportIcon)
 
-                if (saveNewGroupAsPeer(gId, groupName)) {
-                    sendNewGroupToMembers(gId, groupName, selectedIds)
-                }
+    /**
+     * Entrance of the empty state. It waits for the window to have focus, i.e. for the screen to
+     * be really on display: started earlier, it would play behind the activity transition (the
+     * first test showed nothing). Skipped when the user turned animations off.
+     */
+    private fun playEntrance() {
+        val root = view ?: return
+        cancelPendingEntrance(root)
+        val parts = entranceIds.map { root.findViewById<View>(it) }
+        val icons = entranceIconIds.map { root.findViewById<View>(it) }
 
-            } catch (e: Exception) {
-                debugLine("createNewGroup", "Error creating group: ${e.message}")
-                e.printStackTrace()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            (parts + icons).forEach {
+                it.animate().cancel()
+                it.alpha = 1f
+                it.translationY = 0f
+                it.scaleX = 1f
+                it.scaleY = 1f
             }
+            return
+        }
 
-            withContext(Dispatchers.Main) {
-                peersAdapter.removeSelection()
-                notifySelectionChanged()
+        // Hidden until the entrance runs, so nothing shows in its final place first.
+        parts.forEach {
+            it.animate().cancel()
+            it.alpha = 0f
+        }
+        if (root.hasWindowFocus()) {
+            runEntrance(root)
+            return
+        }
+        val listener = object : ViewTreeObserver.OnWindowFocusChangeListener {
+            override fun onWindowFocusChanged(hasFocus: Boolean) {
+                if (!hasFocus) return
+                cancelPendingEntrance(root)
+                runEntrance(root)
+            }
+        }
+        pendingEntrance = listener
+        root.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+    }
 
-                val intent = Intent(requireContext(), GroupMembersActivity::class.java).apply {
-                    putExtra("userId", gId)
-                    putExtra("name", groupName)
-                }
-                startActivity(intent)
+    private fun cancelPendingEntrance(root: View) {
+        pendingEntrance?.let { root.viewTreeObserver.removeOnWindowFocusChangeListener(it) }
+        pendingEntrance = null
+    }
+
+    /** Header fades in, texts rise, the card and the rows spring up one after another, and the
+     *  icon tiles pop. About one second in all. */
+    private fun runEntrance(root: View) {
+        // Material 3 "emphasized decelerate" easing, for elements entering the screen.
+        val enter = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+        val spring = OvershootInterpolator(1.4f)
+        val pop = OvershootInterpolator(2.5f)
+
+        fun rise(id: Int, delay: Long, distanceDp: Int, interpolator: Interpolator) {
+            root.findViewById<View>(id).apply {
+                alpha = 0f
+                translationY = dpToPx(distanceDp).toFloat()
+                animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(delay)
+                    .setDuration(550L)
+                    .setInterpolator(interpolator)
+                    .start()
+            }
+        }
+
+        root.findViewById<View>(R.id.welcomeHeader).apply {
+            alpha = 0f
+            animate().alpha(1f).setStartDelay(0L).setDuration(300L).setInterpolator(enter).start()
+        }
+        rise(R.id.emptyStateTitle, 80L, 24, enter)
+        rise(R.id.emptyStateBody, 140L, 24, enter)
+        rise(R.id.emptyAddFriend, 220L, 48, spring)
+        listOf(R.id.emptyCreateGroup, R.id.emptyCreateClub, R.id.emptySupport)
+            .forEachIndexed { index, id -> rise(id, 300L + 70L * index, 48, spring) }
+        entranceIconIds.forEachIndexed { index, id ->
+            root.findViewById<View>(id).apply {
+                scaleX = 0.4f
+                scaleY = 0.4f
+                animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(420L + 70L * index)
+                    .setDuration(450L)
+                    .setInterpolator(pop)
+                    .start()
             }
         }
     }
 
-    private fun sendNewGroupToMembers(gId: String, groupName: String, selectedIds: List<String>) {
-        selectedIds.forEach { userId ->
-            notifyRemotePeer(userId, gId, Notify.GROUP, groupName)
+    /** Slow float of the header shapes, only while the header is on screen and this fragment
+     *  is resumed, so it costs nothing anywhere else. */
+    private fun updateDrift() {
+        val root = view ?: return
+        val run = isResumed && emptyState.visibility == View.VISIBLE && welcomeShown &&
+                ValueAnimator.areAnimatorsEnabled()
+        if (!run) {
+            stopDrift()
+            return
         }
+        if (driftAnimators.isNotEmpty()) return
+        listOf(
+            Triple(R.id.welcomeDecoSquare, 7000L, 10),
+            Triple(R.id.welcomeDecoCircle, 9000L, -12),
+            Triple(R.id.welcomeDecoPill, 8000L, 8)
+        ).forEach { (id, period, distanceDp) ->
+            driftAnimators += ObjectAnimator.ofFloat(
+                root.findViewById<View>(id), View.TRANSLATION_Y, 0f, dpToPx(distanceDp).toFloat()
+            ).apply {
+                duration = period
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                interpolator = AccelerateDecelerateInterpolator()
+                start()
+            }
+        }
+    }
+
+    private fun stopDrift() {
+        driftAnimators.forEach { it.cancel() }
+        driftAnimators.clear()
+    }
+
+    /**
+     * Same paths as the Options switch: the first time, the disclosure and the contact request;
+     * already known but hidden, show it again and re-send the request in case the support phone
+     * lost us. Connected: open the chat.
+     */
+    private fun openSupportChat() {
+        val activity = requireActivity()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val peer = Support.getPeer(activity)
+            if (peer == null) {
+                Support.confirmAndConnect(activity) { added ->
+                    if (added && isAdded) {
+                        showToast(getString(R.string.support_connecting), activity)
+                        showSupportInList()
+                    }
+                }
+                return@launch
+            }
+
+            Support.setVisible(activity, true)
+            Support.resendContactRequest(activity)
+            showSupportInList()
+
+            if (peer.status == Contact.ACTIVE) {
+                startActivity(Intent(activity, ChatScreen::class.java).apply {
+                    putExtra("userId", peer.userId)
+                    putExtra("name", peer.name)
+                    putExtra("bio", peer.bio)
+                    putExtra("picture", peer.picture)
+                })
+            } else {
+                showToast(getString(R.string.support_connecting), activity)
+            }
+        }
+    }
+
+    /** The list reads the MTC team option only when paging data is emitted, and no onResume
+     *  follows a dialog: reload so the team row appears now. */
+    private fun showSupportInList() {
+        supportShown = true
+        viewModel.reloadPeers()
     }
 
     private fun revertNavigationBarTransparency() {
@@ -520,41 +686,97 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         (activity as? BaseActivity)?.setNavigationBarColor(R.color.white_transparent)
     }
 
-    private fun showGroupCreationDialog(selectedIds: List<String>) {
-        val dialogView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_create_group, null)
+    // ---------------------------------------------------------------- FAB menu
 
-        val editText = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.groupNameEditText)
+    private var fabMenuOpen = false
 
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-            .setTitle("New Group")
-            .setView(dialogView)
-            .setPositiveButton("Create", null)
-            .setNegativeButton("Cancel") { dialog, _ ->
-                peersAdapter.removeSelection()
-                notifySelectionChanged()
-                dialog.dismiss()
-            }
-            .setOnCancelListener {
-                peersAdapter.removeSelection()
-                notifySelectionChanged()
-            }
-            .create()
-
-        dialog.show()
-
-        val createButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-        createButton.setTextColor(android.graphics.Color.RED)
-
-        createButton.setOnClickListener {
-            val groupName = editText.text.toString().trim()
-            if (groupName.isNotEmpty()) {
-                createNewGroup(selectedIds, groupName)
-                dialog.dismiss()
-            } else {
-                dialogView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.groupNameInputLayout)
-                    .error = "Name cannot be empty"
-            }
+    /**
+     * The FAB opens two actions above it, Invite a friend and Create a group (Material 3 "FAB
+     * menu"). Contacts selected in the list when the menu opens start out selected on the New
+     * group screen.
+     */
+    private fun setUpFabMenu(root: View) {
+        root.findViewById<View>(R.id.fab_main).setOnClickListener {
+            if (fabMenuOpen) closeFabMenu() else openFabMenu()
         }
+        root.findViewById<View>(R.id.fab_scrim).setOnClickListener { closeFabMenu() }
+        root.findViewById<View>(R.id.fab_invite_friend).setOnClickListener {
+            closeFabMenu(animate = false)
+            openInvite()
+        }
+        root.findViewById<View>(R.id.fab_create_group).setOnClickListener {
+            closeFabMenu(animate = false)
+            openCreateGroup()
+        }
+    }
+
+    fun isFabMenuOpen(): Boolean = fabMenuOpen
+
+    private fun openFabMenu() {
+        val root = view ?: return
+        fabMenuOpen = true
+        val scrim = root.findViewById<View>(R.id.fab_scrim)
+        val menu = root.findViewById<ViewGroup>(R.id.fab_menu)
+        val fab = root.findViewById<ImageButton>(R.id.fab_main)
+        fab.contentDescription = getString(R.string.fab_menu_close)
+
+        scrim.visibility = View.VISIBLE
+        menu.visibility = View.VISIBLE
+
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            scrim.alpha = 1f
+            fab.rotation = 45f
+            return
+        }
+        scrim.animate().alpha(1f).setDuration(180).start()
+        fab.animate().rotation(45f).setDuration(200)
+            .setInterpolator(AccelerateDecelerateInterpolator()).start()
+        // The action nearest the FAB comes first, the other follows.
+        val count = menu.childCount
+        for (i in 0 until count) {
+            val item = menu.getChildAt(i)
+            item.alpha = 0f
+            item.translationY = dpToPx(16).toFloat()
+            item.animate().alpha(1f).translationY(0f)
+                .setStartDelay(((count - 1 - i) * 50).toLong())
+                .setDuration(200)
+                .setInterpolator(OvershootInterpolator(1.2f))
+                .start()
+        }
+    }
+
+    fun closeFabMenu(animate: Boolean = true) {
+        val root = view ?: return
+        if (!fabMenuOpen) return
+        fabMenuOpen = false
+        val scrim = root.findViewById<View>(R.id.fab_scrim)
+        val menu = root.findViewById<ViewGroup>(R.id.fab_menu)
+        val fab = root.findViewById<ImageButton>(R.id.fab_main)
+        fab.contentDescription = getString(R.string.fab_menu_open)
+
+        if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
+            scrim.animate().cancel()
+            scrim.alpha = 0f
+            scrim.visibility = View.GONE
+            menu.visibility = View.GONE
+            fab.rotation = 0f
+            return
+        }
+        fab.animate().rotation(0f).setDuration(200).start()
+        menu.animate().alpha(0f).setDuration(120).withEndAction {
+            menu.visibility = View.GONE
+            menu.alpha = 1f
+        }.start()
+        scrim.animate().alpha(0f).setDuration(180).withEndAction {
+            scrim.visibility = View.GONE
+        }.start()
+    }
+
+    private fun openCreateGroup() {
+        val selected = if (::peersAdapter.isInitialized) peersAdapter.getSelectedPeersUserId() else emptyList()
+        clearSelection()
+        startActivity(Intent(requireContext(), CreateGroupActivity::class.java).apply {
+            putStringArrayListExtra(CreateGroupActivity.EXTRA_PRESELECTED, ArrayList(selected))
+        })
     }
 }

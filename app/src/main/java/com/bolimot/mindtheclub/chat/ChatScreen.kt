@@ -70,6 +70,7 @@ import com.bolimot.mindtheclub.adapters.DateNavigatorAdapter
 import com.bolimot.mindtheclub.adapters.MessagesAdapter
 import com.bolimot.mindtheclub.adapters.TypingIndicatorAdapter
 import com.bolimot.mindtheclub.contactAcquisition.MemberCard
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.contactAcquisition.NewPeerDialog
 import com.bolimot.mindtheclub.contactAcquisition.acquiringNewContact
 import com.bolimot.mindtheclub.crypto.KeyManager
@@ -80,6 +81,7 @@ import com.bolimot.mindtheclub.customViews.RichEditText
 import com.bolimot.mindtheclub.customViews.SlideUpItemAnimator
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
+import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
 import com.bolimot.mindtheclub.functions.copyUri
@@ -158,6 +160,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
@@ -298,11 +301,13 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                     typingIndicatorAdapter.setTyping(incomingUserId)
                     if (remoteUserId.startsWith("group") && !incomingUserId.isNullOrEmpty()) {
                         lifecycleScope.launch {
-                            val peer = getPeerViewModel().getPeer(incomingUserId)
+                            val identity = MemberProfileExchange.resolve(
+                                applicationContext, incomingUserId, remoteUserId
+                            )
                             typingIndicatorAdapter.updateTyperIdentity(
                                 incomingUserId,
-                                peer?.name,
-                                peer?.picture?.takeIf { it != NO_PICTURE }
+                                identity.displayName,
+                                identity.picture?.takeIf { it != NO_PICTURE }
                             )
                         }
                     }
@@ -439,6 +444,11 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         setContentView(R.layout.screen_chat)
 
         rootLayout = findViewById(R.id.root_layout)
+
+        // Joined a moment ago through an install link: say so, with Leave.
+        if (remoteUserId.startsWith("group")) {
+            GroupInviteDialog.showJoinedNotice(this, rootLayout, remoteUserId, name)
+        }
 
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
 
@@ -702,6 +712,16 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             }
 
         messagesAdapter = MessagesAdapter(this, this, messageRepository )
+
+        // Bubbles of a non contact member show "Member" until their profile arrives: redraw them
+        // when it does. drop(1) skips the value already there when the chat opens.
+        if (remoteUserId.startsWith("group")) {
+            lifecycleScope.launch {
+                MemberProfileExchange.changes(applicationContext).drop(1).collect {
+                    messagesAdapter.notifyItemRangeChanged(0, messagesAdapter.itemCount)
+                }
+            }
+        }
 
         typingIndicatorAdapter = TypingIndicatorAdapter()
 
@@ -1067,6 +1087,11 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             shouldFinish = false
             finish()
             return
+        }
+
+        // Added to this group by a contact and not confirmed yet (opened from the notification).
+        if (remoteUserId.startsWith("group")) {
+            GroupInviteDialog.askPendingIfAny(this, remoteUserId)
         }
 
         listenToRemoteCallEvents()
@@ -1749,7 +1774,11 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
 
             if (it.originalSenderId != null) {
                 lifecycleScope.launch {
-                    val senderName = getPeerViewModel().getPeer(it.originalSenderId)?.name ?: name
+                    // The plain name, without the non contact mark: nameAttached travels to the
+                    // other members, for whom this sender may well be a contact.
+                    val senderName = MemberProfileExchange.resolve(
+                        applicationContext, it.originalSenderId, it.chatGroupId
+                    ).name ?: name
                     nameAttached = senderName
                     findViewById<TextView>(R.id.chat_nameAttached).text = nameAttached
                 }

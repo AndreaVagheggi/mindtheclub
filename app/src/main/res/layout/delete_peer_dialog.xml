@@ -1,82 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Confirmation before deleting a contact or a group, and with it the whole chat.
+     Shared look: MtcDialog styles in themes.xml. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_marginRight="16dp"
-    android:layout_marginLeft="16dp"
-    android:padding="8dp"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    style="@style/MtcDialog.Card">
 
-    <ImageView
-        android:id="@+id/addPersonIcon"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:tint="@color/black"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:src="@drawable/delete_contact"
-        android:contentDescription="@string/app_name"/>
+    <LinearLayout style="@style/MtcDialog.Content">
 
-    <TextView
-        android:id="@+id/addNewContact"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/delete_contact"
-        android:layout_marginStart="4dp"
-        app:layout_constraintStart_toEndOf="@+id/addPersonIcon"
-        app:layout_constraintTop_toTopOf="@+id/addPersonIcon"
-        app:layout_constraintBottom_toBottomOf="@+id/addPersonIcon"
-        android:textColor="@android:color/black" />
+        <FrameLayout
+            android:id="@+id/dialogHero"
+            style="@style/MtcDialog.Hero">
 
-    <TextView
-        android:id="@+id/name"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textStyle="bold"
-        app:layout_constraintStart_toStartOf="@+id/addPersonIcon"
-        app:layout_constraintTop_toBottomOf="@+id/addPersonIcon"
-        android:textColor="@android:color/black" />
+            <!-- Shown when the peer has no usable picture. -->
+            <TextView
+                android:id="@+id/dialogInitial"
+                style="@style/MtcDialog.Initial" />
 
-    <View
-        android:id="@+id/separator"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="4dp"
-        android:layout_marginEnd="4dp"
-        android:layout_marginTop="8dp"
-        app:layout_constraintTop_toBottomOf="@+id/bio"
-        android:background="@color/grey" />
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/peerPic"
+                style="@style/MtcDialog.Photo" />
 
-    <TextView
-        android:id="@+id/bio"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        app:layout_constraintStart_toStartOf="@+id/addPersonIcon"
-        app:layout_constraintTop_toBottomOf="@+id/name"
-        android:textColor="@android:color/black" />
+            <FrameLayout style="@style/MtcDialog.BadgeRing">
 
-    <TextView
-        android:id="@+id/addMessage"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/delete_message"
-        android:layout_marginTop="12dp"
-        app:layout_constraintStart_toStartOf="@+id/addPersonIcon"
-        app:layout_constraintTop_toBottomOf="@+id/separator"
-        android:textColor="@android:color/black" />
+                <ImageView
+                    style="@style/MtcDialog.Badge"
+                    android:backgroundTint="@color/dialog_danger_container"
+                    android:src="@drawable/delete_contact"
+                    app:tint="@color/dialog_on_danger_container" />
+            </FrameLayout>
+        </FrameLayout>
 
-    <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/peerPic"
-        android:contentDescription="@string/app_name"
-        android:scaleType="centerCrop"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/name"
-        app:layout_constraintBottom_toBottomOf="@+id/name"
-        android:src="@drawable/peer"
-        app:shapeAppearance="@style/CircleShape"/>
+        <TextView
+            android:id="@+id/deleteChip"
+            style="@style/MtcDialog.Chip"
+            android:backgroundTint="@color/dialog_danger_container"
+            android:text="@string/delete_contact"
+            android:textColor="@color/dialog_on_danger_container" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:id="@+id/name"
+            style="@style/MtcDialog.Title" />
+
+        <LinearLayout
+            style="@style/MtcDialog.InfoBox"
+            android:backgroundTint="@color/dialog_danger_info_bg">
+
+            <ImageView
+                style="@style/MtcDialog.InfoIcon"
+                android:src="@drawable/delete"
+                app:tint="@color/dialog_danger" />
+
+            <TextView
+                android:id="@+id/deleteWarning"
+                style="@style/MtcDialog.InfoText" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/MtcDialog.Actions">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogCancel"
+                style="@style/MtcDialog.TextButton"
+                android:text="@string/cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogConfirm"
+                style="@style/MtcDialog.FilledButton.Danger"
+                android:text="@string/delete" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

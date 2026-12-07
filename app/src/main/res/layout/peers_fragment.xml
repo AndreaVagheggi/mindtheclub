@@ -2,6 +2,7 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/constraintLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -60,6 +61,68 @@
         app:layout_constraintTop_toBottomOf="@+id/clubbyDivider"
         app:layout_constraintVertical_bias="0.0" />
 
+    <!-- FAB menu: the scrim dims the list while the two actions are open; a tap on it closes
+         the menu. Elevations keep it under the FAB and the actions. -->
+    <View
+        android:id="@+id/fab_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:alpha="0"
+        android:background="@color/fab_menu_scrim"
+        android:clickable="true"
+        android:elevation="5dp"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/fab_menu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="16dp"
+        android:clipToPadding="false"
+        android:elevation="6dp"
+        android:gravity="end"
+        android:orientation="vertical"
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/fab_container"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:id="@+id/fab_invite_friend"
+            style="@style/FabMenuItem">
+
+            <ImageView
+                style="@style/FabMenuItem.Icon"
+                android:src="@drawable/add_contact" />
+
+            <TextView
+                style="@style/FabMenuItem.Label"
+                android:text="@string/fab_invite_friend" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/fab_create_group"
+            style="@style/FabMenuItem"
+            android:layout_marginTop="12dp">
+
+            <ImageView
+                style="@style/FabMenuItem.Icon"
+                android:src="@drawable/ic_groups" />
+
+            <TextView
+                style="@style/FabMenuItem.Label"
+                android:text="@string/empty_create_group" />
+        </LinearLayout>
+    </LinearLayout>
+
     <FrameLayout
         android:id="@+id/fab_container"
         android:layout_width="56dp"
@@ -71,62 +134,287 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
+        <!-- Opens the menu; its plus turns into a cross (rotated 45 degrees) while open. -->
         <ImageButton
-            android:id="@+id/fab_add_group"
+            android:id="@+id/fab_main"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/app_name"
+            android:contentDescription="@string/fab_menu_open"
             android:scaleType="centerInside"
-            android:src="@drawable/group_add"
+            android:src="@drawable/add"
             app:tint="@android:color/white" />
 
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/emptyListText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/contact_list_empty"
-        android:textColor="@color/grey"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@+id/clubbyDivider"
-        app:layout_constraintBottom_toTopOf="@+id/inviteFriendButton"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/inviteFriendButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textAllCaps="false"
-        android:contentDescription="@string/share"
-        android:text="@string/share"
-        android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <!-- Empty list only: points a new user to Clubby and the MTC team in Options -->
-    <TextView
-        android:id="@+id/emptyListHelp"
+    <!-- Empty list only (no real contacts): the four first steps of a new user. Scrolls, so it
+         also fits small screens and large font sizes. -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/emptyState"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="32dp"
-        android:padding="12dp"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:text="@string/empty_list_help"
-        android:textColor="@color/mtc_accent"
-        android:textSize="15sp"
+        android:layout_height="0dp"
+        android:background="@color/empty_state_page"
+        android:clipToPadding="false"
+        android:fillViewport="true"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@+id/inviteFriendButton"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/clubbyDivider">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:orientation="vertical">
+
+            <!-- Welcome header: the app bar colour flowing down into a curve, with a few faint
+                 shapes that drift slowly. Hidden once Clubby or Note to myself is pinned. -->
+            <FrameLayout
+                android:id="@+id/welcomeHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/empty_state_header"
+                android:clipToPadding="false"
+                android:paddingStart="26dp"
+                android:paddingTop="34dp"
+                android:paddingEnd="26dp"
+                android:paddingBottom="80dp">
+
+                <View
+                    android:id="@+id/welcomeDecoSquare"
+                    android:layout_width="150dp"
+                    android:layout_height="150dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="-68dp"
+                    android:layout_marginTop="-74dp"
+                    android:alpha="0.08"
+                    android:background="@drawable/empty_state_deco_square"
+                    android:importantForAccessibility="no"
+                    android:rotation="18" />
+
+                <View
+                    android:id="@+id/welcomeDecoCircle"
+                    android:layout_width="110dp"
+                    android:layout_height="110dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="-10dp"
+                    android:layout_marginEnd="-58dp"
+                    android:alpha="0.16"
+                    android:background="@drawable/empty_state_deco_circle"
+                    android:importantForAccessibility="no" />
+
+                <View
+                    android:id="@+id/welcomeDecoPill"
+                    android:layout_width="86dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="bottom|start"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginBottom="-50dp"
+                    android:alpha="0.08"
+                    android:background="@drawable/empty_state_deco_pill"
+                    android:importantForAccessibility="no"
+                    android:rotation="-12" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/emptyStateTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:text="@string/empty_welcome_title"
+                        android:textColor="@color/white"
+                        android:textSize="28sp"
+                        tools:targetApi="p" />
+
+                    <TextView
+                        android:id="@+id/emptyStateBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.15"
+                        android:text="@string/empty_welcome_body"
+                        android:textColor="@color/empty_state_header_body"
+                        android:textSize="15sp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Overlaps the header's lower edge while the header shows (PeersFragment sets the
+                 top margin). -->
+            <LinearLayout
+                android:id="@+id/emptyActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-48dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="32dp">
+
+                <!-- The one emphasised action: everything else needs people first -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/emptyAddFriend"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="@color/empty_state_primary"
+                    app:cardCornerRadius="28dp"
+                    app:cardElevation="6dp"
+                    app:rippleColor="@color/white_transparent"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="88dp"
+                        android:orientation="horizontal"
+                        android:padding="18dp">
+
+                        <ImageView
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/empty_state_icon_bg"
+                            android:importantForAccessibility="no"
+                            android:padding="13dp"
+                            android:src="@drawable/add_contact"
+                            app:tint="@color/empty_state_primary" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/empty_add_friend"
+                                android:textColor="@color/white"
+                                android:textSize="18sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/empty_add_friend_sub"
+                                android:textColor="@color/white"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_arrow_forward"
+                            app:tint="@color/white" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/emptyCreateGroup"
+                    style="@style/EmptyStateRow"
+                    android:layout_marginTop="12dp"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.EmptyState.Top">
+
+                    <LinearLayout style="@style/EmptyStateRowContent">
+
+                        <ImageView
+                            android:id="@+id/emptyCreateGroupIcon"
+                            style="@style/EmptyStateRowIcon"
+                            android:backgroundTint="@color/empty_state_group_bg"
+                            android:src="@drawable/group_add"
+                            app:tint="@color/empty_state_group_fg" />
+
+                        <LinearLayout style="@style/EmptyStateRowTexts">
+
+                            <TextView
+                                style="@style/EmptyStateRowTitle"
+                                android:text="@string/empty_create_group" />
+
+                            <TextView
+                                style="@style/EmptyStateRowSupporting"
+                                android:text="@string/empty_create_group_sub" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/EmptyStateRowChevron" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/emptyCreateClub"
+                    style="@style/EmptyStateRow"
+                    android:layout_marginTop="2dp"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.EmptyState.Middle">
+
+                    <LinearLayout style="@style/EmptyStateRowContent">
+
+                        <ImageView
+                            android:id="@+id/emptyCreateClubIcon"
+                            style="@style/EmptyStateRowIcon"
+                            android:backgroundTint="@color/empty_state_club_bg"
+                            android:src="@drawable/add_club"
+                            app:tint="@color/empty_state_club_fg" />
+
+                        <LinearLayout style="@style/EmptyStateRowTexts">
+
+                            <TextView
+                                style="@style/EmptyStateRowTitle"
+                                android:text="@string/empty_create_club" />
+
+                            <TextView
+                                style="@style/EmptyStateRowSupporting"
+                                android:text="@string/empty_create_club_sub" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/EmptyStateRowChevron" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/emptySupport"
+                    style="@style/EmptyStateRow"
+                    android:layout_marginTop="2dp"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.EmptyState.Bottom">
+
+                    <LinearLayout style="@style/EmptyStateRowContent">
+
+                        <ImageView
+                            android:id="@+id/emptySupportIcon"
+                            style="@style/EmptyStateRowIcon"
+                            android:backgroundTint="@color/empty_state_support_bg"
+                            android:src="@drawable/ic_support_agent"
+                            app:tint="@color/empty_state_support_fg" />
+
+                        <LinearLayout style="@style/EmptyStateRowTexts">
+
+                            <TextView
+                                style="@style/EmptyStateRowTitle"
+                                android:text="@string/show_support" />
+
+                            <TextView
+                                style="@style/EmptyStateRowSupporting"
+                                android:text="@string/empty_support_sub" />
+                        </LinearLayout>
+
+                        <ImageView style="@style/EmptyStateRowChevron" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

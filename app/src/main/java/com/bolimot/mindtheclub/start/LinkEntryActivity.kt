@@ -5,7 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 
 /**
- * Entry for the www.mindtheclub.com/add (invite) and /license links.
+ * Entry for the www.mindtheclub.com/add (invite), /join (group invite) and /license links.
  *
  * The links used to open MainActivity directly. When a link had created the app's task, tapping
  * the same link again only brought that task to the front (Android does not deliver an intent

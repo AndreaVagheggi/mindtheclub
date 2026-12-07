@@ -70,6 +70,34 @@
 
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Optional; members see it read only, and not at all when it is empty. -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/groupDescriptionInputLayout"
+        android:layout_width="280dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:padding="4dp"
+        android:background="@color/white"
+        android:visibility="gone"
+        app:counterEnabled="true"
+        app:counterMaxLength="110"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/groupNameInputLayout"
+        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/groupDescriptionEditText"
+            android:maxLength="110"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textCapSentences|textMultiLine"
+            android:importantForAutofill="noExcludeDescendants"
+            android:background="@android:color/transparent"
+            android:hint="@string/create_group_description_hint" />
+
+    </com.google.android.material.textfield.TextInputLayout>
+
     <TextView
         android:id="@+id/membersLabel"
         android:layout_width="wrap_content"
@@ -81,7 +109,7 @@
         android:textSize="14sp"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/groupNameInputLayout" />
+        app:layout_constraintTop_toBottomOf="@+id/groupDescriptionInputLayout" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/contactList"

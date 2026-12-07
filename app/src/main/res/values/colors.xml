@@ -49,6 +49,32 @@
     <!-- AI Assistant (Clubby) name in the chat list -->
     <color name="assistant_name">#1E88E5</color>
 
+    <!-- Empty contact list: the four first steps -->
+    <color name="empty_state_title">#1A1C1E</color>
+    <color name="empty_state_supporting">#4F5661</color>
+    <color name="empty_state_row">#FFFFFF</color>
+    <color name="empty_state_page">#F2F5F9</color>
+    <color name="empty_state_header_end">#4E6B8F</color>
+    <color name="empty_state_header_body">#FFFFFF</color>
+    <color name="empty_state_primary">#0277BD</color>
+    <color name="empty_state_group_bg">#DCD0F7</color>
+    <color name="empty_state_group_fg">#4A2F95</color>
+    <color name="empty_state_club_bg">#C6EAD9</color>
+    <color name="empty_state_club_fg">#16664A</color>
+    <color name="empty_state_support_bg">#FAD9AE</color>
+    <color name="empty_state_support_fg">#7E4A0C</color>
+    <!-- Confirmation dialogs (MtcDialog styles) -->
+    <color name="dialog_avatar_start">#29A3E6</color>
+    <color name="dialog_chip_bg">#E3F1FA</color>
+    <color name="dialog_chip_fg">#01579B</color>
+    <color name="dialog_danger">#B3261E</color>
+    <color name="dialog_danger_container">#F9DEDC</color>
+    <color name="dialog_on_danger_container">#8C1D18</color>
+    <color name="dialog_danger_info_bg">#FDF1F0</color>
+    <!-- Behind the open FAB menu of the main screen -->
+    <color name="fab_menu_scrim">#D9FFFFFF</color>
+    <color name="invite_row_ripple">#1F0277BD</color>
+
     <!-- Onboarding typography (tweak these to refine the look) -->
     <color name="onboarding_background">#FAFAFA</color>
     <color name="onboarding_title_text">#1A1A1A</color>

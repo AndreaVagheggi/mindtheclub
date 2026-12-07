@@ -7,9 +7,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.MessageInfoAdapter
 import com.bolimot.mindtheclub.adapters.MessageInfoItem
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.functions.debugLine
-import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.start.BaseActivity
 import com.google.android.material.appbar.MaterialToolbar
 import kotlinx.coroutines.Dispatchers
@@ -41,24 +41,25 @@ class MessageInfoActivity : BaseActivity() {
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
 
-        observeStatuses(messageId, adapter)
+        observeStatuses(messageId, intent.getStringExtra("chatGroupId"), adapter)
     }
 
-    private fun observeStatuses(messageId: String, adapter: MessageInfoAdapter) {
+    private fun observeStatuses(messageId: String, chatGroupId: String?, adapter: MessageInfoAdapter) {
         val statusDao = DatabaseProvider.provideDatabase(applicationContext)
             .groupMessageStatusDao()
-        val peerViewModel = getPeerViewModel()
 
         lifecycleScope.launch {
             statusDao.observeStatusesForMessage(messageId)
                 .flowOn(Dispatchers.IO)
                 .collectLatest { statuses ->
                     val items = statuses.map { status ->
-                        val peer = peerViewModel.getPeer(status.memberUserId)
+                        val identity = MemberProfileExchange.resolve(
+                            applicationContext, status.memberUserId, chatGroupId
+                        )
                         MessageInfoItem(
                             userId = status.memberUserId,
-                            name = peer?.name ?: getString(R.string.member),
-                            picture = peer?.picture,
+                            name = identity.displayName ?: getString(R.string.member),
+                            picture = identity.picture,
                             deliveryStatus = status.status
                         )
                     }

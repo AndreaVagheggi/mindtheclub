@@ -21,7 +21,7 @@ import androidx.core.net.toUri
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.firebase.fcmSendInstant
 import com.bolimot.mindtheclub.functions.debugLine
-import com.bolimot.mindtheclub.functions.getPeerRepository
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.functions.loadBitmap
 import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.tools.Notify
@@ -173,11 +173,15 @@ class GroupCallService : Service() {
         )
 
         scope.launch {
-            val peer = runCatching { getPeerRepository(applicationContext).getPeer(host) }.getOrNull()
-            if (peer != null) {
+            // A host who is not a contact is named by their member profile, if already stored.
+            val identity = runCatching {
+                MemberProfileExchange.resolve(applicationContext, host, null)
+            }.getOrNull()
+            val hostName = identity?.displayName
+            if (hostName != null) {
                 getSystemService(NotificationManager::class.java).notify(
                     NOTIFICATION_ID,
-                    ringingNotification(roomId, key, epoch, host, peer.name, peer.picture)
+                    ringingNotification(roomId, key, epoch, host, hostName, identity?.picture)
                 )
             }
         }
