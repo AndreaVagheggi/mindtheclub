@@ -61,14 +61,13 @@
         app:layout_constraintTop_toBottomOf="@+id/clubbyDivider"
         app:layout_constraintVertical_bias="0.0" />
 
-    <!-- FAB menu: the scrim dims the list while the two actions are open; a tap on it closes
-         the menu. Elevations keep it under the FAB and the actions. -->
+    <!-- FAB menu (Material 3): no dimming, the list stays visible. This invisible layer only
+         catches a tap outside the menu, which closes it. Elevations keep it under the FAB and
+         the actions. -->
     <View
         android:id="@+id/fab_scrim"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:alpha="0"
-        android:background="@color/fab_menu_scrim"
         android:clickable="true"
         android:elevation="5dp"
         android:focusable="false"
@@ -84,7 +83,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="8dp"
+        android:clipChildren="false"
         android:clipToPadding="false"
         android:elevation="6dp"
         android:gravity="end"
@@ -100,25 +100,25 @@
             style="@style/FabMenuItem">
 
             <ImageView
-                style="@style/FabMenuItem.Icon"
+                style="@style/FabMenuIcon"
                 android:src="@drawable/add_contact" />
 
             <TextView
-                style="@style/FabMenuItem.Label"
+                style="@style/FabMenuLabel"
                 android:text="@string/fab_invite_friend" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/fab_create_group"
             style="@style/FabMenuItem"
-            android:layout_marginTop="12dp">
+            android:layout_marginTop="8dp">
 
             <ImageView
-                style="@style/FabMenuItem.Icon"
+                style="@style/FabMenuIcon"
                 android:src="@drawable/ic_groups" />
 
             <TextView
-                style="@style/FabMenuItem.Label"
+                style="@style/FabMenuLabel"
                 android:text="@string/empty_create_group" />
         </LinearLayout>
     </LinearLayout>
@@ -134,16 +134,34 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Opens the menu; its plus turns into a cross (rotated 45 degrees) while open. -->
+        <!-- Closed: "add people" icon. Open: the icon turns while it fades into a cross, and
+             the square FAB rounds into the circular close button (Material 3 FAB menu). -->
+        <ImageView
+            android:id="@+id/fab_icon_add"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/group_add"
+            app:tint="@android:color/white" />
+
+        <ImageView
+            android:id="@+id/fab_icon_close"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:importantForAccessibility="no"
+            android:rotation="-90"
+            android:src="@drawable/close"
+            app:tint="@android:color/white" />
+
         <ImageButton
             android:id="@+id/fab_main"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/fab_menu_open"
-            android:scaleType="centerInside"
-            android:src="@drawable/add"
-            app:tint="@android:color/white" />
+            android:contentDescription="@string/fab_menu_open" />
 
     </FrameLayout>
 

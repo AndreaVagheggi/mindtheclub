@@ -230,7 +230,7 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/MindTheClub"
-            android:windowSoftInputMode="adjustResize"
+            android:windowSoftInputMode="stateHidden|adjustResize"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity

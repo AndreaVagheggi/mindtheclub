@@ -3,6 +3,7 @@ package com.bolimot.mindtheclub.views
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -14,6 +15,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.BuildConfig
 import com.bolimot.mindtheclub.R
@@ -23,6 +26,8 @@ import com.bolimot.mindtheclub.billing.SubscriptionCopy
 import com.bolimot.mindtheclub.contactAcquisition.PREF_AUTO_INVITE_MODE
 import com.bolimot.mindtheclub.contactAcquisition.isAutoInviteEnabled
 import com.bolimot.mindtheclub.crypto.KeyManager
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
 import com.bolimot.mindtheclub.functions.AppUpdater
 import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.Support
@@ -148,40 +153,31 @@ class OptionsActivity : BaseActivity() {
             }
         }
 
-        findViewById<ImageView>(R.id.autoInviteHelpIcon).setOnClickListener {
-            showHelpDialog(
-                getString(R.string.auto_invite_mode),
-                getString(R.string.auto_invite_mode_help)
-            )
-        }
-
-        findViewById<ImageView>(R.id.showClubbyHelpIcon).setOnClickListener {
-            showHelpDialog(
-                getString(R.string.show_clubby),
-                getString(R.string.show_clubby_help)
-            )
-        }
-
-        findViewById<ImageView>(R.id.showSupportHelpIcon).setOnClickListener {
-            showHelpDialog(
-                getString(R.string.show_support),
-                getString(R.string.show_support_help)
-            )
-        }
-
-        findViewById<ImageView>(R.id.showNoteToSelfHelpIcon).setOnClickListener {
-            showHelpDialog(
-                getString(R.string.note_to_self),
-                getString(R.string.show_note_to_self_help)
-            )
-        }
-
-        findViewById<ImageView>(R.id.bluetoothHelpIcon).setOnClickListener {
-            showHelpDialog(
-                getString(R.string.bluetooth_transport),
-                getString(R.string.bluetooth_transport_help)
-            )
-        }
+        setUpHelp(
+            R.id.autoInviteHelpIcon, autoInviteModeSwitch, R.drawable.invite_friend, true,
+            R.string.auto_invite_mode, R.string.auto_invite_mode_help,
+            R.string.auto_invite_mode_help_note, R.drawable.info
+        )
+        setUpHelp(
+            R.id.showClubbyHelpIcon, showClubbySwitch, R.drawable.clubby, false,
+            R.string.show_clubby, R.string.show_clubby_help,
+            R.string.show_clubby_help_note, R.drawable.ic_visibility_off
+        )
+        setUpHelp(
+            R.id.showSupportHelpIcon, showSupportSwitch, R.drawable.mtc_logo_icon, false,
+            R.string.show_support, R.string.show_support_help,
+            R.string.show_support_help_note, R.drawable.ic_visibility_off
+        )
+        setUpHelp(
+            R.id.showNoteToSelfHelpIcon, showNoteToSelfSwitch, R.drawable.profile, true,
+            R.string.note_to_self, R.string.show_note_to_self_help,
+            R.string.show_note_to_self_help_note, R.drawable.ic_visibility_off
+        )
+        setUpHelp(
+            R.id.bluetoothHelpIcon, bluetoothSwitch, R.drawable.bluetooth, true,
+            R.string.bluetooth_transport, R.string.bluetooth_transport_help,
+            R.string.bluetooth_transport_help_note, R.drawable.info
+        )
 
         findViewById<MaterialButton>(R.id.inviteFriendButton).setOnClickListener {
             val name = MySelf.name()?.trim() ?: ""
@@ -223,13 +219,64 @@ class OptionsActivity : BaseActivity() {
         com.bolimot.mindtheclub.functions.openWebsitePage(this, page)
     }
 
-    private fun showHelpDialog(title: String, message: String) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton(R.string.close) { dialog, _ -> dialog.dismiss() }
-            .setCancelable(true)
-            .show()
+    /**
+     * The "?" beside a switch opens its help: the setting's own icon (the colour logos of Clubby
+     * and Support untinted), whether it is on, what it does, the consequence in the tinted box,
+     * and a button that flips the switch. Flipping goes through the switch itself, so its own
+     * listener runs exactly as when the switch is tapped (disclosures, Bluetooth permissions).
+     */
+    private fun setUpHelp(
+        helpIconId: Int,
+        switch: SwitchMaterial,
+        iconRes: Int,
+        tintIcon: Boolean,
+        titleRes: Int,
+        bodyRes: Int,
+        noteRes: Int,
+        noteIconRes: Int
+    ) {
+        findViewById<ImageView>(helpIconId).setOnClickListener {
+            val view = layoutInflater.inflate(R.layout.options_help_dialog, null, false)
+            val dialog = AlertDialog.Builder(this).setView(view).create()
+            val on = switch.isChecked
+
+            view.findViewById<ImageView>(R.id.helpIcon).apply {
+                setImageResource(iconRes)
+                ImageViewCompat.setImageTintList(
+                    this,
+                    if (tintIcon) ColorStateList.valueOf(ContextCompat.getColor(context, R.color.dialog_chip_fg)) else null
+                )
+            }
+            view.findViewById<TextView>(R.id.helpState).apply {
+                setText(if (on) R.string.help_state_on else R.string.help_state_off)
+                ViewCompat.setBackgroundTintList(
+                    this,
+                    ColorStateList.valueOf(
+                        ContextCompat.getColor(context, if (on) R.color.dialog_chip_bg else R.color.dialog_chip_off_bg)
+                    )
+                )
+                setTextColor(
+                    ContextCompat.getColor(context, if (on) R.color.dialog_chip_fg else R.color.empty_state_supporting)
+                )
+            }
+            view.findViewById<TextView>(R.id.helpTitle).setText(titleRes)
+            view.findViewById<TextView>(R.id.helpBody).setText(bodyRes)
+            view.findViewById<ImageView>(R.id.helpNoteIcon).setImageResource(noteIconRes)
+            view.findViewById<TextView>(R.id.helpNote).setText(noteRes)
+
+            view.findViewById<MaterialButton>(R.id.helpClose).setOnClickListener { dialog.dismiss() }
+            view.findViewById<MaterialButton>(R.id.helpToggle).apply {
+                setText(if (on) R.string.help_turn_off else R.string.help_turn_on)
+                setOnClickListener {
+                    dialog.dismiss()
+                    switch.toggle()
+                }
+            }
+
+            popInOnShow(dialog, view.findViewById(R.id.helpHero))
+            dialog.show()
+            fitMtcDialogWindow(dialog)
+        }
     }
 
     override fun onRequestPermissionsResult(

@@ -67,12 +67,12 @@
     <color name="dialog_avatar_start">#29A3E6</color>
     <color name="dialog_chip_bg">#E3F1FA</color>
     <color name="dialog_chip_fg">#01579B</color>
+    <!-- State chip of a setting that is off (Options help dialog) -->
+    <color name="dialog_chip_off_bg">#ECEEF1</color>
     <color name="dialog_danger">#B3261E</color>
     <color name="dialog_danger_container">#F9DEDC</color>
     <color name="dialog_on_danger_container">#8C1D18</color>
     <color name="dialog_danger_info_bg">#FDF1F0</color>
-    <!-- Behind the open FAB menu of the main screen -->
-    <color name="fab_menu_scrim">#D9FFFFFF</color>
     <color name="invite_row_ripple">#1F0277BD</color>
 
     <!-- Onboarding typography (tweak these to refine the look) -->

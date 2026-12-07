@@ -2,6 +2,7 @@ package com.bolimot.mindtheclub.views
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -116,6 +117,7 @@ class CreateGroupActivity : BaseActivity() {
         }
 
         createButton.setOnClickListener { create() }
+        hideButtonBarWithKeyboard()
     }
 
     private suspend fun loadContacts(): List<Peer> = withContext(Dispatchers.IO) {
@@ -129,9 +131,14 @@ class CreateGroupActivity : BaseActivity() {
             .sortedWith { a, b -> collator.compare(a.name, b.name) }
     }
 
-    /** The My profile layout when there is nobody to list, the compact one above the contacts. */
+    /**
+     * The My profile layout, in a plain scroll view, when there is nobody to list; the compact
+     * one above the contacts otherwise.
+     */
     private fun bindForm(compact: Boolean) {
-        val container = findViewById<FrameLayout>(R.id.createGroupForm)
+        findViewById<View>(R.id.createGroupListMode).visibility = if (compact) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.createGroupFullScroll).visibility = if (compact) View.GONE else View.VISIBLE
+        val container = findViewById<FrameLayout>(if (compact) R.id.createGroupForm else R.id.createGroupFormFull)
         container.removeAllViews()
         val layout = if (compact) R.layout.create_group_form_compact else R.layout.create_group_form_full
         LayoutInflater.from(this).inflate(layout, container, true)
@@ -151,9 +158,24 @@ class CreateGroupActivity : BaseActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) = updateButton()
         })
+    }
 
-        // No contacts: the name is the only thing to do here, so start there.
-        if (!compact) nameEdit.requestFocus()
+    /**
+     * While the keyboard is open the button bar steps aside, so the fields being typed in keep
+     * the room; it comes back when the keyboard closes. Measured from the visible window frame,
+     * which works the same on every API level and with or without edge-to-edge.
+     */
+    private fun hideButtonBarWithKeyboard() {
+        val content = findViewById<View>(android.R.id.content)
+        val buttonBar = findViewById<View>(R.id.createGroupButtonBar)
+        val frame = Rect()
+        content.viewTreeObserver.addOnGlobalLayoutListener {
+            content.getWindowVisibleDisplayFrame(frame)
+            val windowHeight = content.rootView.height
+            val keyboardOpen = windowHeight - frame.bottom > windowHeight * 0.15f
+            val target = if (keyboardOpen) View.GONE else View.VISIBLE
+            if (buttonBar.visibility != target) buttonBar.visibility = target
+        }
     }
 
     private fun toggle(userId: String) {
