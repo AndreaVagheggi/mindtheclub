@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help of an Options setting (the "?" beside its switch): the setting's icon, its state, what
+     it does, the consequence in a tinted box, and a button that flips it.
+     Shared look: MtcDialog styles in themes.xml. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/MtcDialog.Card">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout style="@style/MtcDialog.Content">
+
+            <FrameLayout
+                android:id="@+id/helpHero"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:background="@drawable/dialog_circle"
+                android:backgroundTint="@color/dialog_chip_bg">
+
+                <ImageView
+                    android:id="@+id/helpIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/helpState"
+                style="@style/MtcDialog.Chip" />
+
+            <TextView
+                android:id="@+id/helpTitle"
+                style="@style/MtcDialog.Title"
+                android:accessibilityHeading="true"
+                tools:targetApi="p" />
+
+            <TextView
+                android:id="@+id/helpBody"
+                style="@style/MtcDialog.Body"
+                android:layout_marginTop="8dp" />
+
+            <LinearLayout
+                style="@style/MtcDialog.InfoBox"
+                android:backgroundTint="@color/empty_state_page">
+
+                <ImageView
+                    android:id="@+id/helpNoteIcon"
+                    style="@style/MtcDialog.InfoIcon"
+                    app:tint="@color/empty_state_primary" />
+
+                <TextView
+                    android:id="@+id/helpNote"
+                    style="@style/MtcDialog.InfoText" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/MtcDialog.Actions">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/helpClose"
+                    style="@style/MtcDialog.TextButton"
+                    android:text="@string/close" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/helpToggle"
+                    style="@style/MtcDialog.FilledButton" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</com.google.android.material.card.MaterialCardView>

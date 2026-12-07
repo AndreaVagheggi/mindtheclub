@@ -405,7 +405,10 @@
     </style>
 
 
-    <!-- Main screen FAB menu: wide labelled actions above the FAB (Material 3 "FAB menu"). -->
+    <!-- Main screen FAB menu (Material 3 "FAB menu"): each action is ONE pill holding icon and
+         label, medium button size, in the FAB's colour. The icon and label styles are named
+         without the "FabMenuItem." prefix on purpose: a dotted name would inherit the pill's
+         background, elevation and padding. -->
     <style name="FabMenuItem">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">56dp</item>
@@ -415,23 +418,23 @@
         <item name="android:focusable">true</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:orientation">horizontal</item>
-        <item name="android:paddingStart">18dp</item>
-        <item name="android:paddingEnd">22dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">24dp</item>
     </style>
 
-    <style name="FabMenuItem.Icon">
+    <style name="FabMenuIcon">
         <item name="android:layout_width">24dp</item>
         <item name="android:layout_height">24dp</item>
         <item name="android:importantForAccessibility">no</item>
-        <item name="tint">@color/dialog_chip_fg</item>
+        <item name="tint">@android:color/white</item>
     </style>
 
-    <style name="FabMenuItem.Label">
+    <style name="FabMenuLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">12dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/dialog_chip_fg</item>
+        <item name="android:textColor">@android:color/white</item>
         <item name="android:textSize">16sp</item>
     </style>
 

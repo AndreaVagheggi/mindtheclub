@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An action of the main screen's FAB menu: a wide labelled pill. -->
+<!-- An action of the main screen's FAB menu: a pill in the FAB's colour (Material 3 FAB menu). -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/invite_row_ripple">
+    android:color="#33FFFFFF">
     <item>
         <shape>
-            <solid android:color="@color/dialog_chip_bg" />
+            <solid android:color="@color/mtc_opaque" />
             <corners android:radius="28dp" />
         </shape>
     </item>

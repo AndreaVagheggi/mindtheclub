@@ -5,6 +5,7 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -15,7 +16,6 @@ import android.view.animation.Interpolator
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -297,6 +297,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         (activity as? AppTab)?.onSingleSelection(null)
         view?.let { cancelPendingEntrance(it) }
         stopDrift()
+        fabMorphAnimator?.cancel()
+        fabMorphAnimator = null
         super.onDestroyView()
     }
 
@@ -690,12 +692,30 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
 
     private var fabMenuOpen = false
 
+    /** 0 = closed FAB ("add people" icon, rounded square), 1 = close button (cross, circle). */
+    private var fabMorph = 0f
+    private var fabMorphAnimator: ValueAnimator? = null
+    private var fabBackground: GradientDrawable? = null
+
+    // Material 3 motion: emphasized, emphasized decelerate (enter), emphasized accelerate (exit).
+    private val fabEmphasized = PathInterpolator(0.2f, 0f, 0f, 1f)
+    private val fabEnter = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+    private val fabExit = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
+
     /**
      * The FAB opens two actions above it, Invite a friend and Create a group (Material 3 "FAB
-     * menu"). Contacts selected in the list when the menu opens start out selected on the New
-     * group screen.
+     * menu"): no dimming, the FAB turns into the menu's close button and the actions grow out
+     * of its top trailing corner. Contacts selected in the list when the menu opens start out
+     * selected on the New group screen.
      */
     private fun setUpFabMenu(root: View) {
+        fabMorphAnimator?.cancel()
+        fabMorphAnimator = null
+        // The background is shared with other screens' FABs: mutate it before changing its corners.
+        fabBackground = root.findViewById<View>(R.id.fab_container).background?.mutate() as? GradientDrawable
+        fabMorph = 0f
+        fabMenuOpen = false
+
         root.findViewById<View>(R.id.fab_main).setOnClickListener {
             if (fabMenuOpen) closeFabMenu() else openFabMenu()
         }
@@ -708,6 +728,15 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
             closeFabMenu(animate = false)
             openCreateGroup()
         }
+
+        // Each action scales from its corner nearest the FAB: bottom end (left end in RTL).
+        val menu = root.findViewById<ViewGroup>(R.id.fab_menu)
+        for (i in 0 until menu.childCount) {
+            menu.getChildAt(i).addOnLayoutChangeListener { v, left, top, right, bottom, _, _, _, _ ->
+                v.pivotX = if (v.layoutDirection == View.LAYOUT_DIRECTION_RTL) 0f else (right - left).toFloat()
+                v.pivotY = (bottom - top).toFloat()
+            }
+        }
     }
 
     fun isFabMenuOpen(): Boolean = fabMenuOpen
@@ -715,32 +744,30 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
     private fun openFabMenu() {
         val root = view ?: return
         fabMenuOpen = true
-        val scrim = root.findViewById<View>(R.id.fab_scrim)
         val menu = root.findViewById<ViewGroup>(R.id.fab_menu)
-        val fab = root.findViewById<ImageButton>(R.id.fab_main)
-        fab.contentDescription = getString(R.string.fab_menu_close)
-
-        scrim.visibility = View.VISIBLE
+        root.findViewById<View>(R.id.fab_main).contentDescription = getString(R.string.fab_menu_close)
+        root.findViewById<View>(R.id.fab_scrim).visibility = View.VISIBLE
         menu.visibility = View.VISIBLE
 
         if (!ValueAnimator.areAnimatorsEnabled()) {
-            scrim.alpha = 1f
-            fab.rotation = 45f
+            setFabMorph(root, 1f)
             return
         }
-        scrim.animate().alpha(1f).setDuration(180).start()
-        fab.animate().rotation(45f).setDuration(200)
-            .setInterpolator(AccelerateDecelerateInterpolator()).start()
-        // The action nearest the FAB comes first, the other follows.
+        animateFabMorph(root, 1f, 300L, fabEmphasized)
+
+        // The action nearest the FAB (the last child) comes out first.
         val count = menu.childCount
         for (i in 0 until count) {
             val item = menu.getChildAt(i)
+            item.animate().cancel()
             item.alpha = 0f
-            item.translationY = dpToPx(16).toFloat()
-            item.animate().alpha(1f).translationY(0f)
-                .setStartDelay(((count - 1 - i) * 50).toLong())
-                .setDuration(200)
-                .setInterpolator(OvershootInterpolator(1.2f))
+            item.scaleX = 0.6f
+            item.scaleY = 0.6f
+            item.translationY = dpToPx(24).toFloat()
+            item.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setStartDelay(((count - 1 - i) * 40).toLong())
+                .setDuration(300)
+                .setInterpolator(fabEnter)
                 .start()
         }
     }
@@ -749,27 +776,73 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         val root = view ?: return
         if (!fabMenuOpen) return
         fabMenuOpen = false
-        val scrim = root.findViewById<View>(R.id.fab_scrim)
         val menu = root.findViewById<ViewGroup>(R.id.fab_menu)
-        val fab = root.findViewById<ImageButton>(R.id.fab_main)
-        fab.contentDescription = getString(R.string.fab_menu_open)
+        root.findViewById<View>(R.id.fab_main).contentDescription = getString(R.string.fab_menu_open)
+        root.findViewById<View>(R.id.fab_scrim).visibility = View.GONE
 
         if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
-            scrim.animate().cancel()
-            scrim.alpha = 0f
-            scrim.visibility = View.GONE
+            fabMorphAnimator?.cancel()
+            setFabMorph(root, 0f)
             menu.visibility = View.GONE
-            fab.rotation = 0f
+            for (i in 0 until menu.childCount) resetFabMenuItem(menu.getChildAt(i))
             return
         }
-        fab.animate().rotation(0f).setDuration(200).start()
-        menu.animate().alpha(0f).setDuration(120).withEndAction {
-            menu.visibility = View.GONE
-            menu.alpha = 1f
-        }.start()
-        scrim.animate().alpha(0f).setDuration(180).withEndAction {
-            scrim.visibility = View.GONE
-        }.start()
+        animateFabMorph(root, 0f, 250L, fabEmphasized)
+
+        // Back into the FAB, all together; the menu goes away when the first one is done.
+        for (i in 0 until menu.childCount) {
+            val item = menu.getChildAt(i)
+            item.animate().cancel()
+            val animator = item.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f)
+                .translationY(dpToPx(12).toFloat())
+                .setStartDelay(0)
+                .setDuration(150)
+                .setInterpolator(fabExit)
+            if (i == 0) animator.withEndAction {
+                menu.visibility = View.GONE
+                for (j in 0 until menu.childCount) resetFabMenuItem(menu.getChildAt(j))
+            }
+            animator.start()
+        }
+    }
+
+    private fun resetFabMenuItem(item: View) {
+        item.animate().cancel()
+        item.alpha = 1f
+        item.scaleX = 1f
+        item.scaleY = 1f
+        item.translationY = 0f
+    }
+
+    private fun animateFabMorph(root: View, target: Float, duration: Long, interpolator: Interpolator) {
+        fabMorphAnimator?.cancel()
+        fabMorphAnimator = ValueAnimator.ofFloat(fabMorph, target).apply {
+            this.duration = duration
+            this.interpolator = interpolator
+            addUpdateListener { setFabMorph(root, it.animatedValue as Float) }
+            start()
+        }
+    }
+
+    /**
+     * The closed icon turns while it fades out, the cross turns in from the other side, and the
+     * square corners (16dp) round into a circle (28dp on the 56dp FAB).
+     */
+    private fun setFabMorph(root: View, progress: Float) {
+        fabMorph = progress
+        root.findViewById<View>(R.id.fab_icon_add).apply {
+            alpha = 1f - progress
+            rotation = 90f * progress
+        }
+        root.findViewById<View>(R.id.fab_icon_close).apply {
+            alpha = progress
+            rotation = -90f * (1f - progress)
+        }
+        fabBackground?.let { bg ->
+            val density = root.resources.displayMetrics.density
+            bg.cornerRadius = (16f + 12f * progress) * density
+            root.findViewById<View>(R.id.fab_container).invalidateOutline()
+        }
     }
 
     private fun openCreateGroup() {

@@ -250,8 +250,10 @@
     <string name="invite_share_other">Bagikan dengan aplikasi lain</string>
     <string name="contacts_permission_needed">Izin kontak diperlukan untuk menampilkan buku alamat Anda</string>
     <string name="no_sms_app">Tidak ada aplikasi pesan yang ditemukan</string>
-    <string name="bluetooth_transport_help">Saat aktif, MindTheClub dapat mengirim pesan langsung melalui Bluetooth ke kontak terdekat, tanpa internet, Wi-Fi, atau data seluler. Berguna saat Anda offline atau tidak ada sinyal. Orang lain juga harus mengaktifkan Bluetooth dan terhubung dengan perangkat Anda.</string>
-    <string name="auto_invite_mode_help">Saat aktif, siapa pun yang memindai kode QR Anda atau mengetuk tautan undangan Anda akan diterima secara otomatis dan langsung ditambahkan ke daftar kontak Anda sebagai tertunda. Mereka tidak lagi muncul di layar Permintaan kontak baru untuk persetujuan manual. Nonaktifkan jika Anda lebih suka meninjau dan menerima setiap permintaan sendiri.</string>
+    <string name="bluetooth_transport_help">Saat aktif, MindTheClub dapat mengirim pesan langsung melalui Bluetooth ke kontak terdekat, tanpa internet, Wi-Fi, atau data seluler. Berguna saat Anda offline atau tidak ada sinyal.</string>
+    <string name="bluetooth_transport_help_note">Orang lain juga harus mengaktifkan Bluetooth dan terhubung dengan perangkat Anda.</string>
+    <string name="auto_invite_mode_help">Saat aktif, siapa pun yang memindai kode QR Anda atau mengetuk tautan undangan Anda akan diterima secara otomatis dan langsung ditambahkan ke daftar kontak Anda sebagai tertunda. Mereka tidak lagi muncul di layar Permintaan kontak baru untuk persetujuan manual.</string>
+    <string name="auto_invite_mode_help_note">Nonaktifkan jika Anda lebih suka meninjau dan menerima setiap permintaan sendiri.</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome">Selamat datang di klub!</string>
@@ -300,7 +302,13 @@
     <!-- AI Assistant -->
     <string name="assistant_name">Clubby</string>
     <string name="show_clubby">Clubby, dukungan AI</string>
-    <string name="show_clubby_help">Clubby adalah dukungan AI dari MindTheClub: Clubby menjawab pertanyaanmu tentang cara memakai aplikasi, dan kamu juga bisa mengobrol dengannya. Saat opsi ini mati, Clubby hilang dari daftar kontak dan hasil pencarian. Percakapanmu tetap tersimpan dan kembali begitu kamu menyalakannya lagi.</string>
+    <string name="show_clubby_help">Clubby adalah dukungan AI dari MindTheClub: Clubby menjawab pertanyaanmu tentang cara memakai aplikasi, dan kamu juga bisa mengobrol dengannya.</string>
+    <string name="show_clubby_help_note">Saat opsi ini mati, Clubby hilang dari daftar kontak dan hasil pencarian. Percakapanmu tetap tersimpan dan kembali begitu kamu menyalakannya lagi.</string>
+    <!-- Options help dialog: state chip and the button that flips the setting. -->
+    <string name="help_state_on">Aktif</string>
+    <string name="help_state_off">Nonaktif</string>
+    <string name="help_turn_on">Aktifkan</string>
+    <string name="help_turn_off">Nonaktifkan</string>
     <string name="assistant_bio">Dukungan AI untuk MindTheClub. Pesan di chat ini diproses oleh model AI, bukan peer-to-peer.</string>
     <string name="assistant_welcome">Hai! Saya Clubby, dukungan AI dari MindTheClub. Tanyakan apa saja tentang cara memakai aplikasi ini: menambah kontak, grup, panggilan, cadangan, dan lainnya. Berbeda dengan semua chat lain di aplikasi ini, jawaban saya berasal dari model AI di cloud, jadi tidak ada yang peer-to-peer di sini. Percakapanmu yang lain tetap sepenuhnya privat, seperti biasa.</string>
     <string name="assistant_disclosure_title">Sebelum mengobrol dengan Asisten</string>
@@ -311,7 +319,8 @@
 
     <!-- Chat with the MTC team (support contact) -->
     <string name="show_support">Bicara dengan tim dukungan MTC</string>
-    <string name="show_support_help">Menambahkan tim MindTheClub ke kontakmu, supaya kamu bisa bertanya, melaporkan masalah, atau berbagi ide. Jika dinonaktifkan, kontak ini disembunyikan; percakapanmu tetap tersimpan dan muncul lagi saat kamu mengaktifkannya kembali.</string>
+    <string name="show_support_help">Menambahkan tim MindTheClub ke kontakmu, supaya kamu bisa bertanya, melaporkan masalah, atau berbagi ide.</string>
+    <string name="show_support_help_note">Jika dinonaktifkan, kontak ini disembunyikan; percakapanmu tetap tersimpan dan muncul lagi saat kamu mengaktifkannya kembali.</string>
     <string name="support_dialog_title">Chat dengan tim MTC?</string>
     <string name="support_dialog_text">Ini menambahkan tim MindTheClub ke kontakmu, sebagai kontak biasa.\n\n• Chat ini peer-to-peer dan terenkripsi end-to-end, seperti semua chatmu yang lain.\n• Tim akan melihat nama profil, bio, dan fotomu, seperti kontak lainnya. Tidak lebih: bukan chatmu yang lain, bukan kontakmu.\n• Yang menjawab adalah orang sungguhan, biasanya dalam 48 jam.\n\nKamu bisa menyembunyikan kontak ini lagi kapan saja dengan menonaktifkan opsi ini.</string>
     <string name="support_dialog_add">Tambahkan</string>
@@ -332,7 +341,8 @@
     <!-- Note to myself -->
     <string name="note_to_self">Catatan untuk saya</string>
     <string name="note_to_self_bio">Ruang pribadimu: catatan, foto, dan file, disimpan hanya di ponsel ini</string>
-    <string name="show_note_to_self_help">"Catatan untuk saya" adalah ruang pribadimu: chat dengan dirimu sendiri untuk catatan, foto, dan file, disimpan hanya di ponsel ini. Saat opsi ini mati, chat ini hilang dari daftar kontak dan hasil pencarian. Catatanmu tetap tersimpan dan kembali begitu kamu menyalakannya lagi.</string>
+    <string name="show_note_to_self_help">"Catatan untuk saya" adalah ruang pribadimu: chat dengan dirimu sendiri untuk catatan, foto, dan file, disimpan hanya di ponsel ini.</string>
+    <string name="show_note_to_self_help_note">Saat opsi ini mati, chat ini hilang dari daftar kontak dan hasil pencarian. Catatanmu tetap tersimpan dan kembali begitu kamu menyalakannya lagi.</string>
 
     <!-- Subscription / billing -->
     <string name="subscription_title">Langganan</string>

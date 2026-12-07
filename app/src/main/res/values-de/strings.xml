@@ -248,8 +248,10 @@
     <string name="invite_share_other">Mit anderen Apps teilen</string>
     <string name="contacts_permission_needed">Die Kontaktberechtigung wird benötigt, um dein Adressbuch anzuzeigen</string>
     <string name="no_sms_app">Keine Messaging-App gefunden</string>
-    <string name="bluetooth_transport_help">Wenn dies aktiviert ist, kann MindTheClub Nachrichten direkt über Bluetooth an einen Kontakt in der Nähe senden, ganz ohne Internet, WLAN oder mobile Daten. Praktisch, wenn du offline bist oder keinen Empfang hast. Die andere Person muss ebenfalls Bluetooth aktiviert und mit deinem Gerät gekoppelt haben.</string>
-    <string name="auto_invite_mode_help">Wenn dies aktiviert ist, wird jeder, der deinen QR-Code scannt oder auf deinen Einladungslink tippt, automatisch akzeptiert und direkt als ausstehend zu deiner Kontaktliste hinzugefügt. Solche Anfragen erscheinen nicht mehr im Bildschirm „Neue Kontaktanfragen“ zur manuellen Bestätigung. Deaktiviere die Option, wenn du jede Anfrage lieber selbst prüfen und annehmen möchtest.</string>
+    <string name="bluetooth_transport_help">Wenn dies aktiviert ist, kann MindTheClub Nachrichten direkt über Bluetooth an einen Kontakt in der Nähe senden, ganz ohne Internet, WLAN oder mobile Daten. Praktisch, wenn du offline bist oder keinen Empfang hast.</string>
+    <string name="bluetooth_transport_help_note">Die andere Person muss ebenfalls Bluetooth aktiviert und mit deinem Gerät gekoppelt haben.</string>
+    <string name="auto_invite_mode_help">Wenn dies aktiviert ist, wird jeder, der deinen QR-Code scannt oder auf deinen Einladungslink tippt, automatisch akzeptiert und direkt als ausstehend zu deiner Kontaktliste hinzugefügt. Solche Anfragen erscheinen nicht mehr im Bildschirm „Neue Kontaktanfragen“ zur manuellen Bestätigung.</string>
+    <string name="auto_invite_mode_help_note">Deaktiviere die Option, wenn du jede Anfrage lieber selbst prüfen und annehmen möchtest.</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome">Willkommen im Club!</string>
@@ -299,7 +301,13 @@
     <!-- AI Assistant -->
     <string name="assistant_name">Clubby</string>
     <string name="show_clubby">Clubby, KI-Support</string>
-    <string name="show_clubby_help">Clubby ist der KI-Support von MindTheClub: Clubby beantwortet deine Fragen zur App, und du kannst auch einfach mit Clubby chatten. Wenn diese Option aus ist, verschwindet Clubby aus deiner Kontaktliste und aus den Suchergebnissen. Deine Unterhaltung bleibt erhalten und ist wieder da, sobald du die Option erneut einschaltest.</string>
+    <string name="show_clubby_help">Clubby ist der KI-Support von MindTheClub: Clubby beantwortet deine Fragen zur App, und du kannst auch einfach mit Clubby chatten.</string>
+    <string name="show_clubby_help_note">Wenn diese Option aus ist, verschwindet Clubby aus deiner Kontaktliste und aus den Suchergebnissen. Deine Unterhaltung bleibt erhalten und ist wieder da, sobald du die Option erneut einschaltest.</string>
+    <!-- Options help dialog: state chip and the button that flips the setting. -->
+    <string name="help_state_on">An</string>
+    <string name="help_state_off">Aus</string>
+    <string name="help_turn_on">Einschalten</string>
+    <string name="help_turn_off">Ausschalten</string>
     <string name="assistant_bio">KI-Support für MindTheClub. Nachrichten in diesem Chat werden von einem KI-Modell verarbeitet, nicht Peer-to-Peer.</string>
     <string name="assistant_welcome">Hallo! Ich bin Clubby, der KI-Support von MindTheClub. Frag mich alles rund um die App: Kontakte hinzufügen, Gruppen, Anrufe, Backups und mehr. Anders als in jedem anderen Chat dieser App kommen meine Antworten von einem KI-Modell in der Cloud, hier ist also nichts Peer-to-Peer. Deine anderen Unterhaltungen bleiben wie immer vollständig privat.</string>
     <string name="assistant_disclosure_title">Bevor du mit dem Assistenten chattest</string>
@@ -310,7 +318,8 @@
 
     <!-- Chat with the MTC team (support contact) -->
     <string name="show_support">Mit dem MTC-Supportteam sprechen</string>
-    <string name="show_support_help">Fügt das MindTheClub-Team zu deinen Kontakten hinzu, damit du uns Fragen stellen, Probleme melden oder Ideen teilen kannst. Wenn du die Option ausschaltest, wird der Kontakt ausgeblendet; die Unterhaltung bleibt erhalten und ist wieder da, sobald du sie einschaltest.</string>
+    <string name="show_support_help">Fügt das MindTheClub-Team zu deinen Kontakten hinzu, damit du uns Fragen stellen, Probleme melden oder Ideen teilen kannst.</string>
+    <string name="show_support_help_note">Wenn du die Option ausschaltest, wird der Kontakt ausgeblendet; die Unterhaltung bleibt erhalten und ist wieder da, sobald du sie einschaltest.</string>
     <string name="support_dialog_title">Mit dem MTC-Team chatten?</string>
     <string name="support_dialog_text">Damit wird das MindTheClub-Team als ganz normaler Kontakt zu deinen Kontakten hinzugefügt.\n\n• Der Chat ist Peer-to-Peer und Ende-zu-Ende-verschlüsselt, wie alle deine anderen Chats.\n• Das Team sieht deinen Profilnamen, deine Bio und dein Bild, wie jeder Kontakt. Sonst nichts: weder deine anderen Chats noch deine Kontakte.\n• Es antwortet ein echter Mensch, meist innerhalb von 48 Stunden.\n\nDu kannst den Kontakt jederzeit wieder ausblenden, indem du diese Option ausschaltest.</string>
     <string name="support_dialog_add">Hinzufügen</string>
@@ -331,7 +340,8 @@
     <!-- Note to myself -->
     <string name="note_to_self">Notiz an mich</string>
     <string name="note_to_self_bio">Dein privater Bereich: Notizen, Fotos und Dateien, nur auf diesem Telefon gespeichert</string>
-    <string name="show_note_to_self_help">„Notiz an mich" ist dein privater Bereich: ein Chat mit dir selbst für Notizen, Fotos und Dateien, nur auf diesem Telefon gespeichert. Wenn diese Option aus ist, verschwindet er aus deiner Kontaktliste und aus den Suchergebnissen. Deine Notizen bleiben erhalten und sind wieder da, sobald du die Option erneut einschaltest.</string>
+    <string name="show_note_to_self_help">„Notiz an mich" ist dein privater Bereich: ein Chat mit dir selbst für Notizen, Fotos und Dateien, nur auf diesem Telefon gespeichert.</string>
+    <string name="show_note_to_self_help_note">Wenn diese Option aus ist, verschwindet er aus deiner Kontaktliste und aus den Suchergebnissen. Deine Notizen bleiben erhalten und sind wieder da, sobald du die Option erneut einschaltest.</string>
 
     <!-- Subscription / billing -->
     <string name="subscription_title">Abonnement</string>

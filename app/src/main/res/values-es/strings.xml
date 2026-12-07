@@ -248,8 +248,10 @@
     <string name="invite_share_other">Compartir con otras apps</string>
     <string name="contacts_permission_needed">Se necesita permiso de contactos para mostrar tu agenda</string>
     <string name="no_sms_app">No se encontró ninguna app de mensajería</string>
-    <string name="bluetooth_transport_help">Cuando está activado, MindTheClub puede entregar mensajes directamente por Bluetooth a un contacto cercano, sin internet, Wi-Fi ni datos móviles. Es útil cuando estás sin conexión o sin cobertura. La otra persona también debe tener el Bluetooth activado y estar vinculada con tu dispositivo.</string>
-    <string name="auto_invite_mode_help">Cuando está activado, cualquier persona que escanee tu código QR o toque tu enlace de invitación se acepta automáticamente y se añade directamente a tu lista de contactos como pendiente. Ya no aparece en la pantalla de Nuevas solicitudes de contacto para aprobación manual. Desactívalo si prefieres revisar y aceptar cada solicitud tú mismo.</string>
+    <string name="bluetooth_transport_help">Cuando está activado, MindTheClub puede entregar mensajes directamente por Bluetooth a un contacto cercano, sin internet, Wi-Fi ni datos móviles. Es útil cuando estás sin conexión o sin cobertura.</string>
+    <string name="bluetooth_transport_help_note">La otra persona también debe tener el Bluetooth activado y estar vinculada con tu dispositivo.</string>
+    <string name="auto_invite_mode_help">Cuando está activado, cualquier persona que escanee tu código QR o toque tu enlace de invitación se acepta automáticamente y se añade directamente a tu lista de contactos como pendiente. Ya no aparece en la pantalla de Nuevas solicitudes de contacto para aprobación manual.</string>
+    <string name="auto_invite_mode_help_note">Desactívalo si prefieres revisar y aceptar cada solicitud tú mismo.</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome">¡Bienvenido al club!</string>
@@ -299,7 +301,13 @@
     <!-- AI Assistant -->
     <string name="assistant_name">Clubby</string>
     <string name="show_clubby">Clubby, soporte con IA</string>
-    <string name="show_clubby_help">Clubby es el soporte con IA de MindTheClub: responde a tus preguntas sobre cómo usar la app y también puedes chatear con Clubby. Cuando esta opción está desactivada, Clubby desaparece de tu lista de contactos y de los resultados de búsqueda. Tu conversación se conserva y vuelve en cuanto la actives de nuevo.</string>
+    <string name="show_clubby_help">Clubby es el soporte con IA de MindTheClub: responde a tus preguntas sobre cómo usar la app y también puedes chatear con Clubby.</string>
+    <string name="show_clubby_help_note">Cuando esta opción está desactivada, Clubby desaparece de tu lista de contactos y de los resultados de búsqueda. Tu conversación se conserva y vuelve en cuanto la actives de nuevo.</string>
+    <!-- Options help dialog: state chip and the button that flips the setting. -->
+    <string name="help_state_on">Activado</string>
+    <string name="help_state_off">Desactivado</string>
+    <string name="help_turn_on">Activar</string>
+    <string name="help_turn_off">Desactivar</string>
     <string name="assistant_bio">Soporte con IA de MindTheClub. Los mensajes de este chat los procesa un modelo de IA, no son peer-to-peer.</string>
     <string name="assistant_welcome">¡Hola! Soy Clubby, el soporte con IA de MindTheClub. Pregúntame lo que quieras sobre cómo usar la app: añadir contactos, grupos, llamadas, copias de seguridad y mucho más. A diferencia de cualquier otro chat de esta app, mis respuestas vienen de un modelo de IA en la nube, así que aquí nada es peer-to-peer. Tus demás conversaciones siguen siendo totalmente privadas, como siempre.</string>
     <string name="assistant_disclosure_title">Antes de chatear con el Asistente</string>
@@ -310,7 +318,8 @@
 
     <!-- Chat with the MTC team (support contact) -->
     <string name="show_support">Hablar con el equipo de soporte de MTC</string>
-    <string name="show_support_help">Añade al equipo de MindTheClub a tus contactos para que puedas hacernos preguntas, informar de un problema o compartir ideas. Al desactivarlo, el contacto se oculta; la conversación se conserva y vuelve a aparecer cuando lo actives de nuevo.</string>
+    <string name="show_support_help">Añade al equipo de MindTheClub a tus contactos para que puedas hacernos preguntas, informar de un problema o compartir ideas.</string>
+    <string name="show_support_help_note">Al desactivarlo, el contacto se oculta; la conversación se conserva y vuelve a aparecer cuando lo actives de nuevo.</string>
     <string name="support_dialog_title">¿Chatear con el equipo de MTC?</string>
     <string name="support_dialog_text">Esto añade al equipo de MindTheClub a tus contactos, como un contacto normal.\n\n• El chat es peer-to-peer y está cifrado de extremo a extremo, como todos tus demás chats.\n• El equipo verá tu nombre de perfil, tu bio y tu foto, como cualquier contacto. Nada más: ni tus otros chats ni tus contactos.\n• Responde una persona real, normalmente en un plazo de 48 horas.\n\nPuedes volver a ocultar el contacto en cualquier momento desactivando esta opción.</string>
     <string name="support_dialog_add">Añadir</string>
@@ -331,7 +340,8 @@
     <!-- Note to myself -->
     <string name="note_to_self">Nota para mí</string>
     <string name="note_to_self_bio">Tu espacio privado: notas, fotos y archivos, guardados solo en este teléfono</string>
-    <string name="show_note_to_self_help">«Nota para mí» es tu espacio privado: un chat contigo mismo para notas, fotos y archivos, guardados solo en este teléfono. Cuando esta opción está desactivada, desaparece de tu lista de contactos y de los resultados de búsqueda. Tus notas se conservan y vuelven en cuanto la actives de nuevo.</string>
+    <string name="show_note_to_self_help">«Nota para mí» es tu espacio privado: un chat contigo mismo para notas, fotos y archivos, guardados solo en este teléfono.</string>
+    <string name="show_note_to_self_help_note">Cuando esta opción está desactivada, desaparece de tu lista de contactos y de los resultados de búsqueda. Tus notas se conservan y vuelven en cuanto la actives de nuevo.</string>
 
     <!-- Subscription / billing -->
     <string name="subscription_title">Suscripción</string>
