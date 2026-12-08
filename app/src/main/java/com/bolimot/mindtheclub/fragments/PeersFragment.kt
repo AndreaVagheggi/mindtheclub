@@ -396,9 +396,8 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         view.findViewById<View>(R.id.emptyAddFriend).setOnClickListener { openInvite() }
 
         view.findViewById<View>(R.id.emptyCreateGroup).setOnClickListener { openCreateGroup() }
-        // Clubs are on their own tab: go there and start the new club.
+        // AppTab moves to the Clubs tab by itself once the new club is saved.
         view.findViewById<View>(R.id.emptyCreateClub).setOnClickListener {
-            (activity as? com.bolimot.mindtheclub.views.AppTab)?.openClubsTab()
             startActivity(android.content.Intent(requireContext(), com.bolimot.mindtheclub.views.AddClub::class.java))
         }
 
@@ -477,6 +476,7 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
      * animates only when it appears, not on every load state the adapter emits.
      */
     private fun showEmptyState(show: Boolean) {
+        (activity as? com.bolimot.mindtheclub.views.AppTab)?.onNoContacts(show)
         if (show) closeFabMenu(animate = false)
         addContactButtonContainer.visibility = if (show) View.GONE else View.VISIBLE
         val target = if (show) View.VISIBLE else View.GONE

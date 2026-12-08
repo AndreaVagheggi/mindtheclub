@@ -52,7 +52,7 @@ class ClubViewHolder(itemView: View, private val listener: ClubsAdapter.OnItemCl
             flashAnimator.start()
 
             Glide.with(itemView.context).clear(imageView)
-            imageView.setImageResource(R.drawable.image3)
+            imageView.setImageResource(R.drawable.club_no_picture)
 
             itemView.setOnClickListener(null)
 
@@ -69,12 +69,12 @@ class ClubViewHolder(itemView: View, private val listener: ClubsAdapter.OnItemCl
                 Glide.with(itemView.context)
                     .load(clubItem.picture)
                     .transition(DrawableTransitionOptions.withCrossFade())
-                    .placeholder(R.drawable.image3)
-                    .error(R.drawable.image3)
+                    .placeholder(R.drawable.club_no_picture)
+                    .error(R.drawable.club_no_picture)
                     .into(imageView)
             } else {
                 Glide.with(itemView.context)
-                    .load(R.drawable.image3)
+                    .load(R.drawable.club_no_picture)
                     .into(imageView)
             }
 

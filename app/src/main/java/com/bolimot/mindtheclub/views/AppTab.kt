@@ -56,6 +56,7 @@ import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
 import com.bolimot.mindtheclub.functions.areNotificationsEnabled
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
+import com.bolimot.mindtheclub.functions.getClubViewModel
 import com.bolimot.mindtheclub.functions.getPeerDao
 import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.functions.getPreference
@@ -110,6 +111,13 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
     /** The Clubs tab is in front: contacts hidden, search hidden. */
     private var clubsTabShown = false
+
+    /** The contact list shows its welcome screen: no contacts at all. */
+    private var noContacts = false
+
+    /** Clubs on this phone, -1 until the database first answers. */
+    private var clubCount = -1
+
     private var searchResultsFragment: SearchResultsFragment? = null
 
     companion object {
@@ -229,6 +237,35 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
             override fun onTabUnselected(tab: TabLayout.Tab) {}
             override fun onTabReselected(tab: TabLayout.Tab) {}
         })
+
+        lifecycleScope.launch {
+            getClubViewModel().localClubIds.collect { ids ->
+                val before = clubCount
+                clubCount = ids.size
+                updateTabsVisibility()
+                // The first club, made from the welcome screen: show it where it lives.
+                if (before == 0 && clubCount > 0 && noContacts) openClubsTab()
+            }
+        }
+    }
+
+    /** Called by PeersFragment when its welcome screen (no contacts) appears or goes away. */
+    fun onNoContacts(none: Boolean) {
+        if (noContacts == none) return
+        noContacts = none
+        updateTabsVisibility()
+    }
+
+    /**
+     * No contacts and no clubs: the welcome screen already offers "Create a club", and the tabs
+     * would only lead to two empty pages. Shown while the clubs are not known yet, so a phone
+     * with contacts never sees them jump in.
+     */
+    private fun updateTabsVisibility() {
+        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
+        val show = !noContacts || clubCount != 0
+        tabLayout.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show && clubsTabShown) tabLayout.getTabAt(0)?.select()
     }
 
     private fun showClubsTab(show: Boolean) {

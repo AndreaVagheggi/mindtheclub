@@ -57,6 +57,9 @@ class AddClub : BaseActivity() {
                     .load(it)
                     .centerCrop()
                     .into(profilePic)
+
+                // The "add a photo" slot is gone: the pencil now says the picture can change.
+                findViewById<ImageView>(R.id.imageEditIcon).visibility = View.VISIBLE
             }
         }
         profilePicContainer.isClickable = true
@@ -86,10 +89,6 @@ class AddClub : BaseActivity() {
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
         val nameEditText: TextInputEditText = findViewById(R.id.nameEditText)
         val bioEditText: TextInputEditText = findViewById(R.id.bioEditText)
-
-        Glide.with(this)
-            .load(R.drawable.image3)
-            .into(profilePic)
 
         bottomNavigationView.setOnItemSelectedListener { item ->
             when (item.itemId) {

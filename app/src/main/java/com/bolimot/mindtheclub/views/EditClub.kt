@@ -70,6 +70,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                     .load(it)
                     .centerCrop()
                     .into(profilePic)
+                refreshPictureSlot()
             }
         }
         profilePicContainer.isClickable = owner
@@ -204,7 +205,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         bottomNavigationView.menu.findItem(R.id.save_club).isVisible = false
         bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.leave_club)
 
-        findViewById<ImageView>(R.id.imageEditIcon).visibility = View.GONE
+        refreshPictureSlot()
 
         listOf(nameEditText, bioEditText).forEach { field ->
             if (field !in originalBackgrounds) {
@@ -219,12 +220,26 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         }
     }
 
+    /**
+     * No picture: the standard "add a photo" slot for the owner, a plain one for a member. With a
+     * picture, the owner gets the pencil to change it. Ownership and the club document arrive in
+     * either order, so both call this.
+     */
+    private fun refreshPictureSlot() {
+        val hasPicture = picture != null || !currentRemotePictureUrl.isNullOrEmpty()
+        if (!hasPicture) {
+            profilePic.setImageResource(if (owner) R.drawable.club_add_picture else R.drawable.club_no_picture)
+        }
+        findViewById<ImageView>(R.id.imageEditIcon).visibility =
+            if (owner && hasPicture) View.VISIBLE else View.GONE
+    }
+
     /** The owner: the same screen, editable. */
     private fun setupOwnerMode() {
         bottomNavigationView.menu.findItem(R.id.save_club).isVisible = true
         bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.delete)
 
-        findViewById<ImageView>(R.id.imageEditIcon).visibility = View.VISIBLE
+        refreshPictureSlot()
         profilePicContainer.isClickable = true
 
         listOf(nameEditText, bioEditText).forEach { field ->
@@ -271,13 +286,12 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                     if (!currentRemotePictureUrl.isNullOrEmpty()) {
                         Glide.with(this)
                             .load(currentRemotePictureUrl)
-                            .placeholder(R.drawable.image3)
-                            .error(R.drawable.image3)
+                            .placeholder(R.drawable.club_no_picture)
+                            .error(R.drawable.club_no_picture)
                             .centerCrop()
                             .into(profilePic)
-                    } else {
-                        profilePic.setImageResource(R.drawable.image3)
                     }
+                    refreshPictureSlot()
                 } else {
                     debugLine(tag, "Club $clubId not found")
                     showToast(getString(R.string.club_not_found), this)

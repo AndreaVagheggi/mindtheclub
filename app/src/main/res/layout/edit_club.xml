@@ -48,7 +48,7 @@
                 <ImageView
                     android:id="@+id/profilePic"
                     android:contentDescription="@string/app_name"
-                    app:srcCompat="@drawable/image3"
+                    app:srcCompat="@drawable/club_no_picture"
                     android:scaleType="centerCrop"
                     android:adjustViewBounds="true"
                     android:layout_width="330dp"

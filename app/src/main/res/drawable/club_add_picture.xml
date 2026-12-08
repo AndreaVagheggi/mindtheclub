@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A club picture not chosen yet, on screens where it can be chosen: plain surface, centred
+     "add a photo" icon. Sized like the club picture so centerCrop keeps the icon small. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#607D8B" />
+            <size android:width="330dp" android:height="210dp" />
+        </shape>
+    </item>
+    <item
+        android:width="56dp"
+        android:height="56dp"
+        android:gravity="center"
+        android:drawable="@drawable/ic_add_a_photo_white" />
+</layer-list>

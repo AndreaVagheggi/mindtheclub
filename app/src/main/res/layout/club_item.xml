@@ -15,7 +15,7 @@
         android:id="@+id/clubImage"
         android:layout_width="330dp"
         android:layout_height="180dp"
-        android:src="@drawable/image3"
+        android:src="@drawable/club_no_picture"
         android:scaleType="centerCrop"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
