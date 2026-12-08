@@ -130,7 +130,7 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
     }
 
     private fun confirmLeaveGroup() {
-        showLeaveGroupDialog(this) { leaveGroup() }
+        showLeaveGroupDialog(this, groupId) { leaveGroup() }
     }
 
     private fun leaveGroup() {
@@ -179,7 +179,7 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
     }
 
     private fun confirmDeleteGroup() {
-        showDeleteGroupDialog(this) { deleteGroup() }
+        showDeleteGroupDialog(this, groupId) { deleteGroup() }
     }
 
     private fun deleteGroup() {

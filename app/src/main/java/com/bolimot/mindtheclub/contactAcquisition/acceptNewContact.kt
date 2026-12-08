@@ -6,7 +6,10 @@ import androidx.core.net.toUri
 import com.bolimot.mindtheclub.database.peer.Peer
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getPeerViewModel
+import com.bolimot.mindtheclub.functions.getBlockedUserRepository
 import com.bolimot.mindtheclub.functions.getPreference
+import com.bolimot.mindtheclub.functions.setPreference
+import com.bolimot.mindtheclub.notifications.showNewContactRequestNotification
 import com.bolimot.mindtheclub.functions.saveFirebaseImageToDisk
 import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.tools.AcquisitionStatus
@@ -27,6 +30,41 @@ const val PREF_AUTO_INVITE_MODE = "mtc_auto_invite_mode_enabled"
 
 fun isAutoInviteEnabled(context: Context): Boolean =
     getPreference(PREF_AUTO_INVITE_MODE, context) != "false"
+
+/** A request sent from a club member list: a stranger, so it always waits on the New contact
+ *  requests screen for the user's decision, whatever the auto-invite option says. */
+fun isClubRequest(doc: com.google.firebase.firestore.DocumentSnapshot): Boolean =
+    doc.getBoolean("club") == true
+
+/** Send time of the newest club request already notified: a retry never notifies it again. */
+private const val PREF_CLUB_REQUEST_NOTIFIED_UP_TO = "clubRequestNotifiedUpTo"
+
+/**
+ * A club request is never auto-accepted, so with the app closed nobody would know it is waiting.
+ * Shows the "new contact request" notification when [docs] hold a club request newer than the
+ * last one notified; blocked senders are skipped. Used by the CONTACT_REQUEST push and by its
+ * retry worker. Returns true when it notified.
+ */
+suspend fun notifyNewClubRequests(
+    docs: List<com.google.firebase.firestore.DocumentSnapshot>,
+    context: Context
+): Boolean {
+    val notifiedUpTo = getPreference(PREF_CLUB_REQUEST_NOTIFIED_UP_TO, context)?.toLongOrNull() ?: 0L
+    val blockedRepo = getBlockedUserRepository(context)
+
+    var newest = notifiedUpTo
+    for (doc in docs) {
+        if (!isClubRequest(doc) || blockedRepo.isBlocked(doc.id)) continue
+        val sentAt = doc.getTimestamp("timestamp")?.toDate()?.time ?: continue
+        if (sentAt > newest) newest = sentAt
+    }
+    if (newest <= notifiedUpTo) return false
+
+    setPreference(PREF_CLUB_REQUEST_NOTIFIED_UP_TO, newest.toString(), context)
+    debugLine("notifyNewClubRequests", "Club request waiting, notifying the user")
+    showNewContactRequestNotification(context)
+    return true
+}
 
 /** Requesters currently being auto-accepted, shared across the two triggers (the AppTab requests
  *  listener and the CONTACT_REQUEST FCM handler) so the same request is never processed twice. */
@@ -79,6 +117,13 @@ suspend fun autoAcceptRequestDocument(
                 return true
             }
             return false
+        }
+
+        // Club request: never accepted here. Reported as handled, because there is nothing to
+        // retry: it stays in the inbox until the user accepts or rejects it.
+        if (isClubRequest(doc)) {
+            debugLine("autoAcceptRequest", "Club request from $userId left for the user")
+            return true
         }
 
         val isEnc = doc.getBoolean("enc") == true

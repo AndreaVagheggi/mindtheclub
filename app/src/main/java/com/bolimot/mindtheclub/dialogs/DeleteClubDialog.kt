@@ -20,15 +20,19 @@ class DeleteClubDialog : DialogFragment() {
     private lateinit var viewModel: ClubViewModel
     private var listener: DeleteClubListener? = null
     private var name: String = ""
+    private var owner: Boolean = true
 
     companion object {
         private const val ARG_CLUB_ID = "clubId"
         private const val ARG_CLUB_NAME = "name"
+        private const val ARG_OWNER = "owner"
 
-        fun newInstance(clubId: String, name: String): DeleteClubDialog {
+        /** [owner] false: the same dialog asks to leave the club, which is what deleteClub does then. */
+        fun newInstance(clubId: String, name: String, owner: Boolean = true): DeleteClubDialog {
             val args = Bundle().apply {
                 putString(ARG_CLUB_ID, clubId)
                 putString(ARG_CLUB_NAME, name)
+                putBoolean(ARG_OWNER, owner)
             }
             return DeleteClubDialog().apply {
                 arguments = args
@@ -39,6 +43,8 @@ class DeleteClubDialog : DialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         clubId = arguments?.getString(ARG_CLUB_ID)!!
+        name = arguments?.getString(ARG_CLUB_NAME) ?: ""
+        owner = arguments?.getBoolean(ARG_OWNER, true) ?: true
 
         viewModel = getClubViewModel()
     }
@@ -52,10 +58,14 @@ class DeleteClubDialog : DialogFragment() {
 
             val nameView = view.findViewById<TextView>(R.id.name)
             nameView.text = name
+            if (!owner) {
+                view.findViewById<TextView>(R.id.addNewContact).text = getString(R.string.leave_club)
+                view.findViewById<TextView>(R.id.addMessage).text = getString(R.string.leave_club_message)
+            }
 
             builder.setView(view)
 
-            builder.setPositiveButton("Yes") { dialog, _ ->
+            builder.setPositiveButton(R.string.yes) { dialog, _ ->
                 // Capture the listener locally BEFORE the dialog dismisses and detaches: this
                 // reference stays valid inside the coroutine even if 'listener' goes null.
                 val callback = activity as? DeleteClubListener
@@ -82,7 +92,7 @@ class DeleteClubDialog : DialogFragment() {
                 }
             }
 
-            builder.setNegativeButton("No") { dialog, _ ->
+            builder.setNegativeButton(R.string.no) { dialog, _ ->
                 dialog.dismiss()
             }
 

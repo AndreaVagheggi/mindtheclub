@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Confirmation before leaving a group (member) or removing it for everyone (admin).
+     Shared look: MtcDialog styles in themes.xml. Filled in by showGroupExitDialog. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/MtcDialog.Card">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout style="@style/MtcDialog.Content">
+
+            <FrameLayout
+                android:id="@+id/dialogHero"
+                style="@style/MtcDialog.Hero">
+
+                <!-- Shown when the group has no usable picture. -->
+                <TextView
+                    android:id="@+id/dialogInitial"
+                    style="@style/MtcDialog.Initial" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/groupPic"
+                    style="@style/MtcDialog.Photo" />
+
+                <FrameLayout style="@style/MtcDialog.BadgeRing">
+
+                    <ImageView
+                        android:id="@+id/exitBadge"
+                        style="@style/MtcDialog.Badge"
+                        android:backgroundTint="@color/dialog_danger_container"
+                        app:tint="@color/dialog_on_danger_container" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/exitChip"
+                style="@style/MtcDialog.Chip"
+                android:backgroundTint="@color/dialog_danger_container"
+                android:textColor="@color/dialog_on_danger_container" />
+
+            <TextView
+                android:id="@+id/groupName"
+                style="@style/MtcDialog.Title" />
+
+            <LinearLayout
+                style="@style/MtcDialog.InfoBox"
+                android:backgroundTint="@color/dialog_danger_info_bg">
+
+                <ImageView
+                    android:id="@+id/exitInfoIcon"
+                    style="@style/MtcDialog.InfoIcon"
+                    app:tint="@color/dialog_danger" />
+
+                <TextView
+                    android:id="@+id/exitWarning"
+                    style="@style/MtcDialog.InfoText" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/MtcDialog.Actions">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dialogCancel"
+                    style="@style/MtcDialog.TextButton"
+                    android:text="@string/cancel" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dialogConfirm"
+                    style="@style/MtcDialog.FilledButton.Danger" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</com.google.android.material.card.MaterialCardView>

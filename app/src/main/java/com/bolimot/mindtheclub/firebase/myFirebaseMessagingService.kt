@@ -20,6 +20,8 @@ import org.json.JSONObject
 import com.bolimot.mindtheclub.contactAcquisition.autoAcceptRequestDocument
 import com.bolimot.mindtheclub.contactAcquisition.getAcquisitionStatus
 import com.bolimot.mindtheclub.contactAcquisition.isAutoInviteEnabled
+import com.bolimot.mindtheclub.contactAcquisition.isClubRequest
+import com.bolimot.mindtheclub.contactAcquisition.notifyNewClubRequests
 import com.bolimot.mindtheclub.contactAcquisition.setAcquisitionStatus
 import com.bolimot.mindtheclub.dataModels.MessageData
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
@@ -1104,11 +1106,6 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 debugLine(tag, "Contact request nudge from $fromUserId")
                 appScope.launch {
                     try {
-                        if (!isAutoInviteEnabled(applicationContext)) {
-                            debugLine(tag, "Auto-invite disabled; request will surface on next app open")
-                            return@launch
-                        }
-
                         val doc = Firebase.firestore
                             .collection("users").document(myUserId)
                             .collection("requests").document(fromUserId)
@@ -1117,6 +1114,19 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
                         if (!doc.exists()) {
                             debugLine(tag, "No pending request doc from $fromUserId (already processed?)")
+                            return@launch
+                        }
+
+                        // A club request is never auto-accepted: tell the user it is waiting,
+                        // whatever the auto-invite option says.
+                        if (isClubRequest(doc)) {
+                            debugLine(tag, "Club request from $fromUserId")
+                            notifyNewClubRequests(listOf(doc), applicationContext)
+                            return@launch
+                        }
+
+                        if (!isAutoInviteEnabled(applicationContext)) {
+                            debugLine(tag, "Auto-invite disabled; request will surface on next app open")
                             return@launch
                         }
 

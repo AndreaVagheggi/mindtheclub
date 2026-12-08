@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.bolimot.mindtheclub.contactAcquisition.autoAcceptRequestDocument
 import com.bolimot.mindtheclub.contactAcquisition.isAutoInviteEnabled
+import com.bolimot.mindtheclub.contactAcquisition.notifyNewClubRequests
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.tools.MySelf
 import com.google.firebase.Firebase
@@ -65,10 +66,6 @@ class ContactRequestRetryWorker(
     }
 
     override suspend fun doWork(): Result {
-        if (!isAutoInviteEnabled(applicationContext)) {
-            debugLine(TAG, "Auto-invite disabled, requests will surface on next app open")
-            return Result.success()
-        }
         val myUserId = MySelf.userId()
         if (myUserId.isNullOrEmpty()) return Result.success()
 
@@ -78,6 +75,14 @@ class ContactRequestRetryWorker(
                 .collection("requests")
                 .get()
                 .await()
+
+            // Club requests are never auto-accepted, whatever the option: the user is told.
+            notifyNewClubRequests(docs.documents, applicationContext)
+
+            if (!isAutoInviteEnabled(applicationContext)) {
+                debugLine(TAG, "Auto-invite disabled, requests will surface on next app open")
+                return Result.success()
+            }
 
             if (docs.isEmpty) {
                 debugLine(TAG, "No pending request documents")

@@ -476,4 +476,15 @@
         <item quantity="one">%d membre</item>
         <item quantity="other">%d membres</item>
     </plurals>
+
+    <!-- Clubs, reinstated 8 Dec 2026 -->
+    <string name="club_create_failed">Impossible de créer le club. Vérifiez votre connexion et réessayez.</string>
+    <string name="club_save_failed">Impossible d\'enregistrer les modifications. Vérifiez votre connexion et réessayez.</string>
+    <string name="club_not_found">Ce club n\'existe plus.</string>
+    <string name="club_join_failed">Impossible de rejoindre le club. Vérifiez votre connexion et réessayez.</string>
+    <string name="club_member_not_ready">Ce membre ne peut pas encore être ajouté, réessayez plus tard.</string>
+    <string name="club_member_add">Envoyer une demande de contact</string>
+    <string name="club_members_empty">Pas encore d\'autres membres</string>
+    <string name="leave_club">Quitter le club</string>
+    <string name="leave_club_message">Voulez-vous quitter ce club ?</string>
 </resources>

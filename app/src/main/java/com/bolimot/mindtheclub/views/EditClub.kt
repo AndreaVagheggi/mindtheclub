@@ -1,0 +1,302 @@
+package com.bolimot.mindtheclub.views
+
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.text.InputType
+import android.view.MenuItem
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.database.club.ClubRepository
+import com.bolimot.mindtheclub.database.database.DatabaseProvider
+import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
+import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.keypadIsOpen
+import com.bolimot.mindtheclub.functions.saveBitmapFromUri
+import com.bolimot.mindtheclub.functions.shareClub
+import com.bolimot.mindtheclub.functions.showToast
+import com.bolimot.mindtheclub.start.App
+import com.bolimot.mindtheclub.start.BaseActivity
+import com.bolimot.mindtheclub.viewModel.ClubViewModel
+import com.bolimot.mindtheclub.viewModel.ClubViewModelFactory
+import com.bumptech.glide.Glide
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.textfield.TextInputEditText
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+/**
+ * One club. Its owner edits name, description and picture and can delete it; a member sees it
+ * read only and can leave it. Both can share its QR code and open its member list.
+ */
+class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
+    private lateinit var profilePic: ImageView
+    private lateinit var profilePicContainer: FrameLayout
+    private lateinit var rootView: View
+    private lateinit var nameEditText: TextInputEditText
+    private lateinit var bioEditText: TextInputEditText
+    private lateinit var bottomNavigationView: BottomNavigationView
+    private lateinit var viewModel: ClubViewModel
+
+    private val tag = "EditClub"
+
+    private var clubId: String = ""
+    private var currentRemotePictureUrl: String? = null
+    private var picture: String? = null
+    private var owner: Boolean = false
+    private val originalBackgrounds = mutableMapOf<View, android.graphics.drawable.Drawable?>()
+    private val originalKeyListeners = mutableMapOf<View, android.text.method.KeyListener?>()
+
+    private val getImageResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val imageUri: Uri? = result.data?.data
+
+            imageUri?.let {
+                val fileName = "${System.currentTimeMillis()}_club_pic.jpg"
+                saveBitmapFromUri(it, fileName, 100, 400)?.let { saved -> picture = saved.toString() }
+
+                Glide.with(this)
+                    .load(it)
+                    .centerCrop()
+                    .into(profilePic)
+            }
+        }
+        profilePicContainer.isClickable = owner
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == android.R.id.home) {
+            onBackPressedDispatcher.onBackPressed()
+            return true
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        clubId = intent.getStringExtra("clubId") ?: ""
+        if (clubId.isEmpty()) {
+            debugLine(tag, "Club ID is empty.")
+            finish()
+            return
+        }
+
+        setContentView(R.layout.edit_club)
+
+        val clubRepository = ClubRepository(DatabaseProvider.provideDatabase(this).clubDao())
+        val factory = ClubViewModelFactory(application, clubRepository)
+        viewModel = ViewModelProvider(this, factory)[ClubViewModel::class.java]
+
+        profilePic = findViewById(R.id.profilePic)
+        profilePicContainer = findViewById(R.id.profilePicContainer)
+        rootView = findViewById(R.id.nestedContainer)
+        nameEditText = findViewById(R.id.nameEditText)
+        bioEditText = findViewById(R.id.bioEditText)
+        bottomNavigationView = findViewById(R.id.bottom_navigation)
+        val shareClubFab = findViewById<View>(R.id.shareClub)
+        val membersFab = findViewById<View>(R.id.members)
+        val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
+
+        setupInputFields()
+
+        // Read only until the ownership check answers: a member must never get an editable form.
+        setupReadOnlyMode()
+        profilePicContainer.isClickable = false
+        profilePicContainer.setOnClickListener {
+            if (!owner) return@setOnClickListener
+            it.isClickable = false
+            getImageResult.launch(Intent(this@EditClub, ImagesTab::class.java))
+        }
+
+        lifecycleScope.launch {
+            owner = viewModel.checkOwnership(clubId)
+            if (owner) setupOwnerMode()
+        }
+
+        loadClubDataFromFirestore()
+
+        shareClubFab.setOnClickListener {
+            lifecycleScope.launch {
+                // The QR fields are separated by ';': keep it out of name and description.
+                val nameToShare = nameEditText.text.toString().trim()
+                val descToShare = bioEditText.text.toString().trim()
+                val qrText = "mtcl;${nameToShare.replace(';', ',')};$clubId;${descToShare.replace(';', ',')}"
+                shareClub(qrText, currentRemotePictureUrl, nameToShare, descToShare, this@EditClub)
+            }
+        }
+
+        membersFab.setOnClickListener {
+            val intent = Intent(this@EditClub, ClubMembersActivity::class.java).apply {
+                putExtra("clubId", clubId)
+                putExtra("clubName", nameEditText.text.toString().trim())
+            }
+            startActivity(intent)
+        }
+
+        bottomNavigationView.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.save_club -> {
+                    if (!owner) return@setOnItemSelectedListener false
+
+                    val name = nameEditText.text.toString().trim()
+                    val description = bioEditText.text.toString().trim()
+
+                    if (name.isEmpty()) {
+                        nameEditText.requestFocus()
+                        return@setOnItemSelectedListener false
+                    }
+
+                    val chosenPicture = picture
+                    App.instance!!.applicationScope.launch(Dispatchers.IO) {
+                        if (viewModel.modifyClub(clubId, name, description, chosenPicture)) {
+                            debugLine(tag, "Club $clubId saved")
+                        } else {
+                            debugLine(tag, "Club $clubId save failed")
+                            showToast(App.context().getString(R.string.club_save_failed), App.context())
+                        }
+                    }
+
+                    finish()
+                    false
+                }
+                R.id.delete_club -> {
+                    val name = nameEditText.text.toString().trim()
+                    DeleteClubDialog.newInstance(clubId, name, owner)
+                        .show(supportFragmentManager, "DeleteClubDialog")
+                    false
+                }
+                else -> false
+            }
+        }
+
+        rootView.viewTreeObserver.addOnGlobalLayoutListener {
+            val visibility = if (keypadIsOpen(rootView)) View.INVISIBLE else View.VISIBLE
+            bottomNavigationView.visibility = visibility
+            shareClubFab.visibility = visibility
+            membersFab.visibility = visibility
+        }
+
+        setSupportActionBar(toolbar)
+        supportActionBar?.title = getString(R.string.edit_club)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                finish()
+            }
+        })
+    }
+
+    /** A member: name and description as labels, no save, and delete becomes leave. */
+    private fun setupReadOnlyMode() {
+        bottomNavigationView.menu.findItem(R.id.save_club).isVisible = false
+        bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.leave_club)
+
+        findViewById<ImageView>(R.id.imageEditIcon).visibility = View.GONE
+
+        listOf(nameEditText, bioEditText).forEach { field ->
+            if (field !in originalBackgrounds) {
+                originalBackgrounds[field] = field.background
+                originalKeyListeners[field] = field.keyListener
+            }
+            field.isFocusable = false
+            field.isFocusableInTouchMode = false
+            field.isCursorVisible = false
+            field.keyListener = null
+            field.setBackgroundColor(Color.TRANSPARENT)
+        }
+    }
+
+    /** The owner: the same screen, editable. */
+    private fun setupOwnerMode() {
+        bottomNavigationView.menu.findItem(R.id.save_club).isVisible = true
+        bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.delete)
+
+        findViewById<ImageView>(R.id.imageEditIcon).visibility = View.VISIBLE
+        profilePicContainer.isClickable = true
+
+        listOf(nameEditText, bioEditText).forEach { field ->
+            field.keyListener = originalKeyListeners[field]
+            field.isFocusable = true
+            field.isFocusableInTouchMode = true
+            field.isCursorVisible = true
+            field.background = originalBackgrounds[field]
+        }
+    }
+
+    private fun setupInputFields() {
+        nameEditText.imeOptions = EditorInfo.IME_ACTION_DONE
+        nameEditText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        nameEditText.maxLines = 1
+
+        bioEditText.imeOptions = EditorInfo.IME_ACTION_DONE
+        bioEditText.setRawInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        bioEditText.maxLines = 5
+
+        bioEditText.setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.hideSoftInputFromWindow(v.windowToken, 0)
+                rootView.requestFocus()
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun loadClubDataFromFirestore() {
+        FirebaseFirestore.getInstance().collection("clubs").document(clubId).get()
+            .addOnSuccessListener { document ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+
+                if (document != null && document.exists()) {
+                    nameEditText.setText(document.getString("name") ?: "")
+                    bioEditText.setText(document.getString("description") ?: "")
+                    currentRemotePictureUrl = document.getString("picture")
+
+                    // The URL carries a version (&v=), so a new picture is a new cache key.
+                    if (!currentRemotePictureUrl.isNullOrEmpty()) {
+                        Glide.with(this)
+                            .load(currentRemotePictureUrl)
+                            .placeholder(R.drawable.image3)
+                            .error(R.drawable.image3)
+                            .centerCrop()
+                            .into(profilePic)
+                    } else {
+                        profilePic.setImageResource(R.drawable.image3)
+                    }
+                } else {
+                    debugLine(tag, "Club $clubId not found")
+                    showToast(getString(R.string.club_not_found), this)
+                    finish()
+                }
+            }
+            .addOnFailureListener {
+                debugLine(tag, "Error loading club $clubId: ${it.message}")
+            }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (owner) profilePicContainer.isClickable = true
+    }
+
+    override fun onClubDeleted() {
+        debugLine(tag, "Club $clubId deleted or left")
+        setResult(RESULT_OK)
+        finish()
+    }
+}

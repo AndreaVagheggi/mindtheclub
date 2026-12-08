@@ -476,4 +476,15 @@
     <plurals name="group_invite_member_count">
         <item quantity="other">%d anggota</item>
     </plurals>
+
+    <!-- Clubs, reinstated 8 Dec 2026 -->
+    <string name="club_create_failed">Klub tidak dapat dibuat. Periksa koneksi lalu coba lagi.</string>
+    <string name="club_save_failed">Perubahan tidak dapat disimpan. Periksa koneksi lalu coba lagi.</string>
+    <string name="club_not_found">Klub ini sudah tidak ada.</string>
+    <string name="club_join_failed">Tidak dapat bergabung ke klub. Periksa koneksi lalu coba lagi.</string>
+    <string name="club_member_not_ready">Anggota ini belum dapat ditambahkan, coba lagi nanti.</string>
+    <string name="club_member_add">Kirim permintaan kontak</string>
+    <string name="club_members_empty">Belum ada anggota lain</string>
+    <string name="leave_club">Keluar dari klub</string>
+    <string name="leave_club_message">Keluar dari klub ini?</string>
 </resources>

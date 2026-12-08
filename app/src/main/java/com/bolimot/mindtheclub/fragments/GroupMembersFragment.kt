@@ -10,6 +10,8 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -26,6 +28,7 @@ import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.resizeBitmap
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
+import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Notify
 import com.bolimot.mindtheclub.viewModel.PeerViewModel
@@ -34,6 +37,7 @@ import com.bolimot.mindtheclub.views.GroupMembersActivity
 import com.bolimot.mindtheclub.views.ImagesTab
 import com.bolimot.mindtheclub.views.PeerView
 import com.bumptech.glide.Glide
+import com.google.android.material.divider.MaterialDividerItemDecoration
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -78,6 +82,9 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
     private lateinit var groupDescriptionEditText: TextInputEditText
     private lateinit var groupDescriptionInputLayout: TextInputLayout
     private lateinit var membersLabel: View
+    private lateinit var groupHeaderPanel: View
+    private lateinit var membersCard: View
+    private lateinit var membersCount: TextView
 
     /** The description as last read from the group document. */
     private var groupDescription: String = ""
@@ -93,6 +100,9 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
 
     override fun onItemClick(request: ReceivedRequest) {
         debugLine("GroupMembers", "Member clicked: ${request.userId}")
+
+        // The "You" row is there to show the whole group: no profile to open, not selectable.
+        if (request.userId == localUserId) return
 
         if (membersAdapter.isAnyPeerSelected()) {
             membersAdapter.toggleSelection(request.userId)
@@ -113,6 +123,7 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
 
     override fun onItemLongClick(request: ReceivedRequest): Boolean {
         debugLine("GroupMembers", "Member long clicked")
+        if (request.userId == localUserId) return false
         membersAdapter.toggleSelection(request.userId)
         return true
     }
@@ -145,10 +156,24 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
         groupDescriptionEditText = view.findViewById(R.id.groupDescriptionEditText)
         groupDescriptionInputLayout = view.findViewById(R.id.groupDescriptionInputLayout)
         membersLabel = view.findViewById(R.id.membersLabel)
+        groupHeaderPanel = view.findViewById(R.id.groupHeaderPanel)
+        membersCard = view.findViewById(R.id.membersCard)
+        membersCount = view.findViewById(R.id.membersCount)
+
+        // Rows that are selected paint their background: keep it inside the card's corners.
+        membersCard.clipToOutline = true
 
         view.findViewById<RecyclerView>(R.id.contactList).apply {
             layoutManager = LinearLayoutManager(context)
             adapter = membersAdapter
+            // Thin lines between rows, starting under the name as in Material lists.
+            addItemDecoration(
+                MaterialDividerItemDecoration(context, LinearLayoutManager.VERTICAL).apply {
+                    dividerColor = ContextCompat.getColor(context, R.color.dialog_chip_off_bg)
+                    dividerInsetStart = (68 * resources.displayMetrics.density).toInt()
+                    isLastItemDecorated = false
+                }
+            )
         }
 
         val peerRepository = PeerRepository(DatabaseProvider.provideDatabase(requireContext()).peerDao())
@@ -182,7 +207,7 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 }
                 val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(v.windowToken, 0)
-                view.findViewById<View>(R.id.constraintLayout)?.requestFocus()
+                view.findViewById<View>(R.id.membersContent)?.requestFocus()
                 true
             } else {
                 false
@@ -201,14 +226,19 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 saveGroupDescriptionIfChanged()
                 val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(v.windowToken, 0)
-                view.findViewById<View>(R.id.constraintLayout)?.requestFocus()
+                view.findViewById<View>(R.id.membersContent)?.requestFocus()
                 true
             } else {
                 false
             }
         }
         groupDescriptionEditText.setOnFocusChangeListener { _, hasFocus ->
+            groupDescriptionInputLayout.isCounterEnabled = hasFocus
             if (!hasFocus) saveGroupDescriptionIfChanged()
+        }
+        // The counters only matter while typing.
+        groupNameEditText.setOnFocusChangeListener { _, hasFocus ->
+            groupNameInputLayout.isCounterEnabled = hasFocus
         }
 
         setupFirestoreListener()
@@ -284,6 +314,7 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
 
                 val memberUserIds = membersMap.keys.filter { it != localUserId }
                 currentMemberUserIds = memberUserIds
+                membersCount.text = membersMap.size.toString()
 
                 debugLine("GroupMembers", "Found ${memberUserIds.size} members (excluding self)")
 
@@ -311,8 +342,9 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
     private suspend fun showMembers() {
         val context = context?.applicationContext ?: return
         val fallbackName = getString(R.string.member)
+        val youLabel = getString(R.string.you)
         val roles = currentRoles
-        val membersList = withContext(Dispatchers.IO) {
+        val others = withContext(Dispatchers.IO) {
             currentMemberUserIds.map { userId ->
                 val identity = MemberProfileExchange.resolve(context, userId, groupId)
                 ReceivedRequest(
@@ -324,13 +356,23 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 )
             }
         }
-        if (isAdded) membersAdapter.submitList(membersList)
+        // This user first, as "You", so the list shows the whole group. MySelf holds the
+        // picture: we are not one of our own contacts.
+        val me = localUserId?.let { myId ->
+            ReceivedRequest(
+                userId = myId,
+                name = youLabel,
+                picture = MySelf.pictureUri()?.takeIf { it.isNotEmpty() && it != NO_PICTURE },
+                role = roles[myId]
+            )
+        }
+        if (isAdded) membersAdapter.submitList(listOfNotNull(me) + others)
     }
 
     private fun showHeader() {
-        groupPicContainer.visibility = View.VISIBLE
-        groupNameInputLayout.visibility = View.VISIBLE
+        groupHeaderPanel.visibility = View.VISIBLE
         membersLabel.visibility = View.VISIBLE
+        membersCard.visibility = View.VISIBLE
     }
 
     private suspend fun uploadGroupPicture(imageUri: android.net.Uri) {

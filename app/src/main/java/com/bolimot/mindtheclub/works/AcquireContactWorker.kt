@@ -28,6 +28,8 @@ class AcquireContactWorker(
         val name = inputData.getString("name") ?: ""
         val bio = inputData.getString("bio") ?: ""
         val expectedFingerprint = inputData.getString("fingerprint")
+        // Request sent from a club member list: the recipient never auto-accepts it.
+        val club = inputData.getBoolean("club", false)
 
         val tag = "AcquireContactWorker"
         debugLine(tag, "Starting background work for: $name")
@@ -78,7 +80,7 @@ class AcquireContactWorker(
                 return Result.retry()
             }
 
-            val remoteSuccess = writeMySelfOnRemotePeerFirestore(userId)
+            val remoteSuccess = writeMySelfOnRemotePeerFirestore(userId, club)
 
             if (remoteSuccess) {
                 debugLine(tag, "Remote write successful. Worker finished.")

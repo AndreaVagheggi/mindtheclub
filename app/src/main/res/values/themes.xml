@@ -404,6 +404,33 @@
         <item name="backgroundTint">@color/dialog_danger</item>
     </style>
 
+    <!-- Group screen (members_fragment): name and description as full width filled boxes,
+         rounded on all corners, no underline. The counter is switched on in code only while
+         the field is being edited. -->
+    <style name="GroupInfoField" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="boxBackgroundColor">@color/empty_state_page</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="counterEnabled">false</item>
+        <item name="hintTextColor">@color/empty_state_primary</item>
+        <item name="android:textColorHint">@color/empty_state_supporting</item>
+    </style>
+
+    <!-- A plain colour, not a state list: a member who cannot edit still reads the text at
+         full strength instead of greyed out. -->
+    <style name="GroupInfoFieldText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:importantForAutofill">noExcludeDescendants</item>
+        <item name="android:textColor">@color/empty_state_title</item>
+    </style>
+
 
     <!-- Main screen FAB menu (Material 3 "FAB menu"): each action is ONE pill holding icon and
          label, medium button size, in the FAB's colour. The icon and label styles are named

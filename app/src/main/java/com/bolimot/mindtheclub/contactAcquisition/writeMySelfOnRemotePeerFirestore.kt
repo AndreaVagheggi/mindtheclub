@@ -12,7 +12,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 
-suspend fun writeMySelfOnRemotePeerFirestore(remoteUserId: String): Boolean {
+suspend fun writeMySelfOnRemotePeerFirestore(remoteUserId: String, club: Boolean = false): Boolean {
     val tag = "loadNewContact"
     val localUserId = MySelf.userId()
     val localUserName = MySelf.name()
@@ -34,7 +34,7 @@ suspend fun writeMySelfOnRemotePeerFirestore(remoteUserId: String): Boolean {
             return KeyManager.encryptFor(recipientKey, value) ?: value
         }
 
-        val requestPayload = mapOf(
+        val requestPayload = mutableMapOf<String, Any?>(
             "userId" to localUserId,
             "name" to seal(localUserName),
             "bio" to seal(localBio),
@@ -43,6 +43,9 @@ suspend fun writeMySelfOnRemotePeerFirestore(remoteUserId: String): Boolean {
             "enc" to !recipientKey.isNullOrEmpty(),
             "timestamp" to FieldValue.serverTimestamp()
         )
+        // Only club requests carry the field, so every other request stays byte for byte as
+        // before. The recipient sees it and always asks, whatever its auto-accept option says.
+        if (club) requestPayload["club"] = true
 
         val requestDocRef = db.collection("users").document(remoteUserId)
             .collection("requests")

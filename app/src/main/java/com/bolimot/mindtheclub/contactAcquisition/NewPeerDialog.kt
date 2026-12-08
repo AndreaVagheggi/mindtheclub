@@ -36,6 +36,8 @@ class NewPeerDialog : DialogFragment() {
 
     private val resultKey: String? by lazy { arguments?.getString(ARG_RESULT_KEY) }
 
+    private val club: Boolean by lazy { arguments?.getBoolean(ARG_CLUB, false) ?: false }
+
     companion object {
         private const val ARG_USER_ID = "userId"
         private const val ARG_NAME = "name"
@@ -43,6 +45,7 @@ class NewPeerDialog : DialogFragment() {
         private const val ARG_FINGERPRINT = "fingerprint"
         private const val ARG_FINISH_ON_ACCEPT = "finishOnAccept"
         private const val ARG_RESULT_KEY = "resultKey"
+        private const val ARG_CLUB = "club"
 
         // Opt-in fragment result: hosts that pass this key as resultKey are told when the user
         // accepted, so they can react (leave the chat for the contact list). Hosts that pass no
@@ -55,7 +58,8 @@ class NewPeerDialog : DialogFragment() {
             bio: String?,
             fingerprint: String? = null,
             finishOnAccept: Boolean = true,
-            resultKey: String? = null
+            resultKey: String? = null,
+            club: Boolean = false
         ): NewPeerDialog {
             return NewPeerDialog().apply {
                 arguments = Bundle().apply {
@@ -65,6 +69,7 @@ class NewPeerDialog : DialogFragment() {
                     putString(ARG_FINGERPRINT, fingerprint)
                     putBoolean(ARG_FINISH_ON_ACCEPT, finishOnAccept)
                     putString(ARG_RESULT_KEY, resultKey)
+                    putBoolean(ARG_CLUB, club)
                 }
             }
         }
@@ -107,6 +112,7 @@ class NewPeerDialog : DialogFragment() {
                 "name" to peer.name,
                 "bio" to peer.bio,
                 "fingerprint" to fingerprint,
+                "club" to club,
             )
 
             val workRequest = OneTimeWorkRequestBuilder<AcquireContactWorker>()

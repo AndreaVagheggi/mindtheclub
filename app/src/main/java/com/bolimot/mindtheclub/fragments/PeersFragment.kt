@@ -396,9 +396,10 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         view.findViewById<View>(R.id.emptyAddFriend).setOnClickListener { openInvite() }
 
         view.findViewById<View>(R.id.emptyCreateGroup).setOnClickListener { openCreateGroup() }
-        // Not built yet: clubs.
+        // Clubs are on their own tab: go there and start the new club.
         view.findViewById<View>(R.id.emptyCreateClub).setOnClickListener {
-            showToast(getString(R.string.coming_soon), requireContext())
+            (activity as? com.bolimot.mindtheclub.views.AppTab)?.openClubsTab()
+            startActivity(android.content.Intent(requireContext(), com.bolimot.mindtheclub.views.AddClub::class.java))
         }
 
         view.findViewById<View>(R.id.emptySupport).apply {

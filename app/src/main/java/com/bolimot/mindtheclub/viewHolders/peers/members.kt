@@ -2,20 +2,23 @@ package com.bolimot.mindtheclub.viewHolders.peers
 
 import android.graphics.Color
 import android.view.View
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.MembersAdapter
 import com.bolimot.mindtheclub.dataModels.ReceivedRequest
 
+/** A row of the group screen's members card (member_item.xml). */
 class MembersViewHolder(itemView: View, private val listener: MembersAdapter.OnItemClickListener, private val forwardScreen: Boolean = false) : MemberBaseViewHolder(itemView, listener) {
     fun bind(request: ReceivedRequest?, isSelected: Boolean) {
         baseBind(request)
 
         if (request != null) {
-            itemView.findViewById<TextView>(R.id.lastMessage).text = request.bio
-            itemView.findViewById<ImageView>(R.id.pending).visibility = View.GONE
+            // The bio as second line, the row shrinks to one line without it. Set both ways:
+            // the view holder is recycled.
+            val bioView = itemView.findViewById<TextView>(R.id.lastMessage)
+            bioView.text = request.bio
+            bioView.visibility = if (request.bio.isNullOrBlank()) View.GONE else View.VISIBLE
 
             // Set BOTH ways on every bind: this view holder is recycled, and
             // leaving the badge alone for a plain member would inherit the

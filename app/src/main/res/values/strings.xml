@@ -475,4 +475,15 @@
         <item quantity="one">%d member</item>
         <item quantity="other">%d members</item>
     </plurals>
+
+    <!-- Clubs, reinstated 8 Dec 2026 -->
+    <string name="club_create_failed">The club could not be created. Check your connection and try again.</string>
+    <string name="club_save_failed">The changes could not be saved. Check your connection and try again.</string>
+    <string name="club_not_found">This club no longer exists.</string>
+    <string name="club_join_failed">Could not join the club. Check your connection and try again.</string>
+    <string name="club_member_not_ready">This member cannot be added yet, try again later.</string>
+    <string name="club_member_add">Send a contact request</string>
+    <string name="club_members_empty">No other members yet</string>
+    <string name="leave_club">Leave club</string>
+    <string name="leave_club_message">Do you want to leave this club?</string>
 </resources>

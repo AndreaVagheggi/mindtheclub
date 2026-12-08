@@ -1,13 +1,24 @@
 package com.bolimot.mindtheclub.functions
 
 import android.content.Context
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AlertDialog
+import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.dialogs.dialogInitialOf
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Notify
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -37,22 +48,66 @@ suspend fun isGroupAdmin(groupId: String): Boolean = withContext(Dispatchers.IO)
     }
 }
 
-fun showLeaveGroupDialog(context: Context, onLeave: () -> Unit) {
-    com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
-        .setTitle(context.getString(R.string.leave_group))
-        .setMessage(context.getString(R.string.leave_group_alert))
-        .setPositiveButton(context.getString(R.string.leave)) { _, _ -> onLeave() }
-        .setNegativeButton(context.getString(R.string.cancel), null)
-        .show()
-}
+fun showLeaveGroupDialog(activity: ComponentActivity, groupId: String, onLeave: () -> Unit) =
+    showGroupExitDialog(activity, groupId, delete = false, onConfirm = onLeave)
 
-fun showDeleteGroupDialog(context: Context, onDelete: () -> Unit) {
-    com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
-        .setTitle(context.getString(R.string.delete_group))
-        .setMessage(context.getString(R.string.delete_group_confirm))
-        .setPositiveButton(context.getString(R.string.delete)) { _, _ -> onDelete() }
-        .setNegativeButton(context.getString(R.string.cancel), null)
-        .show()
+fun showDeleteGroupDialog(activity: ComponentActivity, groupId: String, onDelete: () -> Unit) =
+    showGroupExitDialog(activity, groupId, delete = true, onConfirm = onDelete)
+
+/**
+ * The MtcDialog confirmation (group_exit_dialog.xml): the group's picture or initial, a chip
+ * saying what is about to happen, the group name and the consequence. Name and picture come
+ * from the local group row; an empty title is acceptable if it is missing.
+ */
+private fun showGroupExitDialog(
+    activity: ComponentActivity,
+    groupId: String,
+    delete: Boolean,
+    onConfirm: () -> Unit
+) {
+    activity.lifecycleScope.launch {
+        val group = try {
+            getPeerViewModel().getPeer(groupId)
+        } catch (e: Exception) {
+            debugLine(TAG, "Group lookup for the exit dialog failed: ${e.message}")
+            null
+        }
+        if (activity.isFinishing || activity.isDestroyed) return@launch
+
+        val view = activity.layoutInflater.inflate(R.layout.group_exit_dialog, null, false)
+        val dialog = AlertDialog.Builder(activity).setView(view).create()
+
+        val name = group?.name?.trim().orEmpty()
+        view.findViewById<TextView>(R.id.groupName).text = name
+        view.findViewById<TextView>(R.id.dialogInitial).text = dialogInitialOf(name)
+        val picture = group?.picture
+        if (!picture.isNullOrBlank()) {
+            val pictureView = view.findViewById<ImageView>(R.id.groupPic)
+            pictureView.setImageURI(picture.toUri())
+            if (pictureView.drawable != null) pictureView.visibility = View.VISIBLE
+        }
+
+        view.findViewById<ImageView>(R.id.exitBadge)
+            .setImageResource(if (delete) R.drawable.delete else R.drawable.ic_logout)
+        view.findViewById<ImageView>(R.id.exitInfoIcon)
+            .setImageResource(if (delete) R.drawable.delete else R.drawable.info)
+        view.findViewById<TextView>(R.id.exitChip)
+            .setText(if (delete) R.string.delete_group else R.string.leave_group)
+        view.findViewById<TextView>(R.id.exitWarning)
+            .setText(if (delete) R.string.delete_group_confirm else R.string.leave_group_alert)
+
+        val confirm = view.findViewById<TextView>(R.id.dialogConfirm)
+        confirm.setText(if (delete) R.string.delete else R.string.leave)
+        confirm.setOnClickListener {
+            dialog.dismiss()
+            onConfirm()
+        }
+        view.findViewById<View>(R.id.dialogCancel).setOnClickListener { dialog.dismiss() }
+
+        popInOnShow(dialog, view.findViewById(R.id.dialogHero))
+        dialog.show()
+        fitMtcDialogWindow(dialog)
+    }
 }
 
 /** Removes this user from [groupId] on Firestore, then the local group and its messages. Throws on failure. */
