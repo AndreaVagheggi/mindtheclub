@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.PopupMenu
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
@@ -21,10 +22,13 @@ import com.bolimot.mindtheclub.adapters.ClubsAdapter
 import com.bolimot.mindtheclub.database.club.ClubRepository
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
+import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.shareClub
 import com.bolimot.mindtheclub.viewModel.ClubViewModel
 import com.bolimot.mindtheclub.viewModel.ClubViewModelFactory
 import com.bolimot.mindtheclub.views.AddClub
+import com.bolimot.mindtheclub.views.ClubMembersActivity
 import com.bolimot.mindtheclub.views.EditClub
 import com.bolimot.mindtheclub.views.ScanClubQRCode
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
@@ -56,12 +60,62 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
     private var localIds: List<String> = emptyList()
     private val verifying = mutableSetOf<String>()
 
+    /** Clubs created on this phone, from Room. */
+    private var ownedIds: Set<String> = emptySet()
+
+    /** Member counts read so far, and the clubs being counted right now. */
+    private val memberCounts = mutableMapOf<String, Int>()
+    private val counting = mutableSetOf<String>()
+
+    /** The card opens the club page: name, description and picture, editable by the owner. */
     override fun onItemClick(clubItem: ClubItem) {
         closeFabMenu()
         val intent = Intent(requireContext(), EditClub::class.java).apply {
             putExtra("clubId", clubItem.clubId)
         }
         startActivity(intent)
+    }
+
+    override fun onMembersClick(clubItem: ClubItem) {
+        closeFabMenu()
+        val intent = Intent(requireContext(), ClubMembersActivity::class.java).apply {
+            putExtra("clubId", clubItem.clubId)
+            putExtra("clubName", clubItem.name)
+        }
+        startActivity(intent)
+    }
+
+    override fun onShareClick(clubItem: ClubItem) {
+        closeFabMenu()
+        val context = requireContext()
+        viewLifecycleOwner.lifecycleScope.launch {
+            // The QR fields are separated by ';': keep it out of name and description.
+            val qrText = "mtcl;${clubItem.name.replace(';', ',')};${clubItem.clubId};" +
+                    clubItem.description.replace(';', ',')
+            shareClub(qrText, clubItem.picture, clubItem.name, clubItem.description, context)
+        }
+    }
+
+    /** The rarer actions: edit and delete for the owner, leave for a member. */
+    override fun onMoreClick(clubItem: ClubItem, anchor: View) {
+        closeFabMenu()
+        val popup = PopupMenu(requireContext(), anchor)
+        if (clubItem.owner) {
+            popup.menu.add(0, MENU_EDIT, 0, R.string.edit_club)
+            popup.menu.add(0, MENU_DELETE, 1, R.string.delete_club)
+        } else {
+            popup.menu.add(0, MENU_LEAVE, 0, R.string.leave_club)
+        }
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                MENU_EDIT -> onItemClick(clubItem)
+                MENU_DELETE, MENU_LEAVE ->
+                    DeleteClubDialog.newInstance(clubItem.clubId, clubItem.name, clubItem.owner)
+                        .show(parentFragmentManager, "DeleteClubDialog")
+            }
+            true
+        }
+        popup.show()
     }
 
     override fun onCreateView(
@@ -113,14 +167,23 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
             v.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = fabBaseMargin + navBar.bottom }
             insets
         }
-        ViewCompat.requestApplyInsets(fabContainer)
+        // A page of AppTab's ViewPager2 is attached after the window handed out its insets: ask
+        // again on attach, when the request can reach the window.
+        ViewCompat.requestApplyInsets(view)
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = ViewCompat.requestApplyInsets(v)
+            override fun onViewDetachedFromWindow(v: View) {}
+        })
 
         val clubRepository = ClubRepository(DatabaseProvider.provideDatabase(requireContext()).clubDao())
         val factory = ClubViewModelFactory(requireActivity().application, clubRepository)
         viewModel = ViewModelProvider(this, factory)[ClubViewModel::class.java]
 
         viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.localClubIds.collectLatest { ids -> syncListeners(ids) }
+            viewModel.localClubs.collectLatest { clubs ->
+                ownedIds = clubs.filter { it.owner }.map { it.clubId }.toSet()
+                syncListeners(clubs.map { it.clubId })
+            }
         }
     }
 
@@ -129,11 +192,34 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         listeners.values.forEach { it.remove() }
         listeners.clear()
         remoteItems.clear()
+        counting.clear()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Members join and leave without touching the club document: count again whenever the
+        // page comes back into view. One read per club.
+        remoteItems.keys.toList().forEach { refreshMemberCount(it) }
     }
 
     override fun onPause() {
         super.onPause()
         closeFabMenu()
+    }
+
+    private fun refreshMemberCount(clubId: String) {
+        if (view == null || !counting.add(clubId)) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val count = viewModel.countMembers(clubId) ?: return@launch
+                if (memberCounts[clubId] != count) {
+                    memberCounts[clubId] = count
+                    publish()
+                }
+            } finally {
+                counting.remove(clubId)
+            }
+        }
     }
 
     private fun syncListeners(ids: List<String>) {
@@ -142,6 +228,7 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         (listeners.keys - ids.toSet()).forEach { id ->
             listeners.remove(id)?.remove()
             remoteItems.remove(id)
+            memberCounts.remove(id)
         }
 
         ids.filter { it !in listeners }.forEach { id ->
@@ -153,12 +240,15 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
                 if (doc == null) return@addSnapshotListener
 
                 if (doc.exists()) {
+                    val firstRead = id !in remoteItems
                     remoteItems[id] = ClubItem(
                         clubId = id,
                         name = doc.getString("name") ?: "",
                         description = doc.getString("description") ?: "",
                         picture = doc.getString("picture")
                     )
+                    // Counted once the club exists, so a club still being created is not 0.
+                    if (firstRead) refreshMemberCount(id)
                 } else {
                     remoteItems.remove(id)
                     // Only the server can say a club is gone; the cache may just not have it yet.
@@ -171,10 +261,11 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         publish()
     }
 
-    /** Local order, remote content; a club not read yet shows as loading. */
+    /** Local order and ownership, remote content and count; a club not read yet shows as loading. */
     private fun publish() {
         val list = localIds.map { id ->
-            remoteItems[id] ?: ClubItem(id, "", "", null, isLoading = true)
+            remoteItems[id]?.copy(owner = id in ownedIds, memberCount = memberCounts[id])
+                ?: ClubItem(id, "", "", null, isLoading = true)
         }
         clubsAdapter.submitList(list)
     }
@@ -197,6 +288,12 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
                 verifying.remove(clubId)
             }
         }
+    }
+
+    private companion object {
+        const val MENU_EDIT = 1
+        const val MENU_DELETE = 2
+        const val MENU_LEAVE = 3
     }
 
     fun isFabMenuOpen(): Boolean = fabMenuOpen

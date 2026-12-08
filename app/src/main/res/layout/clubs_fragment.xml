@@ -6,7 +6,7 @@
     android:id="@+id/constraintLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="@color/club_list_background"
     android:clickable="true">
 
     <androidx.recyclerview.widget.RecyclerView
@@ -15,7 +15,8 @@
         android:layout_height="0dp"
         android:clipToPadding="false"
         android:fitsSystemWindows="false"
-        android:paddingTop="0dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="88dp"
         android:scrollbars="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -77,7 +78,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/app_name"
             android:scaleType="centerInside"
-            android:src="@drawable/test_icon"
+            android:src="@drawable/add"
             app:tint="@android:color/white" />
 
     </FrameLayout>

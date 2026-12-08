@@ -22,6 +22,9 @@ import java.io.File
 
 class ClubViewModel(application: Application, private val repository: ClubRepository) : AndroidViewModel(application) {
     val localClubIds = repository.getLocalClubIds()
+    val localClubs = repository.getLocalClubs()
+
+    suspend fun countMembers(clubId: String): Int? = repository.countMembers(clubId)
 
     suspend fun addClub(club: Club) {
         if(repository.addNewClub(club)) {

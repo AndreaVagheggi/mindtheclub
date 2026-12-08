@@ -488,4 +488,7 @@
     <string name="club_members_empty">Aún no hay otros miembros</string>
     <string name="leave_club">Salir del club</string>
     <string name="leave_club_message">¿Quieres salir de este club?</string>
+    <string name="club_owner">Propietario</string>
+    <string name="club_share">Compartir</string>
+    <string name="club_more_options">Más opciones</string>
 </resources>

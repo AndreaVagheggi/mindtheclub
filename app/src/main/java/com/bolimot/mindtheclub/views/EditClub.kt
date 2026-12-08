@@ -22,7 +22,6 @@ import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.keypadIsOpen
 import com.bolimot.mindtheclub.functions.saveBitmapFromUri
-import com.bolimot.mindtheclub.functions.shareClub
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.start.BaseActivity
@@ -38,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /**
  * One club. Its owner edits name, description and picture and can delete it; a member sees it
- * read only and can leave it. Both can share its QR code and open its member list.
+ * read only and can leave it. Sharing and the member list are on the club's card in the Clubs tab.
  */
 class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
     private lateinit var profilePic: ImageView
@@ -106,8 +105,6 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         nameEditText = findViewById(R.id.nameEditText)
         bioEditText = findViewById(R.id.bioEditText)
         bottomNavigationView = findViewById(R.id.bottom_navigation)
-        val shareClubFab = findViewById<View>(R.id.shareClub)
-        val membersFab = findViewById<View>(R.id.members)
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
 
         setupInputFields()
@@ -127,24 +124,6 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         }
 
         loadClubDataFromFirestore()
-
-        shareClubFab.setOnClickListener {
-            lifecycleScope.launch {
-                // The QR fields are separated by ';': keep it out of name and description.
-                val nameToShare = nameEditText.text.toString().trim()
-                val descToShare = bioEditText.text.toString().trim()
-                val qrText = "mtcl;${nameToShare.replace(';', ',')};$clubId;${descToShare.replace(';', ',')}"
-                shareClub(qrText, currentRemotePictureUrl, nameToShare, descToShare, this@EditClub)
-            }
-        }
-
-        membersFab.setOnClickListener {
-            val intent = Intent(this@EditClub, ClubMembersActivity::class.java).apply {
-                putExtra("clubId", clubId)
-                putExtra("clubName", nameEditText.text.toString().trim())
-            }
-            startActivity(intent)
-        }
 
         bottomNavigationView.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -183,10 +162,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         }
 
         rootView.viewTreeObserver.addOnGlobalLayoutListener {
-            val visibility = if (keypadIsOpen(rootView)) View.INVISIBLE else View.VISIBLE
-            bottomNavigationView.visibility = visibility
-            shareClubFab.visibility = visibility
-            membersFab.visibility = visibility
+            bottomNavigationView.visibility = if (keypadIsOpen(rootView)) View.INVISIBLE else View.VISIBLE
         }
 
         setSupportActionBar(toolbar)

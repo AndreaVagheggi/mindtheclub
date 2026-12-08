@@ -204,16 +204,17 @@
 
     </LinearLayout>
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/fragmentContainer"
+    <!-- Contacts | Clubs, swiped or picked from tabLayout (AppTab.setupClubsTab). -->
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/tabPager"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         app:layout_constraintTop_toBottomOf="@+id/backupBanner"
         app:layout_constraintBottom_toBottomOf="parent" />
 
-    <!-- The Clubs tab: the same place as the contacts, shown instead of them. -->
+    <!-- Contact search results, shown instead of the pages while a search has text. -->
     <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/clubsContainer"
+        android:id="@+id/searchContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:visibility="gone"

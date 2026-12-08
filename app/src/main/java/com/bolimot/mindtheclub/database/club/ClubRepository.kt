@@ -18,6 +18,22 @@ class ClubRepository(private val clubDao: ClubDao) {
         return clubDao.getLocalClubIds()
     }
 
+    fun getLocalClubs(): kotlinx.coroutines.flow.Flow<List<Club>> = clubDao.getLocalClubs()
+
+    /**
+     * How many members the club has: a server-side count of its members, billed as one read
+     * however many there are. Null when it cannot be read (offline, refused).
+     */
+    suspend fun countMembers(clubId: String): Int? = try {
+        FirebaseFirestore.getInstance().collection("clubs").document(clubId)
+            .collection("members").count()
+            .get(com.google.firebase.firestore.AggregateSource.SERVER).await()
+            .count.toInt()
+    } catch (e: Exception) {
+        debugLine("countMembers", "Count of $clubId failed: ${e.message}")
+        null
+    }
+
     suspend fun getClub(clubId: String): Club? = clubDao.getClub(clubId)
     suspend fun getClubId(uid: Int): String = clubDao.getClubId(uid)
 

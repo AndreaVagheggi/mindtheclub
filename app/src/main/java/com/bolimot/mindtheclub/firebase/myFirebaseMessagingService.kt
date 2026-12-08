@@ -183,8 +183,14 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 // the handler only acts on a request doc in OUR own Firestore, with
                 // fingerprint check. A spoofed nudge with no matching request is a no-op.
                 if (type != Notify.CONTACT_REQUEST && !isRecognisedPeer(remoteUserId)) {
-                    debugLine(tag, "Ignoring FCM from unrecognised peer: $remoteUserId")
-                    return@launch
+                    // A group invite from someone who has us as a contact while we do not have
+                    // them: the group document decides, see isGroupInviteFromMember.
+                    if (type == Notify.GROUP && isGroupInviteFromMember(content, remoteUserId)) {
+                        debugLine(tag, "Group invite from non-contact $remoteUserId, listed in the group")
+                    } else {
+                        debugLine(tag, "Ignoring FCM from unrecognised peer: $remoteUserId")
+                        return@launch
+                    }
                 }
 
                 val incomingContentKey = data["contentKey"]
@@ -1447,6 +1453,27 @@ fun showIncomingDataNotification(remoteUserId: String) {
         } catch (e: Exception) {
             debugLine(tag, "SecurityException on showIncomingDataNotification: ${e.message}")
         }
+    }
+}
+
+/**
+ * Notify.GROUP from a sender who is not a contact: the inviter has us as a contact, we do not
+ * have them (deleted on this side, or a one-way contact). Let through only when the group
+ * document already lists both of us, as createGroupNow writes it before notifying: a forged
+ * push names a group that does not exist or does not list us, and goes nowhere. The user still
+ * decides in GroupInviteDialog. A failed read refuses, like any unrecognised sender.
+ */
+private suspend fun isGroupInviteFromMember(content: String?, fromUserId: String): Boolean {
+    val groupId = content?.substringBefore("#")?.takeIf { it.startsWith("group") } ?: return false
+    val me = MySelf.userId() ?: return false
+    return try {
+        val doc = Firebase.firestore.collection("groups").document(groupId).get().await()
+        @Suppress("UNCHECKED_CAST")
+        val members = doc.get("members") as? Map<String, Any>
+        members != null && members.containsKey(fromUserId) && members.containsKey(me)
+    } catch (e: Exception) {
+        debugLine("isGroupInviteFromMember", "Check of $groupId failed: ${e.message}")
+        false
     }
 }
 

@@ -15,7 +15,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.billing.BillingManager
@@ -81,6 +85,7 @@ import com.google.android.material.badge.BadgeDrawable
 import com.google.android.material.badge.BadgeUtils
 import com.google.android.material.badge.ExperimentalBadgeUtils
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CoroutineScope
@@ -131,6 +136,8 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         private const val FEEDBACK_AFTER_DAYS = 10L
 
         private const val STATE_CLUBS_TAB = "clubsTabShown"
+        private const val PAGE_CONTACTS = 0
+        private const val PAGE_CLUBS = 1
     }
 
     private fun getParameters(i: Intent){
@@ -205,37 +212,43 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         }
     }
 
+    // FragmentStateAdapter tags its fragments "f" + item id, and the ids are the positions.
     private fun peersFragment(): PeersFragment? =
-        supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? PeersFragment
+        supportFragmentManager.findFragmentByTag("f$PAGE_CONTACTS") as? PeersFragment
 
     private fun clubsFragment(): ClubsFragment? =
-        supportFragmentManager.findFragmentById(R.id.clubsContainer) as? ClubsFragment
+        supportFragmentManager.findFragmentByTag("f$PAGE_CLUBS") as? ClubsFragment
+
+    private fun tabPager(): ViewPager2 = findViewById(R.id.tabPager)
+
+    /** The two pages of the main screen. */
+    private class HomePagerAdapter(activity: FragmentActivity) : FragmentStateAdapter(activity) {
+        override fun getItemCount() = 2
+        override fun createFragment(position: Int): Fragment =
+            if (position == PAGE_CLUBS) ClubsFragment() else PeersFragment()
+    }
 
     /**
-     * Contacts | Clubs. The clubs live in their own container over the same area, so everything
-     * that finds the contact list in fragmentContainer (selection, search, menus) is untouched.
+     * Contacts | Clubs, the standard way: a ViewPager2 swiped sideways, its TabLayout kept in step
+     * by TabLayoutMediator. Both pages stay alive, so neither reloads when the user swipes back.
      */
     private fun setupClubsTab(savedInstanceState: Bundle?) {
         val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
-        tabLayout.addTab(tabLayout.newTab().setText(R.string.contacts))
-        tabLayout.addTab(tabLayout.newTab().setText(R.string.clubs))
-
-        if (clubsFragment() == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.clubsContainer, ClubsFragment())
-                .commit()
-        }
+        val pager = tabPager()
+        pager.adapter = HomePagerAdapter(this)
+        pager.offscreenPageLimit = 1
+        TabLayoutMediator(tabLayout, pager) { tab, position ->
+            tab.setText(if (position == PAGE_CLUBS) R.string.clubs else R.string.contacts)
+        }.attach()
 
         val restoreClubs = savedInstanceState?.getBoolean(STATE_CLUBS_TAB) == true
-        if (restoreClubs) {
-            tabLayout.getTabAt(1)?.select()
-            showClubsTab(true)
-        }
+        if (restoreClubs) pager.setCurrentItem(PAGE_CLUBS, false)
+        showClubsTab(restoreClubs)
 
-        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) = showClubsTab(tab.position == 1)
-            override fun onTabUnselected(tab: TabLayout.Tab) {}
-            override fun onTabReselected(tab: TabLayout.Tab) {}
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                if ((position == PAGE_CLUBS) != clubsTabShown) showClubsTab(position == PAGE_CLUBS)
+            }
         })
 
         lifecycleScope.launch {
@@ -262,10 +275,12 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
      * with contacts never sees them jump in.
      */
     private fun updateTabsVisibility() {
-        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
         val show = !noContacts || clubCount != 0
-        tabLayout.visibility = if (show) View.VISIBLE else View.GONE
-        if (!show && clubsTabShown) tabLayout.getTabAt(0)?.select()
+        findViewById<TabLayout>(R.id.tabLayout).visibility = if (show) View.VISIBLE else View.GONE
+        // No tabs, no swiping either: the welcome screen is the only page.
+        val pager = tabPager()
+        pager.isUserInputEnabled = show
+        if (!show && clubsTabShown) pager.setCurrentItem(PAGE_CONTACTS, false)
     }
 
     private fun showClubsTab(show: Boolean) {
@@ -281,14 +296,12 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         }
 
         clubsTabShown = show
-        findViewById<View>(R.id.fragmentContainer).visibility = if (show) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.clubsContainer).visibility = if (show) View.VISIBLE else View.GONE
         invalidateOptionsMenu()
     }
 
-    /** Called by the contact list's "Create a club" card. */
+    /** Moves to the Clubs page, as after the first club is made from the welcome screen. */
     fun openClubsTab() {
-        findViewById<TabLayout>(R.id.tabLayout).getTabAt(1)?.select()
+        tabPager().currentItem = PAGE_CLUBS
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -399,12 +412,7 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
         supportActionBar?.title = getString(R.string.app_name)
 
-        if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, PeersFragment())
-                .commit()
-        }
-
+        // The contact list and the clubs are created by the pager's adapter.
         setupClubsTab(savedInstanceState)
 
         val callback = object : OnBackPressedCallback(true) {
@@ -415,7 +423,7 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
                     if (clubs != null && clubs.isFabMenuOpen()) {
                         clubs.closeFabMenu()
                     } else {
-                        findViewById<TabLayout>(R.id.tabLayout).getTabAt(0)?.select()
+                        tabPager().currentItem = PAGE_CONTACTS
                     }
                     return
                 }
@@ -1013,48 +1021,33 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
     private fun showSearchResults(query: String) {
         val fragment = searchResultsFragment
+            ?: (supportFragmentManager.findFragmentByTag("search_results") as? SearchResultsFragment)
+                ?.also { searchResultsFragment = it }
             ?: SearchResultsFragment().also {
                 searchResultsFragment = it
                 supportFragmentManager.beginTransaction()
-                    .add(R.id.fragmentContainer, it, "search_results")
+                    .add(R.id.searchContainer, it, "search_results")
                     .commit()
                 // La transaction va eseguita prima di updateQuery
                 supportFragmentManager.executePendingTransactions()
             }
 
-        // PeersFragment nascosto, SearchResultsFragment visibile
-        supportFragmentManager.fragments.forEach { f ->
-            if (f is PeersFragment && !f.isHidden) {
-                supportFragmentManager.beginTransaction().hide(f).commit()
-            }
-            if (f is SearchResultsFragment && f.isHidden) {
-                supportFragmentManager.beginTransaction().show(f).commit()
-            }
-        }
+        // The results take the place of the pages, which cannot be swiped meanwhile.
+        tabPager().visibility = View.GONE
+        findViewById<View>(R.id.searchContainer).visibility = View.VISIBLE
 
         fragment.updateQuery(query)
     }
 
     private fun hideSearchResults() {
+        tabPager().visibility = View.VISIBLE
+        findViewById<View>(R.id.searchContainer).visibility = View.GONE
+
         val searchFragment = searchResultsFragment ?: return
 
         supportFragmentManager.beginTransaction()
             .remove(searchFragment)
             .commit()
         searchResultsFragment = null
-
-        // Show PeersFragment again
-        supportFragmentManager.fragments.forEach { f ->
-            if (f is PeersFragment && f.isHidden) {
-                supportFragmentManager.beginTransaction().show(f).commit()
-            }
-        }
-
-        // If no PeersFragment exists (shouldn't happen), re-add it
-        if (supportFragmentManager.fragments.none { it is PeersFragment }) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, PeersFragment())
-                .commit()
-        }
     }
 }

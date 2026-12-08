@@ -80,4 +80,13 @@
     <color name="onboarding_title_text">#1A1A1A</color>
     <color name="onboarding_body_text">#44474F</color>
 
+    <!-- Club cards (club_item.xml): Material 3 surface and tonal roles on the app's blue. -->
+    <color name="club_list_background">#F2F4F7</color>
+    <color name="club_card_stroke">#E2E6EC</color>
+    <color name="club_title_text">#1B1F24</color>
+    <color name="club_body_text">#5C6470</color>
+    <color name="club_tonal">#E3EAF3</color>
+    <color name="club_on_tonal">#2F4A68</color>
+    <color name="club_outline">#B9C6D6</color>
+
 </resources>

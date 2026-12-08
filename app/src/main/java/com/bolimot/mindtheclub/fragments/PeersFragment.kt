@@ -452,6 +452,14 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
                 }
             }
         })
+
+        // A page of AppTab's ViewPager2 is attached after the window handed out its insets:
+        // ask again, or the navigation bar padding above is never applied.
+        androidx.core.view.ViewCompat.requestApplyInsets(view)
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = androidx.core.view.ViewCompat.requestApplyInsets(v)
+            override fun onViewDetachedFromWindow(v: View) {}
+        })
     }
 
     private fun openInvite() {

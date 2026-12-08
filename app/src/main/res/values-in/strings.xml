@@ -487,4 +487,7 @@
     <string name="club_members_empty">Belum ada anggota lain</string>
     <string name="leave_club">Keluar dari klub</string>
     <string name="leave_club_message">Keluar dari klub ini?</string>
+    <string name="club_owner">Pemilik</string>
+    <string name="club_share">Bagikan</string>
+    <string name="club_more_options">Opsi lainnya</string>
 </resources>

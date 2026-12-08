@@ -486,4 +486,7 @@
     <string name="club_members_empty">No other members yet</string>
     <string name="leave_club">Leave club</string>
     <string name="leave_club_message">Do you want to leave this club?</string>
+    <string name="club_owner">Owner</string>
+    <string name="club_share">Share</string>
+    <string name="club_more_options">More options</string>
 </resources>

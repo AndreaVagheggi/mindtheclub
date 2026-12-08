@@ -150,35 +150,7 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/shareClub"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textAllCaps="false"
-        android:contentDescription="@string/share"
-        android:text="@string/share_club"
-        android:layout_marginBottom="24dp"
-        app:icon="@drawable/share"
-        app:layout_constraintHorizontal_chainStyle="packed"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/members"
-        app:layout_constraintBottom_toTopOf="@+id/bottom_navigation"/>
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/members"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textAllCaps="false"
-        android:backgroundTint="@color/mtc_transparent"
-        android:contentDescription="@string/share"
-        android:text="@string/members"
-        android:textColor="@color/white"
-        android:layout_marginBottom="24dp"
-        android:layout_marginStart="24dp"
-        app:icon="@drawable/members"
-        app:layout_constraintStart_toEndOf="@+id/shareClub"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/bottom_navigation"/>
+<!-- Share and Members are on the club's card in the Clubs tab (club_item.xml). -->
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
