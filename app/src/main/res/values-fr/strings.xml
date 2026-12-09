@@ -493,6 +493,12 @@
     <string name="club_invite_label">Invitation à un club</string>
     <string name="club_invite_join">Rejoindre le club</string>
     <string name="club_invite_privacy">Les membres verront votre nom et votre photo. Personne n\'est ajouté à vos contacts sans que vous acceptiez sa demande.</string>
+    <string name="peer_calls">Appels audio et vidéo</string>
+    <string name="peer_calls_help">Permet à vous et à ce contact de vous appeler. Désactivé, les boutons pour appeler disparaissent sur les deux téléphones et les appels de ce contact sont refusés sans sonner.</string>
+    <string name="peer_calls_help_note">Les appels exigent que ce réglage soit activé pour vous deux. Les contacts ajoutés depuis un club commencent avec les appels désactivés.</string>
+    <string name="peer_hide_ip">Masquer mon adresse IP</string>
+    <string name="peer_hide_ip_help">Vos connexions avec ce contact passent par un serveur relais, ainsi ce contact ne voit jamais votre adresse IP.</string>
+    <string name="peer_hide_ip_help_note">Option de test. Si le serveur relais est injoignable, les messages avec ce contact attendent son retour.</string>
     <string name="club_owner">Propriétaire</string>
     <string name="club_share">Partager</string>
     <string name="club_more_options">Plus d\'options</string>

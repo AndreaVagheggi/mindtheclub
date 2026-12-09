@@ -52,4 +52,9 @@ data class BackupData(
     // and the restore queues it for activation on the new handset. Null for Play users and
     // in backups made before this field existed: both restore as before.
     val licenseCode: String? = null,
+    // The per contact "Audio and video calls" switch (functions/CallPermission): userIds with
+    // calls off on this phone, and those that told us theirs is off. Without them a restore
+    // would silently switch calls back on for club contacts. Empty in older backups.
+    val callsOffMine: List<String> = emptyList(),
+    val callsOffRemote: List<String> = emptyList(),
 )

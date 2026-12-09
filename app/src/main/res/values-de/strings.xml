@@ -494,6 +494,12 @@
     <string name="club_invite_label">Club-Einladung</string>
     <string name="club_invite_join">Club beitreten</string>
     <string name="club_invite_privacy">Die Mitglieder sehen deinen Namen und dein Foto. Niemand wird zu deinen Kontakten hinzugefügt, ohne dass du seine Anfrage annimmst.</string>
+    <string name="peer_calls">Audio- und Videoanrufe</string>
+    <string name="peer_calls_help">Erlaubt dir und diesem Kontakt, euch anzurufen. Ist es aus, verschwinden die Anruftasten auf beiden Telefonen, und Anrufe dieses Kontakts werden ohne Klingeln abgelehnt.</string>
+    <string name="peer_calls_help_note">Anrufe funktionieren nur, wenn es bei euch beiden an ist. Kontakte aus einem Club starten mit ausgeschalteten Anrufen.</string>
+    <string name="peer_hide_ip">Meine IP-Adresse verbergen</string>
+    <string name="peer_hide_ip_help">Deine Verbindungen mit diesem Kontakt laufen über einen Relay-Server, sodass dieser Kontakt deine IP-Adresse nie sieht.</string>
+    <string name="peer_hide_ip_help_note">Testoption. Ist der Relay-Server nicht erreichbar, warten Nachrichten mit diesem Kontakt, bis er wieder da ist.</string>
     <string name="club_owner">Inhaber</string>
     <string name="club_share">Teilen</string>
     <string name="club_more_options">Weitere Optionen</string>

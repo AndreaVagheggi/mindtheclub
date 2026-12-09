@@ -899,8 +899,10 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
     @androidx.annotation.OptIn(ExperimentalBadgeUtils::class)
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        // Off every icon first: see detachNewContactBadge.
+        detachNewContactBadge()
+
         if (selectedGroup != null) {
-            newContactBadge?.let { BadgeUtils.detachBadgeDrawable(it, toolbar, R.id.action_new_contacts) }
             // Empty until the admin check answers, so an admin is never offered "leave".
             if (selectedGroupChecked) {
                 menuInflater.inflate(R.menu.main_group_selected, menu)
@@ -913,8 +915,6 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         }
 
         if (selectedContact != null) {
-            // The badge is drawn over the add contact icon, which this menu does not have.
-            newContactBadge?.let { BadgeUtils.detachBadgeDrawable(it, toolbar, R.id.action_new_contacts) }
             menuInflater.inflate(R.menu.main_contact_selected, menu)
             menu?.findItem(R.id.action_delete_contact)?.icon?.setTint(android.graphics.Color.WHITE)
             menu?.findItem(R.id.action_forward_contact)?.icon?.setTint(android.graphics.Color.WHITE)
@@ -937,6 +937,26 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         updateBadgeCount()
 
         return true
+    }
+
+    /**
+     * The toolbar reuses its icon views when the menu is rebuilt. With search hidden (Clubs tab)
+     * the add contact icon takes the first view, so after going back to Contacts the view that
+     * carried the badge is the search icon, and the badge showed twice. Detaching by item id
+     * cannot find that stale copy, so it comes off every action view. Posted: it runs after the
+     * menu views are rebuilt and before the attach, which BadgeUtils posts as well.
+     */
+    @androidx.annotation.OptIn(ExperimentalBadgeUtils::class)
+    private fun detachNewContactBadge() {
+        val badge = newContactBadge ?: return
+        toolbar.post {
+            for (i in 0 until toolbar.childCount) {
+                val menuView = toolbar.getChildAt(i) as? androidx.appcompat.widget.ActionMenuView ?: continue
+                for (j in 0 until menuView.childCount) {
+                    BadgeUtils.detachBadgeDrawable(badge, menuView.getChildAt(j))
+                }
+            }
+        }
     }
 
     private fun setupRequestsListener() {

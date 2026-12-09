@@ -495,6 +495,12 @@
     <string name="club_invite_label">Zaproszenie do klubu</string>
     <string name="club_invite_join">Dołącz do klubu</string>
     <string name="club_invite_privacy">Członkowie zobaczą Twoje imię i zdjęcie. Nikt nie zostanie dodany do Twoich kontaktów, dopóki nie zaakceptujesz jego prośby.</string>
+    <string name="peer_calls">Połączenia audio i wideo</string>
+    <string name="peer_calls_help">Pozwala Tobie i temu kontaktowi dzwonić do siebie. Gdy jest wyłączone, przyciski połączeń znikają na obu telefonach, a połączenia od tego kontaktu są odrzucane bez dzwonka.</string>
+    <string name="peer_calls_help_note">Połączenia działają tylko wtedy, gdy jest włączone u was obojga. Kontakty dodane z klubu zaczynają z wyłączonymi połączeniami.</string>
+    <string name="peer_hide_ip">Ukryj mój adres IP</string>
+    <string name="peer_hide_ip_help">Twoje połączenia z tym kontaktem przechodzą przez serwer przekaźnikowy, więc ten kontakt nigdy nie widzi Twojego adresu IP.</string>
+    <string name="peer_hide_ip_help_note">Opcja testowa. Jeśli serwer przekaźnikowy jest niedostępny, wiadomości z tym kontaktem czekają, aż wróci.</string>
     <string name="club_owner">Właściciel</string>
     <string name="club_share">Udostępnij</string>
     <string name="club_more_options">Więcej opcji</string>

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import com.bolimot.mindtheclub.database.peer.Peer
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
 import com.bolimot.mindtheclub.functions.getPreference
@@ -180,6 +181,13 @@ suspend fun acceptNewContact(
     }
 
     newPeerView?.finish()
+
+    // Defaults of the "Audio and video calls" switch, before our profile leaves below (it carries
+    // the switch). Only for someone who is not already an active contact, so a repeated request
+    // never resets what the user chose: off for a request sent from a club, allowed otherwise.
+    if (getPeerViewModel().getPeer(userId)?.status != Contact.ACTIVE) {
+        CallPermission.initForNewContact(userId, isClubRequest(requestDoc))
+    }
 
     App.instance!!.applicationScope.launch(Dispatchers.IO) {
         try {

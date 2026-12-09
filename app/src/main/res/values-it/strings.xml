@@ -491,6 +491,12 @@
     <string name="club_invite_label">Invito al club</string>
     <string name="club_invite_join">Entra nel club</string>
     <string name="club_invite_privacy">I membri vedranno il tuo nome e la tua foto. Nessuno viene aggiunto ai tuoi contatti senza che tu accetti la sua richiesta.</string>
+    <string name="peer_calls">Chiamate audio e video</string>
+    <string name="peer_calls_help">Permette a te e a questo contatto di chiamarvi. Quando è disattivato, i pulsanti di chiamata spariscono su entrambi i telefoni e le chiamate di questo contatto vengono rifiutate senza squillare.</string>
+    <string name="peer_calls_help_note">Per chiamarsi serve che sia attivo per entrambi. I contatti aggiunti da un club partono con le chiamate disattivate.</string>
+    <string name="peer_hide_ip">Nascondi il mio indirizzo IP</string>
+    <string name="peer_hide_ip_help">Le connessioni con questo contatto passano da un server di inoltro, così questo contatto non vede mai il tuo indirizzo IP.</string>
+    <string name="peer_hide_ip_help_note">Opzione di prova. Se il server di inoltro non è raggiungibile, i messaggi con questo contatto aspettano che torni disponibile.</string>
     <string name="club_owner">Proprietario</string>
     <string name="club_share">Condividi</string>
     <string name="club_more_options">Altre opzioni</string>

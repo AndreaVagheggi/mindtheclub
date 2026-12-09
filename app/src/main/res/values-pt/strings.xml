@@ -493,6 +493,12 @@
     <string name="club_invite_label">Convite para clube</string>
     <string name="club_invite_join">Entrar no clube</string>
     <string name="club_invite_privacy">Os membros vão ver seu nome e sua foto. Ninguém é adicionado aos seus contatos sem que você aceite o pedido.</string>
+    <string name="peer_calls">Chamadas de áudio e vídeo</string>
+    <string name="peer_calls_help">Permite que você e este contato liguem um para o outro. Quando desativado, os botões de chamada somem nos dois celulares e as chamadas deste contato são recusadas sem tocar.</string>
+    <string name="peer_calls_help_note">As chamadas só funcionam se estiver ativado para os dois. Contatos adicionados por um clube começam com as chamadas desativadas.</string>
+    <string name="peer_hide_ip">Ocultar meu endereço IP</string>
+    <string name="peer_hide_ip_help">Suas conexões com este contato passam por um servidor de retransmissão, então este contato nunca vê seu endereço IP.</string>
+    <string name="peer_hide_ip_help_note">Opção de teste. Se o servidor de retransmissão estiver inacessível, as mensagens com este contato esperam até ele voltar.</string>
     <string name="club_owner">Proprietário</string>
     <string name="club_share">Compartilhar</string>
     <string name="club_more_options">Mais opções</string>

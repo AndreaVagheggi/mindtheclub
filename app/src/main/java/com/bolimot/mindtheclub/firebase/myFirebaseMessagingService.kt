@@ -86,6 +86,8 @@ import com.bolimot.mindtheclub.tools.Type
 import com.bolimot.mindtheclub.voip.CallService
 import com.bolimot.mindtheclub.voip.GroupCallService
 import com.bolimot.mindtheclub.voip.receiveCallEventFromPeer
+import com.bolimot.mindtheclub.voip.sendCallEventToPeer
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.voip.ringGroupCall
 import com.bolimot.mindtheclub.webrtc.group.GroupCallManager
 import com.bolimot.mindtheclub.webrtc.ConnectionManager
@@ -256,6 +258,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                         return@launch
                     }
 
+                    if (refuseCallIfSwitchedOff(fromUserId, callId)) return@launch
+
                     val terminateOnEnd = !appIsForeground()
                     debugLine(tag, "VIDEO_CALL notify received, terminateOnEnd=$terminateOnEnd")
 
@@ -320,6 +324,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                         debugLine(tag, "CallId is NULL, cannot accept the video call")
                         return@launch
                     }
+
+                    if (refuseCallIfSwitchedOff(fromUserId, callId)) return@launch
 
                     val terminateOnEnd = !appIsForeground()
 
@@ -1454,6 +1460,19 @@ fun showIncomingDataNotification(remoteUserId: String) {
             debugLine(tag, "SecurityException on showIncomingDataNotification: ${e.message}")
         }
     }
+}
+
+/**
+ * A 1:1 audio or video call from a contact with whom this user switched calls off (contact
+ * screen, CallPermission). Refused before anything rings or starts, with the same REJECT a
+ * declined call sends, which every version of the caller already understands. Only this phone's
+ * own switch counts here: the caller's phone enforces the caller's. Returns true when refused.
+ */
+private suspend fun refuseCallIfSwitchedOff(fromUserId: String, callId: String): Boolean {
+    if (CallPermission.isAllowedByMe(fromUserId)) return false
+    debugLine("CallPermission", "Calls with $fromUserId are switched off here, refusing call $callId")
+    sendCallEventToPeer(fromUserId, CallEvent.REJECT, callId)
+    return true
 }
 
 /**

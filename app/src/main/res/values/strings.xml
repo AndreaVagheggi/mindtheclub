@@ -492,6 +492,12 @@
     <string name="club_invite_label">Club invite</string>
     <string name="club_invite_join">Join club</string>
     <string name="club_invite_privacy">Members will see your name and photo. Nobody is added to your contacts unless you accept their request.</string>
+    <string name="peer_calls">Audio and video calls</string>
+    <string name="peer_calls_help">Lets you and this contact call each other. When it is off, the call buttons disappear on both phones, and calls from this contact are refused without ringing.</string>
+    <string name="peer_calls_help_note">Calls need this switch on for both of you. Contacts added from a club start with calls off.</string>
+    <string name="peer_hide_ip">Hide my IP address</string>
+    <string name="peer_hide_ip_help">Your connections with this contact go through a relay server, so this contact never sees your IP address.</string>
+    <string name="peer_hide_ip_help_note">Test option. If the relay server cannot be reached, messages with this contact wait until it is back.</string>
     <string name="club_owner">Owner</string>
     <string name="club_share">Share</string>
     <string name="club_more_options">More options</string>

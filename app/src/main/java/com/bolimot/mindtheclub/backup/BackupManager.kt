@@ -7,6 +7,7 @@ import com.bolimot.mindtheclub.billing.TrialManager
 import com.bolimot.mindtheclub.crypto.KeyManager
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.functions.InstallationIdentity
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.displayNameOfMediaUri
 import com.bolimot.mindtheclub.functions.findPublicMediaByName
@@ -110,6 +111,8 @@ object BackupManager {
                 mediaFileNames = mediaNames,
                 trialStartedAt = TrialManager.startedAt(context),
                 licenseCode = LicenseManager.code(context),
+                callsOffMine = CallPermission.exportMineOff(),
+                callsOffRemote = CallPermission.exportRemoteOff(),
             )
 
             val jsonBytes = json.encodeToString(BackupData.serializer(), backupData)
@@ -315,6 +318,8 @@ object BackupManager {
                     debugLine(TAG, "Club restore skip: ${e.message}")
                 }
             }
+
+            CallPermission.adoptRestored(backupData.callsOffMine, backupData.callsOffRemote)
 
             // The identity outcome is spelled out, not implied: a restore that silently
             // kept the phone's own identity is the failure that breaks every contact, and it

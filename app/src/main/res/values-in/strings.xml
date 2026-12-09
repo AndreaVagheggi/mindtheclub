@@ -493,6 +493,12 @@
     <string name="club_invite_label">Undangan klub</string>
     <string name="club_invite_join">Gabung ke klub</string>
     <string name="club_invite_privacy">Anggota akan melihat nama dan fotomu. Tidak ada yang ditambahkan ke kontakmu kecuali kamu menerima permintaannya.</string>
+    <string name="peer_calls">Panggilan suara dan video</string>
+    <string name="peer_calls_help">Memungkinkan kamu dan kontak ini saling menelepon. Jika nonaktif, tombol panggilan hilang di kedua ponsel, dan panggilan dari kontak ini ditolak tanpa berdering.</string>
+    <string name="peer_calls_help_note">Panggilan hanya bisa jika aktif untuk kalian berdua. Kontak yang ditambahkan dari klub dimulai dengan panggilan nonaktif.</string>
+    <string name="peer_hide_ip">Sembunyikan alamat IP saya</string>
+    <string name="peer_hide_ip_help">Koneksimu dengan kontak ini melewati server relay, jadi kontak ini tidak pernah melihat alamat IP-mu.</string>
+    <string name="peer_hide_ip_help_note">Opsi uji coba. Jika server relay tidak bisa dijangkau, pesan dengan kontak ini menunggu sampai server kembali.</string>
     <string name="club_owner">Pemilik</string>
     <string name="club_share">Bagikan</string>
     <string name="club_more_options">Opsi lainnya</string>

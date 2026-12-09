@@ -59,8 +59,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.emoji2.bundled.BundledEmojiCompatConfig
 import androidx.emoji2.text.EmojiCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -92,6 +94,7 @@ import com.bolimot.mindtheclub.functions.extractUrl
 import com.bolimot.mindtheclub.functions.fetchWebsiteInfo
 import com.bolimot.mindtheclub.functions.getFileDetailFromType
 import com.bolimot.mindtheclub.functions.NoteToSelf
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.functions.Support
 import com.bolimot.mindtheclub.functions.PeerIdentityChange
 import com.bolimot.mindtheclub.functions.getMessageRepository
@@ -405,6 +408,16 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         }
 
         isAssistantChat = AiAssistant.isAssistant(remoteUserId)
+
+        // The call buttons follow the "Audio and video calls" switch of both sides: rebuilt on
+        // every change, and each time the chat comes back (from the contact screen, say).
+        if (!remoteUserId.startsWith("group")) {
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    CallPermission.changes.collect { invalidateOptionsMenu() }
+                }
+            }
+        }
 
         text = intent?.getStringExtra("text") ?: emptyString()
         val bio = intent?.getStringExtra("bio")
@@ -1403,6 +1416,12 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             menu?.findItem(R.id.video_call)?.isVisible = false
         }
 
+        // Calls switched off with this contact, on this phone or on theirs (contact screen).
+        if (!remoteUserId.startsWith("group") && !CallPermission.canCall(remoteUserId)) {
+            menu?.findItem(R.id.phone_call)?.isVisible = false
+            menu?.findItem(R.id.video_call)?.isVisible = false
+        }
+
         menu?.findItem(R.id.action_search)?.isVisible = !isToggledMenu
 
         return true
@@ -1572,6 +1591,8 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 true
             }
             R.id.phone_call -> {
+                // The button is hidden then, this only covers a menu not yet refreshed.
+                if (!CallPermission.canCall(remoteUserId)) return true
                 debugLine("ChatScreen", "Initiating Audio call")
 
                 // With the microphone denied the call would start "deaf".
@@ -1595,7 +1616,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 if (ensureCallPermissions(this, isVideo = true)) {
                     if (remoteUserId.startsWith("group")) {
                         startGroupVideoCall()
-                    } else {
+                    } else if (CallPermission.canCall(remoteUserId)) {
                         startCall(this, remoteUserId, true)
                     }
                 }

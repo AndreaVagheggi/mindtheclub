@@ -6,9 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.MutableLiveData
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.IpPrivacy
 import com.bolimot.mindtheclub.functions.emitWebRtcControlEvent
 import com.bolimot.mindtheclub.functions.isLowEndDevice
 import com.bolimot.mindtheclub.functions.waitForInternetConnection
@@ -44,6 +46,7 @@ import org.webrtc.DefaultVideoDecoderFactory
 import org.webrtc.DefaultVideoEncoderFactory
 import org.webrtc.EglBase
 import org.webrtc.IceCandidate
+import org.webrtc.IceCandidateErrorEvent
 import org.webrtc.MediaConstraints
 import org.webrtc.MediaStream
 import org.webrtc.PeerConnection
@@ -67,6 +70,12 @@ class RTCClient private constructor(
 ) {
 
     private var iceServers: List<PeerConnection.IceServer>? = null
+
+    /** When the PeerConnection was created, for the timing in the ICE diagnostic lines. */
+    private var peerConnectionStartedAt = 0L
+
+    private fun sinceStart(): String =
+        if (peerConnectionStartedAt == 0L) "?" else "${SystemClock.elapsedRealtime() - peerConnectionStartedAt} ms"
     private var peerConnectionFactory: PeerConnectionFactory? = null
     private var connection: PeerConnection? = null
     private val candidateMutex = Mutex()
@@ -658,6 +667,7 @@ class RTCClient private constructor(
                 }
 
                 processedCandidates.add(candidateId)
+                debugLine("IceDiag", "Remote candidate ${candidateKind(candidate.sdp)} at ${sinceStart()}")
 
                 val iceCandidate = IceCandidate(candidate.sdpMid, candidate.sdpMLineIndex, candidate.sdp)
 
@@ -746,7 +756,7 @@ class RTCClient private constructor(
 
         when (newIceState) {
             IceConnectionState.CONNECTED, IceConnectionState.COMPLETED -> {
-                debugLine("RTCClient", "ICE Connection established")
+                debugLine("RTCClient", "ICE Connection established after ${sinceStart()}")
 
                 reconnectingUiJob?.cancel()
                 reconnectingUiJob = null
@@ -795,7 +805,8 @@ class RTCClient private constructor(
             }
 
             IceConnectionState.FAILED -> {
-                debugLine("RTCClient", "ICE Connection FAILED")
+                debugLine("RTCClient", "ICE Connection FAILED after ${sinceStart()}")
+                logIceAttempts("on FAILED")
                 reconnectingUiJob?.cancel()
                 reconnectingUiJob = null
 
@@ -1060,6 +1071,65 @@ class RTCClient private constructor(
         }
     }
 
+    /** "relay/udp" from a candidate line. Type and protocol only, never the address: these logs get shared. */
+    private fun candidateKind(sdp: String): String {
+        val tokens = sdp.split(' ')
+        val protocol = tokens.getOrNull(2)?.lowercase() ?: "?"
+        val typ = tokens.indexOf("typ").takeIf { it >= 0 }?.let { tokens.getOrNull(it + 1) } ?: "?"
+        return "$typ/$protocol"
+    }
+
+    /**
+     * Every pair of candidates ICE tried and how each ended, from WebRTC's own stats: whether
+     * relay pairs were tried at all, and whether their checks got answers. Types and counters
+     * only, no addresses. Log builds only, like [logIcePath]; read only.
+     */
+    private fun logIceAttempts(reason: String) {
+        if (!BuildConfig.ENABLE_DEBUG_TOOLS) return
+        val pc = connection ?: return
+        if (cleanedUp || isClosing) return
+        try {
+            pc.getStats { report ->
+                try {
+                    val stats = report.statsMap
+                    fun kindOf(id: Any?): String {
+                        val m = (id as? String)?.let { stats[it]?.members } ?: return "?"
+                        val relayProtocol = m["relayProtocol"]?.let { "($it)" } ?: ""
+                        return "${m["candidateType"]}/${m["protocol"]}$relayProtocol"
+                    }
+                    val pairs = stats.values.filter { it.type == "candidate-pair" }
+                    debugLine("IceDiag", "Attempts $reason at ${sinceStart()}: ${pairs.size} pair(s)")
+                    pairs.take(12).forEach { p ->
+                        val m = p.members
+                        debugLine("IceDiag", "  ${kindOf(m["localCandidateId"])} <-> ${kindOf(m["remoteCandidateId"])}" +
+                                " state=${m["state"]} sent=${m["requestsSent"]} answered=${m["responsesReceived"]}" +
+                                " nominated=${m["nominated"]}")
+                    }
+                } catch (e: Exception) {
+                    debugLine("IceDiag", "Attempts parse failed: ${e.message}")
+                }
+            }
+        } catch (e: Exception) {
+            debugLine("IceDiag", "Attempts stats unavailable: ${e.message}")
+        }
+    }
+
+    /**
+     * A connection still not up 20 s after it was created: the attempts so far. A connection
+     * that never connects does not always reach FAILED, it can sit in CHECKING until something
+     * else closes it, and this is the only trace of why. Log builds only.
+     */
+    private fun watchSlowConnect() {
+        if (!BuildConfig.ENABLE_DEBUG_TOOLS) return
+        clientScope.launch {
+            delay(20_000)
+            if (!isIceConnected && !cleanedUp && !isClosing) {
+                debugLine("IceDiag", "Still not connected after ${sinceStart()}, ICE state $iceConnectionState")
+                logIceAttempts("while still connecting")
+            }
+        }
+    }
+
     private fun startRelayUsageTracking() {
         if (!relayTrackingStarted.compareAndSet(false, true)) return
 
@@ -1138,7 +1208,19 @@ class RTCClient private constructor(
                     debugLine("RTCClient", "ICE mode RELAY: forcing everything through TURN")
                 }
             }
+
+            // "Hide my IP" for this contact (test only, see IpPrivacy): relay candidates only, so
+            // the contact never learns our address. Never in a store build.
+            if (IpPrivacy.isHiddenFrom(remoteUserId)) {
+                iceTransportsType = PeerConnection.IceTransportsType.RELAY
+                val hasTurn = iceServers.any { server -> server.urls.any { it.startsWith("turn") } }
+                debugLine("RTCClient", "Hide my IP ON for $remoteUserId: relay only" +
+                        if (hasTurn) "" else ", but NO TURN server was obtained: this connection cannot succeed")
+            }
         }
+
+        peerConnectionStartedAt = SystemClock.elapsedRealtime()
+        watchSlowConnect()
 
         connection = peerConnectionFactory?.createPeerConnection(
             rtcConfig,
@@ -1179,11 +1261,22 @@ class RTCClient private constructor(
                     }
 
                     candidate?.let {
+                        val kind = candidateKind(it.sdp)
+                        debugLine("IceDiag", "Local candidate $kind" +
+                                (if (kind.startsWith("relay")) " via ${it.serverUrl}" else "") + " at ${sinceStart()}")
                         val can = Candidate(sdp = it.sdp, sdpMLineIndex = it.sdpMLineIndex, sdpMid = it.sdpMid)
                         sendSignal(SignalingMessage("candidate", candidate = can))
                     } ?: run {
                         debugLine("PeerConnection.Observer", "End of ICE candidates.")
                     }
+                }
+
+                // A STUN or TURN server that refused or did not answer: the code and the server
+                // URL are what tell a TURN allocation failure apart. The address it carries is
+                // our own local one, so it is left out of the log.
+                override fun onIceCandidateError(event: IceCandidateErrorEvent?) {
+                    debugLine("IceDiag", "Candidate error ${event?.errorCode} \"${event?.errorText}\" " +
+                            "on ${event?.url} at ${sinceStart()}")
                 }
 
                 override fun onDataChannel(dataChannel: DataChannel?) {
@@ -1291,7 +1384,7 @@ class RTCClient private constructor(
                 }
 
                 override fun onIceGatheringChange(iceGatheringState: PeerConnection.IceGatheringState?) {
-                    debugLine("PeerConnection.Observer", "[onIceGatheringChange] ICE Gathering State: $iceGatheringState")
+                    debugLine("PeerConnection.Observer", "[onIceGatheringChange] ICE Gathering State: $iceGatheringState at ${sinceStart()}")
                     if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE) {
                         if (!iceGatheringCompleteDeferred.isCompleted) {
                             iceGatheringCompleteDeferred.complete(Unit)

@@ -1,6 +1,7 @@
 package com.bolimot.mindtheclub.views
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.MenuItem
@@ -10,21 +11,36 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.contactAcquisition.MemberCard
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.peer.PeerRepository
 import com.bolimot.mindtheclub.dialogs.BlockPeerDialog
 import com.bolimot.mindtheclub.dialogs.DeletePeerDialog
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
+import com.bolimot.mindtheclub.functions.CallPermission
+import com.bolimot.mindtheclub.functions.IpPrivacy
+import com.bolimot.mindtheclub.start.App
+import com.bolimot.mindtheclub.webrtc.ConnectionManager
+import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.Support
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.functions.loadBitmap
 import com.bolimot.mindtheclub.start.BaseActivity
+import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.tools.MySelf
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +163,8 @@ class PeerView : BaseActivity() , DeletePeerDialog.DeletePeerListener, BlockPeer
         nameView.text = name
         bioView.text = bio
 
+        setUpCallsSwitch(userId)
+
         // Opened from a group's member list for a member who is not a contact: offer to request
         // the contact here too, through a group admin exactly as from the chat (see MemberCard).
         val groupId = intent?.getStringExtra("groupId")
@@ -220,6 +238,110 @@ class PeerView : BaseActivity() , DeletePeerDialog.DeletePeerListener, BlockPeer
         }
 
         onBackPressedDispatcher.addCallback(this, callback)
+    }
+
+    /**
+     * "Audio and video calls" with this contact (CallPermission). Only for an active contact:
+     * not a pending one, not a group member who is not a contact, not Clubby, the MTC team or
+     * the note to self, which have no calls at all. A change is told to the contact at once, in
+     * our profile, so its phone hides its call buttons too.
+     */
+    private fun setUpCallsSwitch(userId: String) {
+        if (Support.isSupport(userId) || NoteToSelf.isNoteToSelf(userId) ||
+            AiAssistant.isAssistant(userId) || userId == MySelf.userId()) return
+
+        lifecycleScope.launch {
+            val peer = withContext(Dispatchers.IO) {
+                DatabaseProvider.provideDatabase(applicationContext).peerDao().getPeer(userId)
+            }
+            if (peer?.status != Contact.ACTIVE || isFinishing || isDestroyed) return@launch
+
+            val switch = findViewById<SwitchMaterial>(R.id.callsSwitch)
+            switch.isChecked = CallPermission.isAllowedByMe(userId)
+            switch.setOnCheckedChangeListener { _, checked ->
+                if (checked == CallPermission.isAllowedByMe(userId)) return@setOnCheckedChangeListener
+                CallPermission.setAllowedByMe(userId, checked)
+                getPeerViewModel().sendMyProfileToRemotePeer(userId)
+            }
+            setUpHelp(R.id.callsHelpIcon, switch, R.drawable.phone,
+                R.string.peer_calls, R.string.peer_calls_help, R.string.peer_calls_help_note)
+            findViewById<View>(R.id.callsRow).visibility = View.VISIBLE
+
+            if (IpPrivacy.available) setUpHideIpSwitch(userId)
+        }
+    }
+
+    /**
+     * "Hide my IP" with this contact, TEST ONLY (IpPrivacy): shown in log builds only. A change
+     * closes a data connection already open with the contact, so the next message starts with
+     * the new setting; a call in progress is left alone and the setting applies to the next one.
+     */
+    private fun setUpHideIpSwitch(userId: String) {
+        val switch = findViewById<SwitchMaterial>(R.id.hideIpSwitch)
+        switch.isChecked = IpPrivacy.isHiddenFrom(userId)
+        switch.setOnCheckedChangeListener { _, checked ->
+            if (checked == IpPrivacy.isHiddenFrom(userId)) return@setOnCheckedChangeListener
+            IpPrivacy.setHiddenFrom(userId, checked)
+            App.instance!!.applicationScope.launch(Dispatchers.IO) {
+                val connections = ConnectionManager.instance
+                if (connections.hasLiveConnection(userId) && !connections.hasLiveCallConnection(userId)) {
+                    debugLine("IpPrivacy", "Closing the open connection with $userId to apply the change")
+                    try {
+                        connections.webRTCCleanUp(userId)
+                    } catch (e: Exception) {
+                        debugLine("IpPrivacy", "Close failed: ${e.message}")
+                    }
+                }
+            }
+        }
+        setUpHelp(R.id.hideIpHelpIcon, switch, R.drawable.ic_visibility_off,
+            R.string.peer_hide_ip, R.string.peer_hide_ip_help, R.string.peer_hide_ip_help_note)
+        findViewById<View>(R.id.hideIpRow).visibility = View.VISIBLE
+    }
+
+    /** The "?" beside a switch: the same help as the Options switches (options_help_dialog). */
+    private fun setUpHelp(helpIconId: Int, switch: SwitchMaterial, iconRes: Int, titleRes: Int, bodyRes: Int, noteRes: Int) {
+        findViewById<ImageView>(helpIconId).setOnClickListener {
+            val view = layoutInflater.inflate(R.layout.options_help_dialog, null, false)
+            val dialog = AlertDialog.Builder(this).setView(view).create()
+            val on = switch.isChecked
+
+            view.findViewById<ImageView>(R.id.helpIcon).apply {
+                setImageResource(iconRes)
+                ImageViewCompat.setImageTintList(
+                    this, ColorStateList.valueOf(ContextCompat.getColor(context, R.color.dialog_chip_fg))
+                )
+            }
+            view.findViewById<TextView>(R.id.helpState).apply {
+                setText(if (on) R.string.help_state_on else R.string.help_state_off)
+                ViewCompat.setBackgroundTintList(
+                    this,
+                    ColorStateList.valueOf(
+                        ContextCompat.getColor(context, if (on) R.color.dialog_chip_bg else R.color.dialog_chip_off_bg)
+                    )
+                )
+                setTextColor(
+                    ContextCompat.getColor(context, if (on) R.color.dialog_chip_fg else R.color.empty_state_supporting)
+                )
+            }
+            view.findViewById<TextView>(R.id.helpTitle).setText(titleRes)
+            view.findViewById<TextView>(R.id.helpBody).setText(bodyRes)
+            view.findViewById<ImageView>(R.id.helpNoteIcon).setImageResource(R.drawable.info)
+            view.findViewById<TextView>(R.id.helpNote).setText(noteRes)
+
+            view.findViewById<MaterialButton>(R.id.helpClose).setOnClickListener { dialog.dismiss() }
+            view.findViewById<MaterialButton>(R.id.helpToggle).apply {
+                setText(if (on) R.string.help_turn_off else R.string.help_turn_on)
+                setOnClickListener {
+                    dialog.dismiss()
+                    switch.toggle()
+                }
+            }
+
+            popInOnShow(dialog, view.findViewById(R.id.helpHero))
+            dialog.show()
+            fitMtcDialogWindow(dialog)
+        }
     }
 
     override fun onPeerBlocked() {

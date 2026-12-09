@@ -7,6 +7,7 @@ import com.bolimot.mindtheclub.contactAcquisition.setAcquisitionStatus
 import com.bolimot.mindtheclub.contactAcquisition.writeMySelfOnRemotePeerFirestore
 import com.bolimot.mindtheclub.database.peer.Peer
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.functions.getPeerDao
 import com.bolimot.mindtheclub.functions.hasNetworkAvailable
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
@@ -57,6 +58,9 @@ class AcquireContactWorker(
                 try {
                     getPeerDao(applicationContext).insert(peer)
                     debugLine(tag, "Local peer ensured in database.")
+                    // A new row only (the insert throws on an existing contact): a club contact
+                    // starts with calls off, any other with calls allowed.
+                    CallPermission.initForNewContact(userId, club)
                 } catch (e: Exception) {
                     debugLine(tag, "Peer insert skipped (likely already exists): ${e.message}")
                 }
