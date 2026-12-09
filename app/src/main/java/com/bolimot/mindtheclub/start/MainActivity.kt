@@ -13,6 +13,9 @@ import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.functions.getPreference
 import com.bolimot.mindtheclub.functions.parseInviteReferrer
 import com.bolimot.mindtheclub.functions.parseGroupInvite
+import com.bolimot.mindtheclub.functions.parseClubInvite
+import com.bolimot.mindtheclub.functions.parseClubInviteReferrer
+import com.bolimot.mindtheclub.functions.stashClubInvite
 import com.bolimot.mindtheclub.functions.parseGroupInviteReferrer
 import com.bolimot.mindtheclub.functions.stashGroupInvite
 import com.bolimot.mindtheclub.functions.printAppSignature
@@ -73,6 +76,11 @@ class MainActivity : BaseActivity() {
                 parseGroupInvite(data, fromInstall = false)?.let { stashGroupInvite(this, it) }
                 return
             }
+            // Club link: kept until AppTab asks whether to join (ClubInviteDialog).
+            if (data.path?.startsWith("/club") == true) {
+                parseClubInvite(data, fromInstall = false)?.let { stashClubInvite(this, it) }
+                return
+            }
             inviteUserId = data.getQueryParameter("u")
             inviteName = data.getQueryParameter("n")
             inviteBio = data.getQueryParameter("b")
@@ -114,6 +122,12 @@ class MainActivity : BaseActivity() {
         parseGroupInviteReferrer(raw)?.let {
             stashGroupInvite(this, it)
             debugLine("InstallReferrer", "DEBUG injected pending group invite: ${it.groupId}")
+            return
+        }
+        // Club invite: -e mtc_debug_referrer 'c=<clubId>&n=Book%20Club'
+        parseClubInviteReferrer(raw)?.let {
+            stashClubInvite(this, it)
+            debugLine("InstallReferrer", "DEBUG injected pending club invite: ${it.clubId}")
             return
         }
         val seed = parseInviteReferrer(raw) ?: return

@@ -56,6 +56,11 @@ import com.bolimot.mindtheclub.functions.joinGroupByInvite
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.functions.stashGroupInvite
 import com.bolimot.mindtheclub.functions.takePendingGroupInvite
+import com.bolimot.mindtheclub.functions.ClubJoinResult
+import com.bolimot.mindtheclub.functions.joinClubByLink
+import com.bolimot.mindtheclub.functions.stashClubInvite
+import com.bolimot.mindtheclub.functions.takePendingClubInvite
+import com.bolimot.mindtheclub.dialogs.ClubInviteDialog
 import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
 import com.bolimot.mindtheclub.functions.areNotificationsEnabled
 import com.bolimot.mindtheclub.functions.debugLine
@@ -497,7 +502,9 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
             // Read before maybeConsumePendingInvite clears it: that dialog opens asynchronously.
             // Both always run: a group invite and a friend invite can be waiting together.
             val groupInvitePending = consumePendingGroupInvite()
-            val invitePending = groupInvitePending ||
+            // A club link waits for the next resume while a group invite is on screen.
+            val clubInvitePending = !groupInvitePending && consumePendingClubInvite()
+            val invitePending = groupInvitePending || clubInvitePending ||
                     !getPreference(PREF_PENDING_INVITE_SEED, this).isNullOrEmpty()
             maybeConsumePendingInvite()
 
@@ -717,6 +724,29 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
      *  - A link opened with the app installed: GroupInviteDialog asks.
      *  - A group a contact added this user to, not confirmed yet: GroupInviteDialog asks.
      */
+    /**
+     * A club link, once onboarding is complete. Returns true when one is being handled.
+     *
+     *  - It came with the install: the person accepted by installing, so the club is joined
+     *    without asking and the Clubs tab opens on it.
+     *  - Opened with the app installed: ClubInviteDialog asks.
+     */
+    private fun consumePendingClubInvite(): Boolean {
+        if (MySelf.name().isNullOrEmpty()) return false
+        val invite = takePendingClubInvite(this) ?: return false
+        if (!invite.fromInstall) {
+            ClubInviteDialog.show(this, invite)
+            return true
+        }
+        lifecycleScope.launch {
+            val result = joinClubByLink(invite.clubId)
+            // Offline or Firestore unreachable: kept, tried again at the next resume.
+            if (result == ClubJoinResult.FAILED) stashClubInvite(this@AppTab, invite)
+            else ClubInviteDialog.showJoinResult(this@AppTab, result)
+        }
+        return true
+    }
+
     private fun consumePendingGroupInvite(): Boolean {
         if (MySelf.name().isNullOrEmpty()) return false
 

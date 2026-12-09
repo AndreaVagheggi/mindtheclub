@@ -487,6 +487,12 @@
     <string name="club_members_empty">Belum ada anggota lain</string>
     <string name="leave_club">Keluar dari klub</string>
     <string name="leave_club_message">Keluar dari klub ini?</string>
+    <string name="delete_club_confirm">Klub akan dihapus secara permanen untuk semua anggota. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="leave_club_confirm">Anda akan dihapus dari daftar anggota. Kontak yang Anda tambahkan melalui klub tetap tersimpan.</string>
+    <string name="club_invite_share_text">Gabung ke klub \"%1$s\" di MindTheClub, aplikasi pesan pribadi peer-to-peer. Ketuk tautan untuk bergabung.</string>
+    <string name="club_invite_label">Undangan klub</string>
+    <string name="club_invite_join">Gabung ke klub</string>
+    <string name="club_invite_privacy">Anggota akan melihat nama dan fotomu. Tidak ada yang ditambahkan ke kontakmu kecuali kamu menerima permintaannya.</string>
     <string name="club_owner">Pemilik</string>
     <string name="club_share">Bagikan</string>
     <string name="club_more_options">Opsi lainnya</string>

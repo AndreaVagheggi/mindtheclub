@@ -35,18 +35,30 @@ fun generateQRCodeForClub(text: String): Bitmap? {
     }
 }
 
-suspend fun shareClub(textToShare: String, picture: String?, name: String?, description: String?, context: Context) {
+/**
+ * Shares the club card (picture, name, description and QR code) with the club link as its
+ * caption: whoever receives it on a phone cannot scan it, so they tap the link instead
+ * (functions/clubInvite.kt). The text is also on the clipboard, for apps that drop the caption.
+ */
+suspend fun shareClub(textToShare: String, clubId: String, picture: String?, name: String?, description: String?, context: Context) {
+    val clubName = name.orEmpty()
+    val text = context.getString(R.string.club_invite_share_text, clubName) + "\n\n" +
+            buildClubLink(clubId, clubName)
+    val title = context.getString(R.string.group_invite_share_title, clubName)
+
     generateClubQRCode(textToShare, context)?.let{
         saveClubBitmap(it, picture, name, description).let{
             val shareIntent = Intent().apply {
                 action = Intent.ACTION_SEND
                 putExtra(Intent.EXTRA_STREAM, it)
+                putExtra(Intent.EXTRA_TEXT, text)
+                putExtra(Intent.EXTRA_SUBJECT, title)
                 type = "image/jpeg"
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Label", getString(context, R.string.share_message))
+            val clip = ClipData.newPlainText("Label", text)
             clipboard.setPrimaryClip(clip)
 
             val chooser = Intent.createChooser(shareIntent, getString(context, R.string.share_via))

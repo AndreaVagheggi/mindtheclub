@@ -92,7 +92,7 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
             // The QR fields are separated by ';': keep it out of name and description.
             val qrText = "mtcl;${clubItem.name.replace(';', ',')};${clubItem.clubId};" +
                     clubItem.description.replace(';', ',')
-            shareClub(qrText, clubItem.picture, clubItem.name, clubItem.description, context)
+            shareClub(qrText, clubItem.clubId, clubItem.picture, clubItem.name, clubItem.description, context)
         }
     }
 
@@ -110,7 +110,7 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
             when (item.itemId) {
                 MENU_EDIT -> onItemClick(clubItem)
                 MENU_DELETE, MENU_LEAVE ->
-                    DeleteClubDialog.newInstance(clubItem.clubId, clubItem.name, clubItem.owner)
+                    DeleteClubDialog.newInstance(clubItem.clubId, clubItem.name, clubItem.owner, clubItem.picture)
                         .show(parentFragmentManager, "DeleteClubDialog")
             }
             true

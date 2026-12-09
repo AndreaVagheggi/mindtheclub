@@ -196,6 +196,8 @@
                 <data android:scheme="https" android:host="www.mindtheclub.com" android:pathPrefix="/add" />
                 <!-- Group invite: joins the group the link names (functions/groupInvite.kt). -->
                 <data android:scheme="https" android:host="www.mindtheclub.com" android:pathPrefix="/join" />
+                <!-- Club link, shared beside the club QR card: joins the club (functions/clubInvite.kt). -->
+                <data android:scheme="https" android:host="www.mindtheclub.com" android:pathPrefix="/club" />
                 <!-- Licence bought outside Google Play: the confirmation page opens the app with the code. -->
                 <data android:scheme="https" android:host="www.mindtheclub.com" android:pathPrefix="/license" />
             </intent-filter>

@@ -485,6 +485,12 @@
     <string name="club_members_empty">Ancora nessun altro membro</string>
     <string name="leave_club">Esci dal club</string>
     <string name="leave_club_message">Vuoi uscire da questo club?</string>
+    <string name="delete_club_confirm">Il club sarà eliminato definitivamente per tutti i membri. Questa azione non può essere annullata.</string>
+    <string name="leave_club_confirm">Verrai tolto dalla lista dei membri. I contatti aggiunti tramite il club restano nei tuoi contatti.</string>
+    <string name="club_invite_share_text">Unisciti al club \"%1$s\" su MindTheClub, la messaggistica privata peer-to-peer. Tocca il link per entrare.</string>
+    <string name="club_invite_label">Invito al club</string>
+    <string name="club_invite_join">Entra nel club</string>
+    <string name="club_invite_privacy">I membri vedranno il tuo nome e la tua foto. Nessuno viene aggiunto ai tuoi contatti senza che tu accetti la sua richiesta.</string>
     <string name="club_owner">Proprietario</string>
     <string name="club_share">Condividi</string>
     <string name="club_more_options">Altre opzioni</string>

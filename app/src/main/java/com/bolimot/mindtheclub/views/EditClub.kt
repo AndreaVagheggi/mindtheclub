@@ -153,7 +153,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                 }
                 R.id.delete_club -> {
                     val name = nameEditText.text.toString().trim()
-                    DeleteClubDialog.newInstance(clubId, name, owner)
+                    DeleteClubDialog.newInstance(clubId, name, owner, picture ?: currentRemotePictureUrl)
                         .show(supportFragmentManager, "DeleteClubDialog")
                     false
                 }

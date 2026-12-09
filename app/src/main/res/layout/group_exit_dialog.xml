@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Confirmation before leaving a group (member) or removing it for everyone (admin).
-     Shared look: MtcDialog styles in themes.xml. Filled in by showGroupExitDialog. -->
+     Shared look: MtcDialog styles in themes.xml. Filled in by showGroupExitDialog, and by DeleteClubDialog for clubs. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/MtcDialog.Card">

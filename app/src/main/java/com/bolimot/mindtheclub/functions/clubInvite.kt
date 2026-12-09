@@ -1,0 +1,136 @@
+package com.bolimot.mindtheclub.functions
+
+import android.content.Context
+import android.net.Uri
+import androidx.core.net.toUri
+import com.bolimot.mindtheclub.database.club.Club
+import com.google.firebase.firestore.AggregateSource
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/*
+ * The club link, www.mindtheclub.com/club?c=<clubId>&n=<club name>, shared next to the club's QR
+ * card, so whoever receives it in another app can tap it instead of scanning. Like the QR code
+ * it carries no key and no userId: whoever opens it joins the club, never becomes a contact.
+ *
+ *  - App not installed: the /club page forwards the parameters to the Play Store as the install
+ *    referrer (captureInstallReferrerOnce). Installing was the yes, so after onboarding the club
+ *    is joined without asking again (AppTab.consumePendingClubInvite).
+ *  - App installed: the link opens the app (LinkEntryActivity -> MainActivity) and the person
+ *    confirms in ClubInviteDialog.
+ */
+
+private const val TAG = "ClubInvite"
+
+/** A club link waiting for onboarding to finish, JSON, see [stashClubInvite]. */
+private const val PREF_PENDING_CLUB_INVITE = "mtc_pending_club_invite"
+
+data class ClubInvite(
+    val clubId: String,
+    val clubName: String,
+    /** True when it arrived with the install: the person already accepted by installing. */
+    val fromInstall: Boolean
+)
+
+/** What a phone that is not (yet) a member can read about a club. */
+data class ClubInfo(
+    val name: String,
+    val description: String,
+    val picture: String,
+    val memberCount: Int?
+)
+
+enum class ClubJoinResult { JOINED, NOT_FOUND, FAILED }
+
+fun buildClubLink(clubId: String, clubName: String): String {
+    return Uri.Builder()
+        .scheme("https")
+        .authority("www.mindtheclub.com")
+        .appendPath("club")
+        .appendQueryParameter("c", clubId)
+        .appendQueryParameter("n", clubName)
+        .build()
+        .toString()
+}
+
+/** A club id of ours: a guid, never a path. */
+private fun isClubId(id: String): Boolean =
+    id.isNotEmpty() && id.length <= 100 && id.all { it.isLetterOrDigit() || it == '_' || it == '-' }
+
+/** The invite carried by a /club link, or null when [uri] is not one. */
+fun parseClubInvite(uri: Uri, fromInstall: Boolean): ClubInvite? {
+    val clubId = uri.getQueryParameter("c")?.trim() ?: return null
+    if (!isClubId(clubId)) return null
+    val name = uri.getQueryParameter("n")?.trim()?.take(80).orEmpty()
+    return ClubInvite(clubId, name, fromInstall)
+}
+
+/** The club invite inside a Play install referrer ("c=..&n=.."), or null. */
+fun parseClubInviteReferrer(referrer: String?): ClubInvite? {
+    if (referrer.isNullOrBlank() || referrer.startsWith("mtc;")) return null
+    return parseClubInvite("https://x/?$referrer".toUri(), fromInstall = true)
+}
+
+fun stashClubInvite(context: Context, invite: ClubInvite) {
+    val json = JSONObject()
+        .put("c", invite.clubId)
+        .put("n", invite.clubName)
+        .put("install", invite.fromInstall)
+    setPreference(PREF_PENDING_CLUB_INVITE, json.toString(), context.applicationContext)
+}
+
+/** Returns the stashed invite and clears it, so it can never fire twice. */
+fun takePendingClubInvite(context: Context): ClubInvite? {
+    val raw = getPreference(PREF_PENDING_CLUB_INVITE, context)
+    if (raw.isNullOrEmpty()) return null
+    setPreference(PREF_PENDING_CLUB_INVITE, "", context.applicationContext)
+    return try {
+        val json = JSONObject(raw)
+        ClubInvite(json.getString("c"), json.optString("n"), json.optBoolean("install"))
+    } catch (e: Exception) {
+        debugLine(TAG, "Unreadable pending club invite: ${e.message}")
+        null
+    }
+}
+
+/** Reads [clubId]. Null when the club does not exist; throws when Firestore cannot be reached. */
+suspend fun readClubInfo(clubId: String): ClubInfo? = withContext(Dispatchers.IO) {
+    val clubRef = FirebaseFirestore.getInstance().collection("clubs").document(clubId)
+    val snapshot = clubRef.get().await()
+    if (!snapshot.exists()) return@withContext null
+
+    val count = try {
+        clubRef.collection("members").count().get(AggregateSource.SERVER).await().count.toInt()
+    } catch (e: Exception) {
+        debugLine(TAG, "Member count of $clubId not readable: ${e.message}")
+        null
+    }
+    ClubInfo(
+        name = snapshot.getString("name").orEmpty(),
+        description = snapshot.getString("description").orEmpty(),
+        picture = snapshot.getString("picture").orEmpty(),
+        memberCount = count
+    )
+}
+
+/**
+ * Joins [clubId] the way a scanned QR code does: the local row, then the member document. Only a
+ * club that still exists: a link outlives the club it was made for. A club already on this phone
+ * counts as joined.
+ */
+suspend fun joinClubByLink(clubId: String): ClubJoinResult = withContext(Dispatchers.IO) {
+    val exists = try {
+        FirebaseFirestore.getInstance().collection("clubs").document(clubId).get().await().exists()
+    } catch (e: Exception) {
+        debugLine(TAG, "Cannot read club $clubId: ${e.message}")
+        return@withContext ClubJoinResult.FAILED
+    }
+    if (!exists) return@withContext ClubJoinResult.NOT_FOUND
+
+    getClubViewModel().addClub(Club(uid = 0, clubId = clubId, owner = false))
+    debugLine(TAG, "Joined club $clubId by link")
+    ClubJoinResult.JOINED
+}
