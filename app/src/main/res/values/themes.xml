@@ -404,22 +404,30 @@
         <item name="backgroundTint">@color/dialog_danger</item>
     </style>
 
-    <!-- Group screen (members_fragment): name and description as full width filled boxes,
-         rounded on all corners, no underline. The counter is switched on in code only while
-         the field is being edited. -->
-    <style name="GroupInfoField" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+    <!-- Group screen (members_fragment): name and description as icon rows like the contact
+         screen (peer_view), on the white page, no box and no floating label. The underline
+         is for the admin only: GroupMembersFragment sets the stroke to 0 for a member. The
+         counter is switched on in code only while the field is being edited. -->
+    <style name="GroupInfoField" parent="Widget.MaterialComponents.TextInputLayout.FilledBox.Dense">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="boxBackgroundColor">@color/empty_state_page</item>
-        <item name="boxCornerRadiusTopStart">14dp</item>
-        <item name="boxCornerRadiusTopEnd">14dp</item>
-        <item name="boxCornerRadiusBottomStart">14dp</item>
-        <item name="boxCornerRadiusBottomEnd">14dp</item>
-        <item name="boxStrokeWidth">0dp</item>
-        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxBackgroundColor">@android:color/transparent</item>
+        <item name="boxStrokeColor">@color/group_info_underline</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="hintEnabled">false</item>
         <item name="counterEnabled">false</item>
-        <item name="hintTextColor">@color/empty_state_primary</item>
+        <item name="startIconTint">@color/black</item>
         <item name="android:textColorHint">@color/empty_state_supporting</item>
+    </style>
+
+    <!-- New group form (create_group_form_compact / _full): the same underlined field as the
+         group screen, no grey box. The label still floats above while typing, and the counter
+         stays, because here every field is being filled in. -->
+    <style name="CreateGroupField" parent="Widget.MaterialComponents.TextInputLayout.FilledBox.Dense">
+        <item name="boxBackgroundColor">@android:color/transparent</item>
+        <item name="boxStrokeColor">@color/group_info_underline</item>
+        <item name="hintTextColor">@color/empty_state_header_end</item>
     </style>
 
     <!-- A plain colour, not a state list: a member who cannot edit still reads the text at

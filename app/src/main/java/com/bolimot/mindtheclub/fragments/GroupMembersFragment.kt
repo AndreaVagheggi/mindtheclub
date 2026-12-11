@@ -160,9 +160,6 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
         membersCard = view.findViewById(R.id.membersCard)
         membersCount = view.findViewById(R.id.membersCount)
 
-        // Rows that are selected paint their background: keep it inside the card's corners.
-        membersCard.clipToOutline = true
-
         view.findViewById<RecyclerView>(R.id.contactList).apply {
             layoutManager = LinearLayoutManager(context)
             adapter = membersAdapter
@@ -291,6 +288,20 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
 
                 groupNameEditText.setText(groupName)
                 groupNameEditText.isEnabled = isAdmin
+
+                // A rename by the admin reaches nobody else: save it on the local group row
+                // too, so the chat list and the chat title follow (as the description does).
+                val nameFromDoc = groupName.trim()
+                if (nameFromDoc.isNotEmpty()) {
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val local = viewModel.getPeer(groupId)
+                        if (local != null && local.name != nameFromDoc) {
+                            viewModel.updatePeerName(groupId, nameFromDoc)
+                            debugLine("GroupMembers", "Group renamed, local name updated")
+                        }
+                    }
+                }
+                showUnderline(groupNameInputLayout, isAdmin)
                 groupPicEditIcon.visibility = if (isAdmin) View.VISIBLE else View.GONE
 
                 val description = snapshot.getString("description").orEmpty()
@@ -308,6 +319,7 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                     groupDescriptionEditText.setText(description)
                 }
                 groupDescriptionEditText.isEnabled = isAdmin
+                showUnderline(groupDescriptionInputLayout, isAdmin)
                 groupDescriptionInputLayout.visibility =
                     if (isAdmin || description.isNotEmpty()) View.VISIBLE else View.GONE
                 (activity as? GroupMembersActivity)?.onGroupLoaded(groupName, isAdmin)
@@ -373,6 +385,14 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
         groupHeaderPanel.visibility = View.VISIBLE
         membersLabel.visibility = View.VISIBLE
         membersCard.visibility = View.VISIBLE
+    }
+
+    /** The underline says "you can edit this": the admin gets it, a member sees plain text,
+     *  like the name and bio on the contact screen. */
+    private fun showUnderline(field: TextInputLayout, editable: Boolean) {
+        val density = resources.displayMetrics.density
+        field.boxStrokeWidth = if (editable) (1 * density).toInt() else 0
+        field.boxStrokeWidthFocused = if (editable) (2 * density).toInt() else 0
     }
 
     private suspend fun uploadGroupPicture(imageUri: android.net.Uri) {

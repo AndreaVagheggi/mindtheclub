@@ -1182,11 +1182,24 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     private fun loadGroupPicture() {
         lifecycleScope.launch {
             try {
-                val pictureUrl = withContext(Dispatchers.IO) {
-                    val snapshot = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                val snapshot = withContext(Dispatchers.IO) {
+                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
                         .collection("groups").document(remoteUserId)
                         .get().await()
-                    snapshot.getString("picture")
+                }
+                val pictureUrl = snapshot.getString("picture")
+
+                // The name too: a rename by the admin reaches nobody else, so this read (the
+                // one the picture already needed) is where a member picks it up ("Cass" stayed
+                // on Gio's phone after Romy renamed the group "Casa", Dec 2026).
+                val groupName = snapshot.getString("name")?.trim()
+                if (!groupName.isNullOrEmpty() && groupName != name) {
+                    name = groupName
+                    if (!isToggledMenu) findViewById<TextView>(R.id.name).text = groupName
+                    withContext(Dispatchers.IO) {
+                        getPeerViewModel().updatePeerName(remoteUserId, groupName)
+                    }
+                    debugLine("ChatScreen", "Group renamed, local name updated")
                 }
 
                 if (!pictureUrl.isNullOrEmpty()) {
