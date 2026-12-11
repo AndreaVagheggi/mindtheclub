@@ -86,6 +86,13 @@ class RTCClient private constructor(
     private val relayTrackingStarted = AtomicBoolean(false)
     private var relayUsageJob: Job? = null
 
+    /** True only when "Hide my IP" is on for this contact (log builds only, see IpPrivacy). Set
+     *  once in initializePeerConnection. False means today's behaviour, line for line: every
+     *  relay only branch below checks it first. */
+    private var relayOnly = false
+    private val relayGraceStarted = AtomicBoolean(false)
+    private val relayGraceMs = 10_000L
+
     private var audioDeviceModule: AudioDeviceModule? = null
 
     private val context: Context = context.applicationContext
@@ -669,6 +676,14 @@ class RTCClient private constructor(
                 processedCandidates.add(candidateId)
                 debugLine("IceDiag", "Remote candidate ${candidateKind(candidate.sdp)} at ${sinceStart()}")
 
+                // Relay only: Cloudflare TURN refuses to relay to private addresses, and the pair
+                // it would form dies at once and drags ICE to FAILED (10 Dec test). Never on a
+                // normal connection.
+                if (relayOnly && isUnreachableThroughTurn(candidate.sdp)) {
+                    debugLine("IceDiag", "Remote candidate ${candidateKind(candidate.sdp)} skipped: private address, TURN cannot reach it")
+                    return@withLock
+                }
+
                 val iceCandidate = IceCandidate(candidate.sdpMid, candidate.sdpMLineIndex, candidate.sdp)
 
                 val added = connection?.addIceCandidate(iceCandidate) ?: false
@@ -739,7 +754,10 @@ class RTCClient private constructor(
             }
             PeerConnectionState.FAILED -> {
                 debugLine("RTCClient", "Connection FAILED")
-                if(onlyData) closeConnection()
+                if (onlyData) {
+                    if (relayOnly && !isIceConnected && elapsedMs() < relayGraceMs) closeAfterRelayGrace()
+                    else closeConnection()
+                }
             }
             PeerConnectionState.CONNECTED -> {
                 debugLine("RTCClient", "Connection CONNECTED")
@@ -1071,6 +1089,49 @@ class RTCClient private constructor(
         }
     }
 
+    private fun elapsedMs(): Long =
+        if (peerConnectionStartedAt == 0L) Long.MAX_VALUE else SystemClock.elapsedRealtime() - peerConnectionStartedAt
+
+    /**
+     * Relay only: FAILED before ever connecting is often temporary, the peer's public candidates
+     * are still arriving (10 Dec test: both successes went FAILED first, then CONNECTED). Waits
+     * until [relayGraceMs] from creation, then closes exactly as before.
+     */
+    private fun closeAfterRelayGrace() {
+        if (!relayGraceStarted.compareAndSet(false, true)) return
+        val waitMs = (relayGraceMs - elapsedMs()).coerceAtLeast(0L)
+        debugLine("RTCClient", "Relay only: FAILED at ${sinceStart()}, waiting $waitMs ms for more candidates")
+        clientScope.launch {
+            delay(waitMs)
+            if (!isIceConnected && !cleanedUp && !isClosing) {
+                debugLine("RTCClient", "Relay only: still not connected after ${sinceStart()}, closing")
+                closeConnection()
+            }
+        }
+    }
+
+    /**
+     * A remote candidate TURN cannot relay to: private, loopback, link-local, CGNAT, IPv6 unique
+     * local or link-local, or an mDNS name. The address is read here and never logged.
+     */
+    private fun isUnreachableThroughTurn(sdp: String): Boolean {
+        val address = sdp.split(' ').getOrNull(4)?.lowercase() ?: return false
+        if (address.endsWith(".local")) return true
+        if (address.contains(':')) {
+            return address == "::1" ||
+                    address.startsWith("fe8") || address.startsWith("fe9") ||
+                    address.startsWith("fea") || address.startsWith("feb") ||
+                    address.startsWith("fc") || address.startsWith("fd")
+        }
+        val p = address.split('.').mapNotNull { it.toIntOrNull() }
+        if (p.size != 4) return false
+        return p[0] == 10 || p[0] == 127 || p[0] == 0 ||
+                (p[0] == 172 && p[1] in 16..31) ||
+                (p[0] == 192 && p[1] == 168) ||
+                (p[0] == 169 && p[1] == 254) ||
+                (p[0] == 100 && p[1] in 64..127)
+    }
+
     /** "relay/udp" from a candidate line. Type and protocol only, never the address: these logs get shared. */
     private fun candidateKind(sdp: String): String {
         val tokens = sdp.split(' ')
@@ -1212,6 +1273,7 @@ class RTCClient private constructor(
             // "Hide my IP" for this contact (test only, see IpPrivacy): relay candidates only, so
             // the contact never learns our address. Never in a store build.
             if (IpPrivacy.isHiddenFrom(remoteUserId)) {
+                relayOnly = true
                 iceTransportsType = PeerConnection.IceTransportsType.RELAY
                 val hasTurn = iceServers.any { server -> server.urls.any { it.startsWith("turn") } }
                 debugLine("RTCClient", "Hide my IP ON for $remoteUserId: relay only" +
