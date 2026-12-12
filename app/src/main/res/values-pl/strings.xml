@@ -420,6 +420,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Juz jest administratorem</string>
     <string name="founder_not_removable">Zalozyciela grupy nie mozna usunac</string>
+    <string name="group_admin_make">Mianuj adminem</string>
+    <string name="group_admin_remove">Usuń admina</string>
+    <string name="group_admin_make_info">Administratorzy mogą dodawać i usuwać członków, edytować grupę, udostępniać link z zaproszeniem, mianować innych administratorów i usunąć grupę dla wszystkich.</string>
+    <string name="group_admin_remove_info">Pozostają w grupie jako członkowie, ale nie mogą już nią zarządzać. W każdej chwili możesz ponownie mianować ich administratorami.</string>
+    <string name="group_admin_only_creator">Tylko twórca grupy może odebrać uprawnienia administratora</string>
     <string name="delete_group_menu">Usuń grupę</string>
     <string name="leave">Opuść</string>
     <string name="delete_group_confirm">Grupa zostanie trwale usunięta dla wszystkich członków. Tej operacji nie można cofnąć.</string>

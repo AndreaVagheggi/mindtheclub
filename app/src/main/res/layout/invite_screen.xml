@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Invite friends: share link on top, then phone contacts to invite by text message.
-     The blue header scrolls away with the list; search and section title stay pinned. -->
+     The blue header, search and section title stay put (no scroll flags); only the list scrolls. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -46,8 +46,7 @@
                 android:paddingStart="20dp"
                 android:paddingTop="6dp"
                 android:paddingEnd="20dp"
-                android:paddingBottom="24dp"
-                app:layout_scrollFlags="scroll">
+                android:paddingBottom="24dp">
 
                 <View
                     android:layout_width="120dp"
@@ -166,7 +165,7 @@
                 </LinearLayout>
             </FrameLayout>
 
-            <!-- Pinned: no scroll flag, so it stays under the toolbar while the list scrolls. -->
+            <!-- Pinned: no scroll flag, so it stays under the hero while the list scrolls. -->
             <LinearLayout
                 android:id="@+id/inviteContactsHeader"
                 android:layout_width="match_parent"

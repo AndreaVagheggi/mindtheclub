@@ -421,6 +421,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Sudah menjadi admin</string>
     <string name="founder_not_removable">Pendiri grup tidak dapat dihapus</string>
+    <string name="group_admin_make">Jadikan admin</string>
+    <string name="group_admin_remove">Hapus admin</string>
+    <string name="group_admin_make_info">Admin dapat menambah dan menghapus anggota, mengubah grup, membagikan tautan undangannya, menjadikan anggota lain admin, dan menghapus grup untuk semua orang.</string>
+    <string name="group_admin_remove_info">Mereka tetap di grup sebagai anggota, tetapi tidak dapat lagi mengelolanya. Anda dapat menjadikan mereka admin lagi kapan saja.</string>
+    <string name="group_admin_only_creator">Hanya pembuat grup yang dapat menghapus hak admin</string>
     <string name="delete_group_menu">Hapus</string>
     <string name="leave">Keluar</string>
     <string name="delete_group_confirm">Grup akan dihapus secara permanen untuk semua anggota. Tindakan ini tidak dapat dibatalkan.</string>

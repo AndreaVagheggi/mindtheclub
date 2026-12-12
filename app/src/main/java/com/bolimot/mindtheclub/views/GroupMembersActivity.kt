@@ -175,7 +175,7 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
             debugLine("GroupMembersActivity", "No members selected for promotion")
             return
         }
-        groupMembersFragment?.promoteMembers(selectedIds)
+        groupMembersFragment?.changeAdminRights(selectedIds)
     }
 
     private fun confirmDeleteGroup() {

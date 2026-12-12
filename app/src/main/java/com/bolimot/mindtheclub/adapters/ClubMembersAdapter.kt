@@ -22,8 +22,9 @@ data class ClubMember(
 
 /** A club's member list (ClubMembersFragment). Not the group member list, which is MembersAdapter. */
 class ClubMembersAdapter(
-    private val onAdd: (ClubMember) -> Unit
-) : ListAdapter<ClubMember, ClubMembersAdapter.ViewHolder>(DIFF_CALLBACK) {
+    private val onAdd: (ClubMember) -> Unit,
+    private val onOpen: (ClubMember) -> Unit
+): ListAdapter<ClubMember, ClubMembersAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.club_member_item, parent, false)
@@ -51,7 +52,9 @@ class ClubMembersAdapter(
         // A contact, or a request already sent: nothing more to offer.
         holder.add.visibility = if (member.contact) View.INVISIBLE else View.VISIBLE
         holder.add.setOnClickListener { onAdd(member) }
-        holder.itemView.setOnClickListener { if (!member.contact) onAdd(member) }
+        // A contact opens its detail screen, as in the group member list; anyone else is offered
+        // the contact request, as the button does.
+        holder.itemView.setOnClickListener { if (member.contact) onOpen(member) else onAdd(member) }
     }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {

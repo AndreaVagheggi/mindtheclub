@@ -420,6 +420,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Deja administrateur</string>
     <string name="founder_not_removable">Le fondateur du groupe ne peut pas etre retire</string>
+    <string name="group_admin_make">Nommer admin</string>
+    <string name="group_admin_remove">Retirer les droits admin</string>
+    <string name="group_admin_make_info">Les administrateurs peuvent ajouter et retirer des membres, modifier le groupe, partager son lien d\'invitation, nommer d\'autres administrateurs et supprimer le groupe pour tout le monde.</string>
+    <string name="group_admin_remove_info">Ils restent dans le groupe en tant que membres, mais ne peuvent plus le gérer. Vous pouvez les nommer à nouveau administrateurs à tout moment.</string>
+    <string name="group_admin_only_creator">Seul le créateur du groupe peut retirer les droits d\'administrateur</string>
     <string name="delete_group_menu">Supprimer</string>
     <string name="leave">Quitter</string>
     <string name="delete_group_confirm">Le groupe sera définitivement supprimé pour tous les membres. Cette action est irréversible.</string>

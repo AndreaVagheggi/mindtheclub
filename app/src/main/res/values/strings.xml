@@ -419,6 +419,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Already an admin</string>
     <string name="founder_not_removable">The group founder cannot be removed</string>
+    <string name="group_admin_make">Make admin</string>
+    <string name="group_admin_remove">Remove admin</string>
+    <string name="group_admin_make_info">Admins can add and remove members, edit the group, share its invite link, make other admins and delete the group for everyone.</string>
+    <string name="group_admin_remove_info">They stay in the group as members but can no longer manage it. You can make them admins again at any time.</string>
+    <string name="group_admin_only_creator">Only the creator of the group can remove admin rights</string>
     <string name="delete_group_menu">Delete</string>
     <string name="leave">Leave</string>
     <string name="delete_group_confirm">This will permanently delete the group for all members. This action cannot be undone.</string>

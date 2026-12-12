@@ -421,20 +421,15 @@
         <item name="android:textColorHint">@color/empty_state_supporting</item>
     </style>
 
-    <!-- New group form (create_group_form_compact / _full): the same underlined field as the
-         group screen, no grey box. The label still floats above while typing, and the counter
-         stays, because here every field is being filled in. -->
-    <style name="CreateGroupField" parent="Widget.MaterialComponents.TextInputLayout.FilledBox.Dense">
-        <item name="boxBackgroundColor">@android:color/transparent</item>
-        <item name="boxStrokeColor">@color/group_info_underline</item>
-        <item name="hintTextColor">@color/empty_state_header_end</item>
-    </style>
-
     <!-- A plain colour, not a state list: a member who cannot edit still reads the text at
-         full strength instead of greyed out. -->
+         full strength instead of greyed out. Equal top and bottom padding: the filled box keeps
+         extra room on top for a floating label, which this field does not have, and that pushed
+         the text below the centre of its start icon. Same total height as before (32dp). -->
     <style name="GroupInfoFieldText">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
         <item name="android:importantForAutofill">noExcludeDescendants</item>
         <item name="android:textColor">@color/empty_state_title</item>
     </style>

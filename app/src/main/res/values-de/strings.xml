@@ -421,6 +421,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Bereits Admin</string>
     <string name="founder_not_removable">Der Gruppengruender kann nicht entfernt werden</string>
+    <string name="group_admin_make">Zum Admin machen</string>
+    <string name="group_admin_remove">Admin entfernen</string>
+    <string name="group_admin_make_info">Admins können Mitglieder hinzufügen und entfernen, die Gruppe bearbeiten, den Einladungslink teilen, weitere Admins ernennen und die Gruppe für alle löschen.</string>
+    <string name="group_admin_remove_info">Sie bleiben als Mitglieder in der Gruppe, können sie aber nicht mehr verwalten. Du kannst sie jederzeit wieder zu Admins machen.</string>
+    <string name="group_admin_only_creator">Nur wer die Gruppe erstellt hat, kann Adminrechte entziehen</string>
     <string name="delete_group_menu">Löschen</string>
     <string name="leave">Verlassen</string>
     <string name="delete_group_confirm">Die Gruppe wird für alle Mitglieder endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</string>

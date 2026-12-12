@@ -1,5 +1,6 @@
 package com.bolimot.mindtheclub.fragments
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -18,7 +19,9 @@ import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getPeerDao
 import com.bolimot.mindtheclub.functions.showToast
+import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.tools.MySelf
+import com.bolimot.mindtheclub.views.PeerView
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -68,7 +71,10 @@ class ClubMembersFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         emptyView = view.findViewById(R.id.clubMembersEmpty)
-        adapter = ClubMembersAdapter { member -> addMember(member) }
+        adapter = ClubMembersAdapter(
+            onAdd = { member -> addMember(member) },
+            onOpen = { member -> openMember(member) }
+        )
 
         view.findViewById<RecyclerView>(R.id.clubMemberList).apply {
             layoutManager = LinearLayoutManager(context)
@@ -132,6 +138,28 @@ class ClubMembersFragment : Fragment() {
 
             adapter.submitList(members)
             emptyView.visibility = if (loaded && members.isEmpty()) View.VISIBLE else View.GONE
+        }
+    }
+
+    /**
+     * The detail screen of a member who is already a contact, from this phone's own contact row
+     * (local picture, the name and bio the contact sent), as the group member list opens it.
+     * A request still waiting opens it as the contact list does, with "Remove" for the request.
+     * A request sent a moment ago whose row is not written yet opens nothing.
+     */
+    private fun openMember(member: ClubMember) {
+        val context = context ?: return
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val peer = getPeerDao(context).getPeer(member.userId) ?: return@launch
+            val pending = peer.status == Contact.NEW
+            startActivity(Intent(context, PeerView::class.java).apply {
+                putExtra("userId", peer.userId)
+                putExtra("name", peer.name)
+                putExtra("bio", if (pending) getString(R.string.pending) else peer.bio)
+                putExtra("picture", peer.picture ?: "")
+                if (!pending) putExtra("fromChat", true)
+            })
         }
     }
 

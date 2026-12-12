@@ -161,13 +161,16 @@ class CreateGroupActivity : BaseActivity() {
     }
 
     /**
-     * While the keyboard is open the button bar steps aside, so the fields being typed in keep
-     * the room; it comes back when the keyboard closes. Measured from the visible window frame,
-     * which works the same on every API level and with or without edge-to-edge.
+     * While the keyboard is open the button bar and the contacts section step aside, so the
+     * fields being typed in keep the room (the form, no longer fixed in height, then scrolls
+     * to the focused field); both come back when the keyboard closes. Measured from the
+     * visible window frame, which works the same on every API level and with or without
+     * edge-to-edge.
      */
     private fun hideButtonBarWithKeyboard() {
         val content = findViewById<View>(android.R.id.content)
         val buttonBar = findViewById<View>(R.id.createGroupButtonBar)
+        val contactsSection = findViewById<View>(R.id.createGroupContactsSection)
         val frame = Rect()
         content.viewTreeObserver.addOnGlobalLayoutListener {
             content.getWindowVisibleDisplayFrame(frame)
@@ -175,6 +178,7 @@ class CreateGroupActivity : BaseActivity() {
             val keyboardOpen = windowHeight - frame.bottom > windowHeight * 0.15f
             val target = if (keyboardOpen) View.GONE else View.VISIBLE
             if (buttonBar.visibility != target) buttonBar.visibility = target
+            if (contactsSection.visibility != target) contactsSection.visibility = target
         }
     }
 
