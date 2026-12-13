@@ -1,6 +1,5 @@
 package com.bolimot.mindtheclub.views
 
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -10,13 +9,11 @@ import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.app.TaskStackBuilder
 import androidx.core.net.toUri
-import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.crypto.KeyManager
 import com.bolimot.mindtheclub.dialogs.dialogInitialOf
@@ -27,9 +24,6 @@ import com.bolimot.mindtheclub.tools.MySelf
 import com.bumptech.glide.Glide
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,7 +40,6 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
 
     private companion object {
         const val FLY_MS = 1000L
-        const val PATTERN_MS = 1400L
         const val SHEEN_MS = 1100L
         const val MAX_TILT_DEG = 8f
         const val TILT_PER_MS2 = 2.5f
@@ -54,9 +47,7 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
     }
 
     private lateinit var card: MaterialCardView
-    private lateinit var pattern: KeyPatternView
     private lateinit var sheen: View
-    private var patternAnimator: ValueAnimator? = null
     private var landed = false
 
     private var sensorManager: SensorManager? = null
@@ -72,7 +63,6 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
         OnboardingMotion.slideIn(this)
 
         card = findViewById(R.id.memberCard)
-        pattern = findViewById(R.id.memberCardPattern)
         sheen = findViewById(R.id.memberCardSheen)
         // 3D turns without a fisheye look, and the sheen kept inside the rounded corners.
         card.cameraDistance = 8000f * resources.displayMetrics.density
@@ -136,7 +126,7 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
         super.onPause()
     }
 
-    /** Name, picture or initial, the month joined, and the pattern from the user's own key. */
+    /** Name, picture or initial, and the month joined. */
     private fun fillCard() {
         val name = getPreference(MySelf.NAME_KEY, this).orEmpty().trim()
         findViewById<TextView>(R.id.memberCardName).text = name
@@ -155,19 +145,11 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
             .format(Date())
         findViewById<TextView>(R.id.memberCardSince).text =
             getString(R.string.onboarding_member_since, month)
-
-        // The key lives in the Android Keystore: read it off the main thread.
-        lifecycleScope.launch {
-            val seed = withContext(Dispatchers.IO) {
-                KeyManager.getMyPublicKeyFingerprint() ?: MySelf.userId()
-            }
-            seed?.let { pattern.setSeed(it) }
-        }
     }
 
     /**
      * The card flies up from below, tilted back, and lands flat with a slight overshoot. On
-     * landing: one light haptic, the key pattern draws itself, a sheen sweeps across.
+     * landing: one light haptic, then a sheen sweeps across.
      */
     private fun flyCardIn() {
         val density = resources.displayMetrics.density
@@ -177,7 +159,6 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
         card.rotation = -8f
         card.scaleX = 0.6f
         card.scaleY = 0.6f
-        pattern.progress = 0f
 
         card.animate()
             .alpha(1f)
@@ -198,13 +179,6 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
         landed = true
         OnboardingMotion.confirmHaptic(card)
 
-        patternAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = PATTERN_MS
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener { pattern.progress = it.animatedValue as Float }
-            start()
-        }
-
         sheen.post {
             val from = -sheen.width * 2f
             val to = card.width + sheen.width.toFloat()
@@ -221,7 +195,7 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
         startTilt()
     }
 
-    /** Straight to the final state: the card in place, the pattern complete. */
+    /** Straight to the final state: the card in place. */
     private fun skipIntro() {
         card.animate().cancel()
         card.alpha = 1f
@@ -230,8 +204,6 @@ class OnboardingInviteActivity : BaseActivity(), SensorEventListener {
         card.rotation = 0f
         card.scaleX = 1f
         card.scaleY = 1f
-        patternAnimator?.cancel()
-        pattern.progress = 1f
         landed = true
         startTilt()
     }

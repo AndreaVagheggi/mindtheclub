@@ -53,12 +53,18 @@ class OnboardingProfileActivity : BaseActivity() {
 
     private var keyboardOpen = false
 
+    // A picture was picked on this screen. Its save runs in the background, so the preference
+    // can still be empty when onResume runs right after the picker closes: this keeps the
+    // initial from covering the new picture meanwhile.
+    private var pictureChosen = false
+
     private val getImageResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
                 val imageUri: Uri? = result.data?.data
 
                 imageUri?.let { uri ->
+                    pictureChosen = true
                     showInitial(false)
                     // Show the pick right away; Glide decodes off the main thread.
                     Glide.with(this)
@@ -180,7 +186,7 @@ class OnboardingProfileActivity : BaseActivity() {
                 .signature(ObjectKey(System.currentTimeMillis()))
                 .into(profilePic)
         }
-        showInitial(getPreference(MySelf.PICTURE_KEY, this).isNullOrEmpty())
+        showInitial(!pictureChosen && getPreference(MySelf.PICTURE_KEY, this).isNullOrEmpty())
 
         imageEditIcon.isClickable = true
     }
