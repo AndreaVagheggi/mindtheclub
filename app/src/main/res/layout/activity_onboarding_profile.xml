@@ -62,25 +62,48 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/profileSubtitle">
 
+                <!-- Draws itself around the avatar when the screen opens. -->
+                <com.bolimot.mindtheclub.views.OnboardingRingView
+                    android:id="@+id/profileRing"
+                    android:layout_width="176dp"
+                    android:layout_height="176dp"
+                    android:layout_gravity="center" />
+
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/profilePic"
                     android:contentDescription="@string/app_name"
                     android:scaleType="centerCrop"
                     android:layout_width="160dp"
                     android:layout_height="160dp"
+                    android:layout_gravity="center"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/peer"
                     app:shapeAppearance="@style/CircleShape" />
 
+                <!-- Until a picture is chosen: the initial of the name typed on screen 1. Not
+                     clickable, so taps reach the picture below. -->
+                <TextView
+                    android:id="@+id/profileInitial"
+                    android:layout_width="160dp"
+                    android:layout_height="160dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/onboarding_initial_bg"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:textColor="@color/white"
+                    android:textSize="64sp"
+                    android:visibility="gone" />
+
                 <ImageView
                     android:id="@+id/imageEditIcon"
                     android:contentDescription="@string/app_name"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="4dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="12dp"
                     android:background="@drawable/bg_edit_icon"
                     android:clickable="true"
                     android:focusable="true"

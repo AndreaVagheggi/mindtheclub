@@ -116,12 +116,14 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
             val clubRef = db.collection("clubs").document(club.clubId)
             val memberRef = clubRef.collection("members").document(myUserId)
 
+            // "discover" only when switched on: a club without it is written exactly as before,
+            // so creating one never depends on the Discover rules being published.
             val clubData = hashMapOf<String, Any?>(
                 "name" to name,
                 "description" to description,
-                "picture" to finalClubPictureUrl,
-                "discover" to discover
+                "picture" to finalClubPictureUrl
             )
+            if (discover) clubData["discover"] = true
 
             val memberData = hashMapOf(
                 "name" to myName,

@@ -61,6 +61,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
     /** "Show in Discover" as the club document says; written back only once it has been read. */
     private lateinit var discoverSwitch: SwitchMaterial
     private var discoverLoaded = false
+    private var discoverInitial = false
 
     private val originalBackgrounds = mutableMapOf<View, android.graphics.drawable.Drawable?>()
     private val originalKeyListeners = mutableMapOf<View, android.text.method.KeyListener?>()
@@ -148,7 +149,9 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                     }
 
                     val chosenPicture = picture
-                    val discover = if (discoverLoaded) discoverSwitch.isChecked else null
+                    // Only a change is written: saving name or description never touches it.
+                    val discover = discoverSwitch.isChecked
+                        .takeIf { discoverLoaded && it != discoverInitial }
                     App.instance!!.applicationScope.launch(Dispatchers.IO) {
                         if (viewModel.modifyClub(clubId, name, description, chosenPicture, discover)) {
                             debugLine(tag, "Club $clubId saved")
@@ -270,7 +273,8 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                     bioEditText.setText(document.getString("description") ?: "")
                     currentRemotePictureUrl = document.getString("picture")
 
-                    discoverSwitch.isChecked = document.getBoolean("discover") == true
+                    discoverInitial = document.getBoolean("discover") == true
+                    discoverSwitch.isChecked = discoverInitial
                     discoverLoaded = true
                     // Held after reports (Cloud Function reviewClubReport): the choice stays,
                     // but the club is out of Discover until the review.

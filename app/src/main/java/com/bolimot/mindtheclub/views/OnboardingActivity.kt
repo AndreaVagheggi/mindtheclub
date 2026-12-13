@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -60,6 +61,14 @@ class OnboardingActivity : BaseActivity() {
         container = findViewById(R.id.container)
         nameEditText = findViewById(R.id.nameEditText)
         nextButton = findViewById(R.id.nextButton)
+
+        // The illustration arrives first, then title, text and field; then it keeps floating.
+        if (savedInstanceState == null) {
+            val landed = OnboardingMotion.stagger(OnboardingMotion.contentOf(container as ViewGroup))
+            OnboardingMotion.breathe(findViewById(R.id.showcaseImage), this, landed)
+        } else {
+            OnboardingMotion.breathe(findViewById(R.id.showcaseImage), this, 0L)
+        }
 
         // Pre-fill in case the user comes back to this screen.
         nameEditText.setText(getPreference(MySelf.NAME_KEY, this))

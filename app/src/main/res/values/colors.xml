@@ -79,6 +79,11 @@
     <color name="onboarding_background">#FAFAFA</color>
     <color name="onboarding_title_text">#1A1A1A</color>
     <color name="onboarding_body_text">#44474F</color>
+    <!-- Onboarding membership card: brand blue in both themes. -->
+    <color name="member_card_bg">#4E6B8F</color>
+    <color name="member_card_accent">#B3E5FC</color>
+    <color name="member_card_muted">#D6E4F0</color>
+    <color name="member_card_sheen">#38FFFFFF</color>
 
     <!-- Club cards (club_item.xml): Material 3 surface and tonal roles on the app's blue. -->
     <color name="club_list_background">#F2F4F7</color>

@@ -268,6 +268,9 @@
     <string name="onboarding_invite_title">Better with friends</string>
     <string name="onboarding_invite_subtitle">MindTheClub connects you directly with the people you invite, and no one else. Send your first invite to start chatting: it\'s the one step that gets the conversation going.</string>
     <string name="onboarding_invite_skip">Skip for now</string>
+    <string name="onboarding_member_since">Member since %1$s</string>
+    <string name="onboarding_member_key">Your key, made on this phone</string>
+    <string name="onboarding_member_card_desc">Your MindTheClub membership card</string>
 
     <!-- Onboarding: permission priming -->
     <string name="onboarding_perm_title">Before you start</string>

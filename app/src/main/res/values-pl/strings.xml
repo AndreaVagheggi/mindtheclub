@@ -266,6 +266,9 @@
     <string name="onboarding_invite_title">Lepiej ze znajomymi</string>
     <string name="onboarding_invite_subtitle">MindTheClub łączy cię bezpośrednio z osobami, które zaprosisz, i z nikim innym. Wyślij pierwsze zaproszenie, aby zacząć rozmawiać: to jedyny krok, który uruchamia rozmowę.</string>
     <string name="onboarding_invite_skip">Pomiń na razie</string>
+    <string name="onboarding_member_since">Data dołączenia: %1$s</string>
+    <string name="onboarding_member_key">Twój klucz, utworzony na tym telefonie</string>
+    <string name="onboarding_member_card_desc">Twoja karta członkowska MindTheClub</string>
 
     <!-- Onboarding: permission priming -->
     <string name="onboarding_perm_title">Zanim zaczniesz</string>

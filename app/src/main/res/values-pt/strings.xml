@@ -266,6 +266,9 @@
     <string name="onboarding_invite_title">Melhor com amigos</string>
     <string name="onboarding_invite_subtitle">O MindTheClub conecta você diretamente com as pessoas que você convida, e com mais ninguém. Envie seu primeiro convite para começar a conversar: é o passo que dá início à conversa.</string>
     <string name="onboarding_invite_skip">Pular por enquanto</string>
+    <string name="onboarding_member_since">Membro desde %1$s</string>
+    <string name="onboarding_member_key">Sua chave, criada neste celular</string>
+    <string name="onboarding_member_card_desc">Seu cartão de membro do MindTheClub</string>
 
     <!-- Onboarding: permission priming -->
     <string name="onboarding_perm_title">Antes de começar</string>

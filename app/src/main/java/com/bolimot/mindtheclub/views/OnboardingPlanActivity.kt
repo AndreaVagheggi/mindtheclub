@@ -3,6 +3,7 @@ package com.bolimot.mindtheclub.views
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.billing.SubscriptionCopy
@@ -26,6 +27,10 @@ class OnboardingPlanActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_onboarding_plan)
+        OnboardingMotion.slideIn(this)
+        if (savedInstanceState == null) {
+            OnboardingMotion.stagger(OnboardingMotion.contentOf(findViewById<ViewGroup>(R.id.container)))
+        }
 
         findViewById<TextView>(R.id.planBody).text = SubscriptionCopy.onboardingBody(this)
 

@@ -268,6 +268,9 @@
     <string name="onboarding_invite_title">Lebih seru bersama teman</string>
     <string name="onboarding_invite_subtitle">MindTheClub menghubungkan Anda langsung dengan orang yang Anda undang, dan tidak dengan orang lain. Kirim undangan pertama Anda untuk mulai mengobrol: itulah satu langkah yang memulai percakapan.</string>
     <string name="onboarding_invite_skip">Lewati dulu</string>
+    <string name="onboarding_member_since">Anggota sejak %1$s</string>
+    <string name="onboarding_member_key">Kunci Anda, dibuat di ponsel ini</string>
+    <string name="onboarding_member_card_desc">Kartu anggota MindTheClub Anda</string>
 
     <!-- Onboarding: permission priming -->
     <string name="onboarding_perm_title">Sebelum memulai</string>
