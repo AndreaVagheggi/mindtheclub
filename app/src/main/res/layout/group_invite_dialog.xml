@@ -85,5 +85,38 @@
                 style="@style/MtcDialog.FilledButton"
                 android:text="@string/group_invite_join" />
         </LinearLayout>
+
+        <!-- Clubs only (ClubInviteDialog): set apart by a line, below the buttons. -->
+        <LinearLayout
+            android:id="@+id/inviteReportRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:background="@color/dialog_chip_off_bg" />
+
+            <TextView
+                android:id="@+id/inviteReport"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:minHeight="40dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/club_report"
+                android:textColor="@color/dialog_danger"
+                android:textSize="13sp"
+                app:drawableStartCompat="@drawable/ic_flag"
+                app:drawableTint="@color/dialog_danger" />
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

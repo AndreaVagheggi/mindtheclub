@@ -49,7 +49,6 @@ import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.BackupHealth
 import com.bolimot.mindtheclub.functions.PREF_NOTIF_BANNER_SNOOZE_UNTIL
 import com.bolimot.mindtheclub.functions.PREF_PENDING_INVITE_SEED
-import com.bolimot.mindtheclub.functions.GroupInvitesToAccept
 import com.bolimot.mindtheclub.functions.GroupJoinResult
 import com.bolimot.mindtheclub.functions.hasPendingGroupInvite
 import com.bolimot.mindtheclub.functions.joinGroupByInvite
@@ -768,11 +767,6 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
                     GroupJoinResult.FAILED -> stashGroupInvite(this@AppTab, invite)
                 }
             }
-            return true
-        }
-
-        if (GroupInvitesToAccept.next(this) != null) {
-            GroupInviteDialog.askPendingIfAny(this)
             return true
         }
         return false

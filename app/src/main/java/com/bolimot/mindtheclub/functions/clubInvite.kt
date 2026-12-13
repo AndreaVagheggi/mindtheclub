@@ -4,8 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import com.bolimot.mindtheclub.database.club.Club
+import com.bolimot.mindtheclub.tools.MySelf
 import com.google.firebase.firestore.AggregateSource
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -114,6 +117,40 @@ suspend fun readClubInfo(clubId: String): ClubInfo? = withContext(Dispatchers.IO
         picture = snapshot.getString("picture").orEmpty(),
         memberCount = count
     )
+}
+
+/**
+ * "Report club" (ClubInviteDialog): one document per club and phone, clubReports/<clubId>_<me>.
+ * The Cloud Function reviewClubReport counts them and, at its threshold, takes the club out of
+ * Discover and emails the MTC team. A second report from the same phone is refused by the rules
+ * (the document exists): for the person it is the same, so it counts as sent. False only when
+ * Firestore cannot be reached.
+ */
+suspend fun reportClub(clubId: String): Boolean = withContext(Dispatchers.IO) {
+    val me = MySelf.userId() ?: return@withContext false
+    try {
+        FirebaseFirestore.getInstance().collection("clubReports").document("${clubId}_$me")
+            .set(
+                mapOf(
+                    "clubId" to clubId,
+                    "reporterId" to me,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        debugLine(TAG, "Club $clubId reported")
+        true
+    } catch (e: FirebaseFirestoreException) {
+        if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+            debugLine(TAG, "Club $clubId already reported from this phone")
+            true
+        } else {
+            debugLine(TAG, "Report of club $clubId failed: ${e.message}")
+            false
+        }
+    } catch (e: Exception) {
+        debugLine(TAG, "Report of club $clubId failed: ${e.message}")
+        false
+    }
 }
 
 /**

@@ -40,7 +40,14 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
     }
 
 
-    suspend fun addNewClub(club: Club, name: String, description: String?, picture: String?): Boolean = withContext(Dispatchers.IO) {
+    /** [discover]: "Show in Discover", the creator's choice (Cloud Function syncClubDirectory). */
+    suspend fun addNewClub(
+        club: Club,
+        name: String,
+        description: String?,
+        picture: String?,
+        discover: Boolean = false
+    ): Boolean = withContext(Dispatchers.IO) {
         val myUserId = MySelf.userId()
         if(myUserId == null) {
             debugLine("addNewClub", "MySelf.userId() is null")
@@ -109,10 +116,11 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
             val clubRef = db.collection("clubs").document(club.clubId)
             val memberRef = clubRef.collection("members").document(myUserId)
 
-            val clubData = hashMapOf(
+            val clubData = hashMapOf<String, Any?>(
                 "name" to name,
                 "description" to description,
-                "picture" to finalClubPictureUrl
+                "picture" to finalClubPictureUrl,
+                "discover" to discover
             )
 
             val memberData = hashMapOf(
@@ -152,7 +160,14 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
             return@withContext false
         }
     }
-    suspend fun modifyClub(clubId: String, name: String, description: String?, picture: String?): Boolean = withContext(Dispatchers.IO) {
+    /** [discover]: null leaves "Show in Discover" as it is (the club was not read yet). */
+    suspend fun modifyClub(
+        clubId: String,
+        name: String,
+        description: String?,
+        picture: String?,
+        discover: Boolean? = null
+    ): Boolean = withContext(Dispatchers.IO) {
         var newPictureUrl: String? = null
 
         if (!picture.isNullOrBlank()) {
@@ -189,6 +204,9 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
 
         if (newPictureUrl != null) {
             updates["picture"] = newPictureUrl
+        }
+        if (discover != null) {
+            updates["discover"] = discover
         }
 
         try {

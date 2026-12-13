@@ -434,6 +434,30 @@
         <item name="android:textColor">@color/empty_state_title</item>
     </style>
 
+    <!-- Clubs tab: My clubs | Discover, a two segment button (MaterialButtonToggleGroup). The
+         group squares the inner corners; the outer ones keep the pill radius. -->
+    <style name="ClubsSegment" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="backgroundTint">@color/clubs_segment_bg</item>
+        <item name="android:textColor">@color/clubs_segment_text</item>
+        <item name="strokeColor">@color/clubs_segment_stroke</item>
+        <item name="rippleColor">@color/dialog_chip_bg</item>
+        <item name="shapeAppearance">@style/ClubsSegmentShape</item>
+    </style>
+
+    <style name="ClubsSegmentShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
 
     <!-- Main screen FAB menu (Material 3 "FAB menu"): each action is ONE pill holding icon and
          label, medium button size, in the FAB's colour. The icon and label styles are named

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My clubs | Discover (clubs_fragment): the selected segment is tinted. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/dialog_chip_bg" android:state_checked="true" />
+    <item android:color="@android:color/white" />
+</selector>

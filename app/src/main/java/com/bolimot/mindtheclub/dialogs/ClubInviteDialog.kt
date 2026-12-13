@@ -15,6 +15,7 @@ import com.bolimot.mindtheclub.functions.ClubJoinResult
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.joinClubByLink
 import com.bolimot.mindtheclub.functions.readClubInfo
+import com.bolimot.mindtheclub.functions.reportClub
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.views.AppTab
 import com.bumptech.glide.Glide
@@ -114,6 +115,22 @@ class ClubInviteDialog : DialogFragment() {
             }
         }
         cancel.setOnClickListener { dialog.dismiss() }
+
+        // Google Play asks for a way to report what users publish. One tap, no second question:
+        // a single report changes nothing, it takes several phones (reviewClubReport).
+        view.findViewById<View>(R.id.inviteReportRow).visibility = View.VISIBLE
+        val report = view.findViewById<View>(R.id.inviteReport)
+        report.setOnClickListener {
+            report.isEnabled = false
+            activity.lifecycleScope.launch {
+                val sent = reportClub(clubId)
+                showToast(
+                    activity.getString(if (sent) R.string.club_reported else R.string.club_report_failed),
+                    activity
+                )
+                if (sent) dialog.dismiss() else report.isEnabled = true
+            }
+        }
 
         popInOnShow(dialog, view.findViewById(R.id.dialogHero))
         return dialog

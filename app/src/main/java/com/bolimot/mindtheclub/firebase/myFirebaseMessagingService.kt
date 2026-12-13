@@ -51,7 +51,6 @@ import com.bolimot.mindtheclub.functions.pickRecoverySource
 import com.bolimot.mindtheclub.functions.groupHopId
 import com.bolimot.mindtheclub.functions.resolveContentKey
 import com.bolimot.mindtheclub.functions.saveNewGroupAsPeer
-import com.bolimot.mindtheclub.functions.GroupInvitesToAccept
 import com.bolimot.mindtheclub.functions.stringToListInt
 import com.bolimot.mindtheclub.functions.timer
 import com.bolimot.mindtheclub.notifications.MessageReceivedNotification
@@ -1274,12 +1273,12 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 if (gId == null || groupName == null) return
 
                 debugLine(tag, "GroupId = $gId, groupName = $groupName")
-                // Saved at once, so messages arriving meanwhile are kept, but the user still
-                // confirms (GroupInviteDialog): "Not now" leaves the group. Marked after the
-                // save, so the dialog always finds the group.
+                // Joined at once, as originally designed: no confirmation, the user can leave
+                // the group from its screen whenever they like. (A "Join this group?" dialog
+                // was asked here from 7 to 13 Dec 2026 and removed: the group was already
+                // visible and receiving, and "Not now" made it vanish.)
                 appScope.launch {
                     saveNewGroupAsPeer(gId, groupName)
-                    GroupInvitesToAccept.add(applicationContext, gId, fromUserId)
                 }
 
                 val message = Message(

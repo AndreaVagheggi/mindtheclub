@@ -19,6 +19,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.ClubItem
 import com.bolimot.mindtheclub.adapters.ClubsAdapter
+import com.bolimot.mindtheclub.adapters.DiscoverClub
+import com.bolimot.mindtheclub.dialogs.ClubInviteDialog
+import com.bolimot.mindtheclub.functions.ClubInvite
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.bolimot.mindtheclub.database.club.ClubRepository
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
@@ -66,6 +70,9 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
     /** Member counts read so far, and the clubs being counted right now. */
     private val memberCounts = mutableMapOf<String, Int>()
     private val counting = mutableSetOf<String>()
+
+    /** The Discover segment (ClubDiscover); null until the view exists. */
+    private var discover: ClubDiscover? = null
 
     /** The card opens the club page: name, description and picture, editable by the owner. */
     override fun onItemClick(clubItem: ClubItem) {
@@ -179,12 +186,41 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         val factory = ClubViewModelFactory(requireActivity().application, clubRepository)
         viewModel = ViewModelProvider(this, factory)[ClubViewModel::class.java]
 
+        discover = ClubDiscover(view, viewLifecycleOwner.lifecycleScope) { club -> openDiscovered(club) }
+
+        // My clubs | Discover: the same tab, two lists. The add button belongs to My clubs.
+        val modeToggle = view.findViewById<MaterialButtonToggleGroup>(R.id.clubsModeToggle)
+        val discoverContainer = view.findViewById<View>(R.id.discoverContainer)
+        modeToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val discovering = checkedId == R.id.clubsModeDiscover
+            closeFabMenu()
+            recyclerView.visibility = if (discovering) View.GONE else View.VISIBLE
+            fabContainer.visibility = if (discovering) View.GONE else View.VISIBLE
+            discoverContainer.visibility = if (discovering) View.VISIBLE else View.GONE
+            if (discovering) discover?.show()
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.localClubs.collectLatest { clubs ->
                 ownedIds = clubs.filter { it.owner }.map { it.clubId }.toSet()
                 syncListeners(clubs.map { it.clubId })
+                discover?.setJoined(clubs.map { it.clubId }.toSet())
             }
         }
+    }
+
+    /**
+     * A club tapped in Discover: one already on this phone opens like its card in My clubs; any
+     * other gets the same "Join this club?" dialog as a club link, with "Report club" in it.
+     */
+    private fun openDiscovered(club: DiscoverClub) {
+        if (club.joined) {
+            onItemClick(ClubItem(club.clubId, club.name, club.description, club.picture))
+            return
+        }
+        val activity = activity ?: return
+        ClubInviteDialog.show(activity, ClubInvite(club.clubId, club.name, fromInstall = false))
     }
 
     override fun onDestroyView() {
@@ -193,6 +229,7 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         listeners.clear()
         remoteItems.clear()
         counting.clear()
+        discover = null
     }
 
     override fun onResume() {

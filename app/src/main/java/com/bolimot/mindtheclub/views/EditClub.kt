@@ -11,7 +11,9 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -30,6 +32,7 @@ import com.bolimot.mindtheclub.viewModel.ClubViewModelFactory
 import com.bumptech.glide.Glide
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +57,11 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
     private var currentRemotePictureUrl: String? = null
     private var picture: String? = null
     private var owner: Boolean = false
+
+    /** "Show in Discover" as the club document says; written back only once it has been read. */
+    private lateinit var discoverSwitch: SwitchMaterial
+    private var discoverLoaded = false
+
     private val originalBackgrounds = mutableMapOf<View, android.graphics.drawable.Drawable?>()
     private val originalKeyListeners = mutableMapOf<View, android.text.method.KeyListener?>()
 
@@ -105,6 +113,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         nameEditText = findViewById(R.id.nameEditText)
         bioEditText = findViewById(R.id.bioEditText)
         bottomNavigationView = findViewById(R.id.bottom_navigation)
+        discoverSwitch = findViewById(R.id.discoverSwitch)
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
 
         setupInputFields()
@@ -139,8 +148,9 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                     }
 
                     val chosenPicture = picture
+                    val discover = if (discoverLoaded) discoverSwitch.isChecked else null
                     App.instance!!.applicationScope.launch(Dispatchers.IO) {
-                        if (viewModel.modifyClub(clubId, name, description, chosenPicture)) {
+                        if (viewModel.modifyClub(clubId, name, description, chosenPicture, discover)) {
                             debugLine(tag, "Club $clubId saved")
                         } else {
                             debugLine(tag, "Club $clubId save failed")
@@ -180,6 +190,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
     private fun setupReadOnlyMode() {
         bottomNavigationView.menu.findItem(R.id.save_club).isVisible = false
         bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.leave_club)
+        findViewById<View>(R.id.discoverRow).visibility = View.GONE
 
         refreshPictureSlot()
 
@@ -214,6 +225,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
     private fun setupOwnerMode() {
         bottomNavigationView.menu.findItem(R.id.save_club).isVisible = true
         bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.delete)
+        findViewById<View>(R.id.discoverRow).visibility = View.VISIBLE
 
         refreshPictureSlot()
         profilePicContainer.isClickable = true
@@ -257,6 +269,17 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                     nameEditText.setText(document.getString("name") ?: "")
                     bioEditText.setText(document.getString("description") ?: "")
                     currentRemotePictureUrl = document.getString("picture")
+
+                    discoverSwitch.isChecked = document.getBoolean("discover") == true
+                    discoverLoaded = true
+                    // Held after reports (Cloud Function reviewClubReport): the choice stays,
+                    // but the club is out of Discover until the review.
+                    if (document.get("discoverHold") != null) {
+                        findViewById<TextView>(R.id.discoverSubtitle).apply {
+                            setText(R.string.club_discover_held)
+                            setTextColor(ContextCompat.getColor(this@EditClub, R.color.dialog_danger))
+                        }
+                    }
 
                     // The URL carries a version (&v=), so a new picture is a new cache key.
                     if (!currentRemotePictureUrl.isNullOrEmpty()) {

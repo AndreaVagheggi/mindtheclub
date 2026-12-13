@@ -1102,11 +1102,6 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             return
         }
 
-        // Added to this group by a contact and not confirmed yet (opened from the notification).
-        if (remoteUserId.startsWith("group")) {
-            GroupInviteDialog.askPendingIfAny(this, remoteUserId)
-        }
-
         listenToRemoteCallEvents()
 
         MessageReceivedNotification.cancel(remoteUserId)
@@ -1200,6 +1195,17 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                         getPeerViewModel().updatePeerName(remoteUserId, groupName)
                     }
                     debugLine("ChatScreen", "Group renamed, local name updated")
+                }
+
+                // And the description, which Notify.GROUP does not carry: a member added by a
+                // contact gets it here, the first time the group chat opens.
+                val description = snapshot.getString("description")?.trim().orEmpty()
+                withContext(Dispatchers.IO) {
+                    val peers = getPeerViewModel()
+                    peers.getPeer(remoteUserId)?.takeIf { it.bio.orEmpty() != description }?.let {
+                        peers.updatePeerProfile(remoteUserId, it.name, description, it.picture)
+                        debugLine("ChatScreen", "Group description updated")
+                    }
                 }
 
                 if (!pictureUrl.isNullOrEmpty()) {

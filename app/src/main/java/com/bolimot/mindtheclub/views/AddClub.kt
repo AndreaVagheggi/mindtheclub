@@ -30,6 +30,7 @@ import com.bolimot.mindtheclub.viewModel.ClubViewModelFactory
 import com.bumptech.glide.Glide
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -103,11 +104,12 @@ class AddClub : BaseActivity() {
 
                     val newClub = Club(uid = 0, clubId = clubId, owner = true)
                     val chosenPicture = picture
+                    val discover = findViewById<SwitchMaterial>(R.id.discoverSwitch).isChecked
 
                     // Outlives this screen: the list shows the club as "creating" meanwhile.
                     App.instance!!.applicationScope.launch(Dispatchers.IO) {
                         debugLine(tag, "Creating club $clubId")
-                        if (viewModel.addNewClub(newClub, name, description, chosenPicture)) {
+                        if (viewModel.addNewClub(newClub, name, description, chosenPicture, discover)) {
                             debugLine(tag, "Club $clubId created")
                         } else {
                             debugLine(tag, "Club $clubId creation failed, rolled back")

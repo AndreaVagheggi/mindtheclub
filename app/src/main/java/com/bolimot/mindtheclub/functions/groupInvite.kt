@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
@@ -286,30 +285,3 @@ suspend fun uploadGroupPicture(context: Context, groupId: String, imageUri: Uri)
             null
         }
     }
-
-/**
- * Groups this user was added to by someone else (Notify.GROUP) and has not yet confirmed. The
- * group is already saved, so messages arriving meanwhile are kept; GroupInviteDialog asks, and
- * "Not now" leaves the group. groupId to the userId of who added us.
- */
-object GroupInvitesToAccept {
-    private const val PREFS = "GroupInvitesToAccept"
-
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    fun add(context: Context, groupId: String, fromUserId: String) =
-        prefs(context).edit { putString(groupId, fromUserId) }
-
-    fun remove(context: Context, groupId: String) =
-        prefs(context).edit { remove(groupId) }
-
-    fun inviterOf(context: Context, groupId: String): String? =
-        prefs(context).getString(groupId, null)
-
-    /** One waiting invite, if any. */
-    fun next(context: Context): Pair<String, String>? =
-        prefs(context).all.entries.firstOrNull()?.let { (groupId, from) ->
-            groupId to (from as? String).orEmpty()
-        }
-}
