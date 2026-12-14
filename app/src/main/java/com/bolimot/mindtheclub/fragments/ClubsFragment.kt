@@ -26,6 +26,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.bolimot.mindtheclub.database.club.ClubRepository
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
+import com.bolimot.mindtheclub.functions.buildClubLink
 import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.shareClub
@@ -96,9 +97,10 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         closeFabMenu()
         val context = requireContext()
         viewLifecycleOwner.lifecycleScope.launch {
-            // The QR fields are separated by ';': keep it out of name and description.
-            val qrText = "mtcl;${clubItem.name.replace(';', ',')};${clubItem.clubId};" +
-                    clubItem.description.replace(';', ',')
+            // The QR carries the club link, like the profile QR carries the /add link: any
+            // scanner (phone camera, other apps) opens the app or the Play Store, and the
+            // in-app scanner reads it too (parseClubQRCode).
+            val qrText = buildClubLink(clubItem.clubId, clubItem.name)
             shareClub(qrText, clubItem.clubId, clubItem.picture, clubItem.name, clubItem.description, context)
         }
     }

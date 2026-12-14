@@ -37,7 +37,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Joins a club from its QR code ("mtcl;name;clubId;description", see EditClub). */
+/** Joins a club from its QR code: the club link, or the legacy "mtcl;name;clubId;description". */
 class ScanClubQRCode : BaseActivity(), ImageAnalysis.Analyzer {
     private lateinit var cameraPreview: PreviewView
     private lateinit var cameraProvider: ProcessCameraProvider
