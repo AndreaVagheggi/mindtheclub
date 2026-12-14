@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.functions.actOnScannedInvite
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.describeScannedCode
 import com.bolimot.mindtheclub.functions.parseScannedInvite
 import com.bolimot.mindtheclub.start.BaseActivity
 import com.google.android.material.appbar.MaterialToolbar
@@ -42,6 +43,8 @@ class ScanClubQRCode : BaseActivity(), ImageAnalysis.Analyzer {
 
     /** Several frames carry the same code: only the first one is acted on. */
     private val handled = AtomicBoolean(false)
+    /** A code that is not ours is logged once per screen, never its content. */
+    private val unknownCodeLogged = AtomicBoolean(false)
 
     /** Onboarding asks for the camera, but it can be skipped: without it, nothing to scan. */
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -132,7 +135,14 @@ class ScanClubQRCode : BaseActivity(), ImageAnalysis.Analyzer {
 
         BarcodeScanning.getClient(options).process(image)
             .addOnSuccessListener { barcodes ->
-                val invite = parseScannedInvite(barcodes.firstOrNull()?.rawValue) ?: return@addOnSuccessListener
+                val raw = barcodes.firstOrNull()?.rawValue
+                val invite = parseScannedInvite(raw)
+                if (invite == null) {
+                    if (raw != null && unknownCodeLogged.compareAndSet(false, true)) {
+                        debugLine(tag, "Code read, not a MindTheClub invite: ${describeScannedCode(raw)}")
+                    }
+                    return@addOnSuccessListener
+                }
                 if (!handled.compareAndSet(false, true)) return@addOnSuccessListener
                 actOnScannedInvite(this, invite)
             }

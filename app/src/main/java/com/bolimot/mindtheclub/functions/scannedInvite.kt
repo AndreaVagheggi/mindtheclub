@@ -30,6 +30,25 @@ sealed class ScannedInvite {
 }
 
 /** What [raw], the text of a scanned code, invites to, or null when it is not one of ours. */
+/**
+ * What kind of code was read, for the log only: never its content, which can hold names and ids.
+ * Says why a code the scanners saw was not taken.
+ */
+fun describeScannedCode(raw: String): String {
+    val text = raw.trim()
+    if (text.startsWith("https://") || text.startsWith("http://")) {
+        val uri = text.toUri()
+        val host = uri.host?.lowercase()?.removePrefix("www.")
+        return if (host == "mindtheclub.com") "our link, path ${uri.path}, keys ${uri.queryParameterNames}"
+        else "a link to another site"
+    }
+    return when {
+        text.startsWith("mtc;") -> "an old contact code, ${text.split(";").size} parts"
+        text.startsWith("mtcl;") -> "an old club code, ${text.split(";").size} parts"
+        else -> "plain text, ${text.length} characters"
+    }
+}
+
 fun parseScannedInvite(raw: String?): ScannedInvite? {
     val text = raw?.trim()
     if (text.isNullOrEmpty()) return null

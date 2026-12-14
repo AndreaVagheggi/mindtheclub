@@ -50,26 +50,34 @@ data class ClubInfo(
 
 enum class ClubJoinResult { JOINED, NOT_FOUND, FAILED }
 
-fun buildClubLink(clubId: String, clubName: String): String {
-    return Uri.Builder()
+/** [cardId] is the k of the link's preview card (inviteCard.kt); the app itself never reads it. */
+fun buildClubLink(clubId: String, clubName: String, cardId: String? = null): String {
+    val builder = Uri.Builder()
         .scheme("https")
         .authority("www.mindtheclub.com")
         .appendPath("club")
         .appendQueryParameter("c", clubId)
         .appendQueryParameter("n", clubName)
-        .build()
-        .toString()
+    if (cardId != null) builder.appendQueryParameter("k", cardId)
+    return builder.build().toString()
 }
 
 /**
  * Opens the Android share sheet with the club's invite text and link, like the group invite.
  * Plain text, not the QR card: Facebook and Instagram drop the text of a picture post, so the
- * link would be lost, while a link becomes a tappable card in every app. The QR code is on
- * "Show QR", for showing face to face.
+ * link would be lost, while a link becomes a tappable card in every app, the club's own card
+ * (inviteCard.kt). The QR code is on "Show QR", for showing face to face.
  */
 fun shareClubInvite(context: Context, clubId: String, clubName: String) {
+    withClubCard(context, clubId, clubName) { target, cardId ->
+        startClubShare(target, clubId, clubName, cardId)
+    }
+}
+
+/** The share sheet itself, with the preview card's k when one was made. */
+private fun startClubShare(context: Context, clubId: String, clubName: String, cardId: String?) {
     val text = context.getString(R.string.club_invite_share_text, clubName) + "\n\n" +
-            buildClubLink(clubId, clubName)
+            buildClubLink(clubId, clubName, cardId)
     val title = context.getString(R.string.group_invite_share_title, clubName)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
