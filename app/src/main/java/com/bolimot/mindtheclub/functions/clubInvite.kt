@@ -1,8 +1,10 @@
 package com.bolimot.mindtheclub.functions
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
+import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.database.club.Club
 import com.bolimot.mindtheclub.tools.MySelf
 import com.google.firebase.firestore.AggregateSource
@@ -57,6 +59,27 @@ fun buildClubLink(clubId: String, clubName: String): String {
         .appendQueryParameter("n", clubName)
         .build()
         .toString()
+}
+
+/**
+ * Opens the Android share sheet with the club's invite text and link, like the group invite.
+ * Plain text, not the QR card: Facebook and Instagram drop the text of a picture post, so the
+ * link would be lost, while a link becomes a tappable card in every app. The QR code is on
+ * "Show QR", for showing face to face.
+ */
+fun shareClubInvite(context: Context, clubId: String, clubName: String) {
+    val text = context.getString(R.string.club_invite_share_text, clubName) + "\n\n" +
+            buildClubLink(clubId, clubName)
+    val title = context.getString(R.string.group_invite_share_title, clubName)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+        putExtra(Intent.EXTRA_SUBJECT, title)
+        putExtra(Intent.EXTRA_TITLE, title)
+    }
+    val chooser = Intent.createChooser(send, null)
+    if (context !is android.app.Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(chooser)
 }
 
 /** A club id of ours: a guid, never a path. */

@@ -142,6 +142,9 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         private const val STATE_CLUBS_TAB = "clubsTabShown"
         private const val PAGE_CONTACTS = 0
         private const val PAGE_CLUBS = 1
+
+        /** Brings the main screen up on the Clubs page: a club was just joined by its QR code. */
+        const val EXTRA_OPEN_CLUBS = "openClubs"
     }
 
     private fun getParameters(i: Intent){
@@ -777,6 +780,8 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         setIntent(intent)
 
         getParameters(intent)
+
+        if (intent.getBooleanExtra(EXTRA_OPEN_CLUBS, false)) openClubsTab()
 
         debugLine("AppTab", "onCreate new Intent")
 

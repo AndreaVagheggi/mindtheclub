@@ -29,18 +29,23 @@ import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
 import com.bolimot.mindtheclub.functions.buildClubLink
 import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
 import com.bolimot.mindtheclub.functions.debugLine
-import com.bolimot.mindtheclub.functions.shareClub
+import com.bolimot.mindtheclub.functions.generateQRCode
+import com.bolimot.mindtheclub.functions.saveBitmap
+import com.bolimot.mindtheclub.functions.shareClubInvite
 import com.bolimot.mindtheclub.viewModel.ClubViewModel
 import com.bolimot.mindtheclub.viewModel.ClubViewModelFactory
 import com.bolimot.mindtheclub.views.AddClub
 import com.bolimot.mindtheclub.views.ClubMembersActivity
 import com.bolimot.mindtheclub.views.EditClub
 import com.bolimot.mindtheclub.views.ScanClubQRCode
+import com.bolimot.mindtheclub.views.ShowQRCode
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The Clubs tab: the clubs this phone created or joined. The list of ids is local (Room), the
@@ -95,28 +100,41 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
 
     override fun onShareClick(clubItem: ClubItem) {
         closeFabMenu()
-        val context = requireContext()
+        shareClubInvite(requireContext(), clubItem.clubId, clubItem.name)
+    }
+
+    /**
+     * The club link as a QR code, for showing face to face: a phone camera opens the app or the
+     * Play Store, and the MindTheClub scanners join straight away (parseScannedInvite).
+     */
+    private fun showClubQrCode(clubItem: ClubItem) {
+        val context = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            // The QR carries the club link, like the profile QR carries the /add link: any
-            // scanner (phone camera, other apps) opens the app or the Play Store, and the
-            // in-app scanner reads it too (parseClubQRCode).
-            val qrText = buildClubLink(clubItem.clubId, clubItem.name)
-            shareClub(qrText, clubItem.clubId, clubItem.picture, clubItem.name, clubItem.description, context)
+            val link = buildClubLink(clubItem.clubId, clubItem.name)
+            val qrCode = withContext(Dispatchers.Default) {
+                saveBitmap(generateQRCode(link, context), "clubQRCode.jpg", 100)
+            } ?: return@launch
+            startActivity(Intent(requireContext(), ShowQRCode::class.java).apply {
+                putExtra("qrCode", qrCode.toString())
+                putExtra("title", clubItem.name)
+            })
         }
     }
 
-    /** The rarer actions: edit and delete for the owner, leave for a member. */
+    /** The rarer actions: the QR code for everyone, edit and delete for the owner, leave for a member. */
     override fun onMoreClick(clubItem: ClubItem, anchor: View) {
         closeFabMenu()
         val popup = PopupMenu(requireContext(), anchor)
+        popup.menu.add(0, MENU_SHOW_QR, 0, R.string.show_qr_code)
         if (clubItem.owner) {
-            popup.menu.add(0, MENU_EDIT, 0, R.string.edit_club)
-            popup.menu.add(0, MENU_DELETE, 1, R.string.delete_club)
+            popup.menu.add(0, MENU_EDIT, 1, R.string.edit_club)
+            popup.menu.add(0, MENU_DELETE, 2, R.string.delete_club)
         } else {
-            popup.menu.add(0, MENU_LEAVE, 0, R.string.leave_club)
+            popup.menu.add(0, MENU_LEAVE, 1, R.string.leave_club)
         }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                MENU_SHOW_QR -> showClubQrCode(clubItem)
                 MENU_EDIT -> onItemClick(clubItem)
                 MENU_DELETE, MENU_LEAVE ->
                     DeleteClubDialog.newInstance(clubItem.clubId, clubItem.name, clubItem.owner, clubItem.picture)
@@ -333,6 +351,7 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         const val MENU_EDIT = 1
         const val MENU_DELETE = 2
         const val MENU_LEAVE = 3
+        const val MENU_SHOW_QR = 4
     }
 
     fun isFabMenuOpen(): Boolean = fabMenuOpen

@@ -15,29 +15,24 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
-import com.bolimot.mindtheclub.database.club.Club
+import com.bolimot.mindtheclub.functions.actOnScannedInvite
 import com.bolimot.mindtheclub.functions.debugLine
-import com.bolimot.mindtheclub.functions.getClubViewModel
-import com.bolimot.mindtheclub.functions.parseClubQRCode
-import com.bolimot.mindtheclub.functions.showToast
-import com.bolimot.mindtheclub.start.App
+import com.bolimot.mindtheclub.functions.parseScannedInvite
 import com.bolimot.mindtheclub.start.BaseActivity
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Joins a club from its QR code: the club link, or the legacy "mtcl;name;clubId;description". */
+/**
+ * Joins a club from its QR code: the club link, or the legacy "mtcl;name;clubId;description".
+ * Reads a contact or group code too (parseScannedInvite): any MindTheClub code works here.
+ */
 class ScanClubQRCode : BaseActivity(), ImageAnalysis.Analyzer {
     private lateinit var cameraPreview: PreviewView
     private lateinit var cameraProvider: ProcessCameraProvider
@@ -137,12 +132,9 @@ class ScanClubQRCode : BaseActivity(), ImageAnalysis.Analyzer {
 
         BarcodeScanning.getClient(options).process(image)
             .addOnSuccessListener { barcodes ->
-                val qr = parseClubQRCode(barcodes.firstOrNull()?.rawValue) ?: return@addOnSuccessListener
-                if (qr.name.isEmpty() || qr.clubId.isEmpty()) return@addOnSuccessListener
+                val invite = parseScannedInvite(barcodes.firstOrNull()?.rawValue) ?: return@addOnSuccessListener
                 if (!handled.compareAndSet(false, true)) return@addOnSuccessListener
-
-                debugLine(tag, "Club QR code scanned: ${qr.clubId}")
-                joinScannedClub(qr.clubId)
+                actOnScannedInvite(this, invite)
             }
             .addOnFailureListener { e ->
                 debugLine(tag, "Cannot scan QR code: ${e.message}")
@@ -150,31 +142,6 @@ class ScanClubQRCode : BaseActivity(), ImageAnalysis.Analyzer {
             .addOnCompleteListener {
                 imageProxy.close()
             }
-    }
-
-    /** Joins only a club that still exists: a QR code outlives the club it was made for. */
-    private fun joinScannedClub(clubId: String) {
-        lifecycleScope.launch {
-            val exists = try {
-                FirebaseFirestore.getInstance().collection("clubs").document(clubId).get().await().exists()
-            } catch (e: Exception) {
-                debugLine(tag, "Cannot read club $clubId: ${e.message}")
-                null
-            }
-
-            when (exists) {
-                true -> {
-                    // Outlives this screen: the local row, then the member document.
-                    App.instance!!.applicationScope.launch(Dispatchers.IO) {
-                        getClubViewModel().addClub(Club(uid = 0, clubId = clubId, owner = false))
-                    }
-                }
-                false -> showToast(getString(R.string.club_not_found), applicationContext)
-                null -> showToast(getString(R.string.club_join_failed), applicationContext)
-            }
-
-            finish()
-        }
     }
 
     override fun onDestroy() {

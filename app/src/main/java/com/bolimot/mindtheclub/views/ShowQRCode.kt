@@ -25,7 +25,8 @@ class ShowQRCode : BaseActivity() {
 
         setSupportActionBar(toolbar)
 
-        supportActionBar?.title = "${MySelf.name()} QR Code"
+        // A group's code says whose it is; without a title, the user's own.
+        supportActionBar?.title = intent?.getStringExtra("title") ?: "${MySelf.name()} QR Code"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         intent?.getStringExtra("qrCode")?.let {
