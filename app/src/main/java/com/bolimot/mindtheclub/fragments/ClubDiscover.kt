@@ -49,6 +49,7 @@ class ClubDiscover(
     private val progress: View = root.findViewById(R.id.discoverProgress)
     private val search: EditText = root.findViewById(R.id.discoverSearch)
     private val clear: View = root.findViewById(R.id.discoverSearchClear)
+    private val explainer: View = root.findViewById(R.id.discoverExplainer)
     private val adapter = DiscoverClubsAdapter { onOpen(it) }
 
     /** Clubs on this phone, created or joined: shown as "Joined". */
@@ -82,6 +83,7 @@ class ClubDiscover(
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 clear.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+                explainer.visibility = if (s.isNullOrEmpty()) View.VISIBLE else View.GONE
                 scheduleSearch(s?.toString().orEmpty())
             }
         })

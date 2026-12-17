@@ -149,7 +149,7 @@
     <string name="reconnecting">Menghubungkan ulang…</string>
     <string name="contacts_header">Kontak</string>
     <string name="about">Tentang</string>
-    <string name="menu_how_to_guide">Panduan</string>
+    <string name="options_how_to_use">Cara menggunakan MindTheClub</string>
     <string name="menu_how_mtc_works">Cara kerja MTC</string>
     <string name="menu_feedback">Beri kami masukan!</string>
     <string name="about_feedback_link">Bantu kami meningkatkan MindTheClub, kirimkan masukanmu</string>
@@ -502,6 +502,10 @@
     <string name="club_invite_join">Gabung ke klub</string>
     <string name="clubs_mine">Klub saya</string>
     <string name="clubs_discover">Jelajahi</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">Klub bukan obrolan grup</string>
+    <string name="clubs_empty_body">Klub adalah daftar orang dengan minat yang sama: olahraga, hobi, atau tempat. Tanpa postingan, tanpa linimasa, tanpa obrolan publik.\n\nAda yang ingin kamu kenal? Kirim permintaan kontak. Kalian baru bisa mengobrol, secara pribadi dan empat mata, jika permintaan itu diterima.\n\nAnggota hanya melihat nama, foto, dan biomu, dan tidak ada yang bisa mengirim pesan kepadamu kecuali kamu menerima permintaannya.\n\nTemukan klub di Jelajahi, atau ketuk + untuk membuat klub atau memindai kode QR klub.</string>
+    <string name="discover_explainer">Klub yang terbuka untuk semua orang. Bergabung berarti masuk ke daftar anggota, bukan membuka obrolan. Klub muncul di sini hanya jika pembuatnya mengaktifkan \"Tampilkan di Jelajahi\". Klub lain hanya bisa diikuti lewat tautan atau kode QR-nya.</string>
     <string name="discover_search_hint">Cari klub</string>
     <string name="discover_join">Gabung</string>
     <string name="discover_joined">Sudah bergabung</string>
@@ -509,7 +513,7 @@
     <string name="discover_no_results">Tidak ada klub yang cocok dengan pencarian Anda</string>
     <string name="discover_failed">Tidak dapat memuat klub. Periksa koneksi Anda dan coba lagi.</string>
     <string name="club_discover_title">Tampilkan di Jelajahi</string>
-    <string name="club_discover_sub">Siapa pun yang menggunakan MindTheClub dapat menemukan dan bergabung dengan klub ini</string>
+    <string name="club_discover_sub">Aktif: siapa pun dapat menemukan klub ini di Jelajahi dan bergabung. Nonaktif: orang hanya bisa bergabung lewat tautan atau kode QR-nya.</string>
     <string name="club_discover_held">Disembunyikan dari Jelajahi selama ditinjau</string>
     <string name="club_report">Laporkan klub</string>
     <string name="club_reported">Klub dilaporkan. Terima kasih.</string>

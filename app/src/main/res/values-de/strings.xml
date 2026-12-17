@@ -147,7 +147,7 @@
     <string name="reconnecting">Neu verbinden…</string>
     <string name="contacts_header">Kontakte</string>
     <string name="about">Über</string>
-    <string name="menu_how_to_guide">Anleitung</string>
+    <string name="options_how_to_use">So benutzt du MindTheClub</string>
     <string name="menu_how_mtc_works">Wie MTC funktioniert</string>
     <string name="menu_feedback">Gib uns dein Feedback!</string>
     <string name="about_feedback_link">Hilf uns, MindTheClub zu verbessern, schick uns dein Feedback</string>
@@ -503,6 +503,10 @@
     <string name="club_invite_join">Club beitreten</string>
     <string name="clubs_mine">Meine Clubs</string>
     <string name="clubs_discover">Entdecken</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">Ein Club ist kein Gruppenchat</string>
+    <string name="clubs_empty_body">Er ist eine Liste von Menschen mit einem gemeinsamen Interesse: ein Sport, ein Hobby, ein Ort. Keine Beiträge, kein Feed, kein öffentlicher Chat.\n\nDu möchtest jemanden kennenlernen? Sende eine Kontaktanfrage. Erst wenn sie angenommen wird, könnt ihr chatten, privat und zu zweit.\n\nDie Mitglieder sehen nur deinen Namen, dein Foto und deine Bio, und niemand kann dir schreiben, ohne dass du die Anfrage annimmst.\n\nFinde einen Club in Entdecken oder tippe auf +, um einen zu erstellen oder den QR-Code eines Clubs zu scannen.</string>
+    <string name="discover_explainer">Clubs, die allen offenstehen. Mit dem Beitritt kommst du auf die Mitgliederliste, es öffnet sich kein Chat. Ein Club steht nur hier, wenn die Person, die ihn erstellt hat, \"In Entdecken zeigen\" eingeschaltet hat. Anderen Clubs kannst du nur über ihren Link oder QR-Code beitreten.</string>
     <string name="discover_search_hint">Clubs suchen</string>
     <string name="discover_join">Beitreten</string>
     <string name="discover_joined">Beigetreten</string>
@@ -510,7 +514,7 @@
     <string name="discover_no_results">Keine Clubs passen zu deiner Suche</string>
     <string name="discover_failed">Clubs konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="club_discover_title">In Entdecken zeigen</string>
-    <string name="club_discover_sub">Alle, die MindTheClub nutzen, können diesen Club finden und beitreten</string>
+    <string name="club_discover_sub">An: Alle können diesen Club in Entdecken finden und beitreten. Aus: Beitritt nur über seinen Link oder QR-Code.</string>
     <string name="club_discover_held">Während der Prüfung in Entdecken ausgeblendet</string>
     <string name="club_report">Club melden</string>
     <string name="club_reported">Club gemeldet. Danke.</string>

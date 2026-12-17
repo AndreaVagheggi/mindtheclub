@@ -147,7 +147,7 @@
     <string name="reconnecting">Reconnexion…</string>
     <string name="contacts_header">Contacts</string>
     <string name="about">À propos</string>
-    <string name="menu_how_to_guide">Guide d\'utilisation</string>
+    <string name="options_how_to_use">Comment utiliser MindTheClub</string>
     <string name="menu_how_mtc_works">Comment fonctionne MTC</string>
     <string name="menu_feedback">Donne-nous ton avis !</string>
     <string name="about_feedback_link">Aide-nous à améliorer MindTheClub, envoie-nous ton avis</string>
@@ -502,6 +502,10 @@
     <string name="club_invite_join">Rejoindre le club</string>
     <string name="clubs_mine">Mes clubs</string>
     <string name="clubs_discover">Découvrir</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">Un club n\'est pas une discussion de groupe</string>
+    <string name="clubs_empty_body">C\'est une liste de personnes qui partagent un intérêt\u00A0: un sport, un loisir, un lieu. Pas de publications, pas de fil d\'actualité, pas de discussion publique.\n\nVous voyez quelqu\'un que vous aimeriez connaître\u00A0? Envoyez une demande de contact. Vous ne pourrez discuter, en privé et en tête-à-tête, que si elle est acceptée.\n\nLes membres voient seulement votre nom, votre photo et votre bio, et personne ne peut vous écrire sans que vous acceptiez sa demande.\n\nTrouvez un club dans Découvrir, ou touchez + pour en créer un ou scanner le QR code d\'un club.</string>
+    <string name="discover_explainer">Des clubs ouverts à tous. Rejoindre un club vous ajoute à la liste des membres, cela n\'ouvre pas de discussion. Un club apparaît ici seulement si son créateur a activé \"Afficher dans Découvrir\". Les autres clubs ne se rejoignent qu\'avec leur lien ou leur QR code.</string>
     <string name="discover_search_hint">Rechercher des clubs</string>
     <string name="discover_join">Rejoindre</string>
     <string name="discover_joined">Membre</string>
@@ -509,7 +513,7 @@
     <string name="discover_no_results">Aucun club ne correspond à votre recherche</string>
     <string name="discover_failed">Impossible de charger les clubs. Vérifiez votre connexion et réessayez.</string>
     <string name="club_discover_title">Afficher dans Découvrir</string>
-    <string name="club_discover_sub">Tous les utilisateurs de MindTheClub peuvent trouver ce club et le rejoindre</string>
+    <string name="club_discover_sub">Activé\u00A0: tout le monde peut trouver ce club dans Découvrir et le rejoindre. Désactivé\u00A0: on ne peut le rejoindre qu\'avec son lien ou son QR code.</string>
     <string name="club_discover_held">Masqué dans Découvrir pendant la vérification</string>
     <string name="club_report">Signaler le club</string>
     <string name="club_reported">Club signalé. Merci.</string>

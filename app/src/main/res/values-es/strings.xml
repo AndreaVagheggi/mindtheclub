@@ -147,7 +147,7 @@
     <string name="reconnecting">Reconectando…</string>
     <string name="contacts_header">Contactos</string>
     <string name="about">Acerca de</string>
-    <string name="menu_how_to_guide">Guía de uso</string>
+    <string name="options_how_to_use">Cómo usar MindTheClub</string>
     <string name="menu_how_mtc_works">Cómo funciona MTC</string>
     <string name="menu_feedback">¡Danos tu opinión!</string>
     <string name="about_feedback_link">Ayúdanos a mejorar MindTheClub, envíanos tu opinión</string>
@@ -503,6 +503,10 @@
     <string name="club_invite_join">Unirse al club</string>
     <string name="clubs_mine">Mis clubs</string>
     <string name="clubs_discover">Descubrir</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">Un club no es un chat de grupo</string>
+    <string name="clubs_empty_body">Es una lista de personas que comparten un interés: un deporte, una afición, un lugar. Sin publicaciones, sin muro, sin chat público.\n\n¿Ves a alguien a quien te gustaría conocer? Envíale una solicitud de contacto. Solo si la acepta podréis chatear, en privado y de tú a tú.\n\nLos miembros solo ven tu nombre, tu foto y tu biografía, y nadie puede escribirte si no aceptas su solicitud.\n\nBusca un club en Descubrir, o toca + para crear uno o escanear el código QR de un club.</string>
+    <string name="discover_explainer">Clubs abiertos a todos. Al unirte entras en la lista de miembros, no se abre un chat. Un club aparece aquí solo si su creador activó \"Mostrar en Descubrir\". A los demás clubs solo se entra con su enlace o código QR.</string>
     <string name="discover_search_hint">Buscar clubs</string>
     <string name="discover_join">Unirse</string>
     <string name="discover_joined">Unido</string>
@@ -510,7 +514,7 @@
     <string name="discover_no_results">Ningún club coincide con tu búsqueda</string>
     <string name="discover_failed">No se pudieron cargar los clubs. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="club_discover_title">Mostrar en Descubrir</string>
-    <string name="club_discover_sub">Cualquiera que use MindTheClub puede encontrar este club y unirse</string>
+    <string name="club_discover_sub">Activado: cualquiera puede encontrar este club en Descubrir y unirse. Desactivado: solo se entra con su enlace o código QR.</string>
     <string name="club_discover_held">Oculto en Descubrir mientras se revisa</string>
     <string name="club_report">Denunciar club</string>
     <string name="club_reported">Club denunciado. Gracias.</string>

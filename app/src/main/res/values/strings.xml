@@ -148,7 +148,7 @@
     <string name="reconnecting">Reconnecting…</string>
     <string name="contacts_header">Contacts</string>
     <string name="about">About</string>
-    <string name="menu_how_to_guide">How to Guide</string>
+    <string name="options_how_to_use">How to use MindTheClub</string>
     <string name="menu_how_mtc_works">How MTC works</string>
     <string name="menu_feedback">Give us your feedback!</string>
     <string name="about_feedback_link">Help us improve MindTheClub, send us your feedback</string>
@@ -501,6 +501,10 @@
     <string name="club_invite_join">Join club</string>
     <string name="clubs_mine">My clubs</string>
     <string name="clubs_discover">Discover</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">A club is not a group chat</string>
+    <string name="clubs_empty_body">It\'s a list of people who share an interest: a sport, a hobby, a place. No posts, no feed, no public chat.\n\nSee someone you\'d like to meet? Send a contact request. Only if they accept can you chat, privately, one to one.\n\nMembers see only your name, photo and bio, and nobody can write to you unless you accept their request.\n\nFind a club in Discover, or tap + to create one or scan a club\'s QR code.</string>
+    <string name="discover_explainer">Clubs open to everyone. Joining adds you to the member list, it doesn\'t open a chat. A club is listed here only if its creator turned on \"Show in Discover\". Other clubs can be joined only with their link or QR code.</string>
     <string name="discover_search_hint">Search clubs</string>
     <string name="discover_join">Join</string>
     <string name="discover_joined">Joined</string>
@@ -508,7 +512,7 @@
     <string name="discover_no_results">No clubs match your search</string>
     <string name="discover_failed">Couldn\'t load clubs. Check your connection and try again.</string>
     <string name="club_discover_title">Show in Discover</string>
-    <string name="club_discover_sub">Anyone using MindTheClub can find this club and join it</string>
+    <string name="club_discover_sub">On: anyone can find this club in Discover and join it. Off: people can join only with its link or QR code.</string>
     <string name="club_discover_held">Hidden from Discover while it is reviewed</string>
     <string name="club_report">Report club</string>
     <string name="club_reported">Club reported. Thank you.</string>

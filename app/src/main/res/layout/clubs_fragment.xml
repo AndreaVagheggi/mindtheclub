@@ -52,6 +52,47 @@
         app:layout_constraintVertical_bias="0.0"
         tools:ignore="RtlSymmetry" />
 
+    <!-- My clubs with no club yet: what a club is, and what it is not (ClubsFragment). It scrolls
+         for small screens and large fonts; the bottom padding keeps it clear of the add button. -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/clubsEmpty"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingBottom="88dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/clubsModeToggle">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="32dp"
+            android:paddingTop="32dp"
+            android:paddingEnd="32dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/clubs_empty_title"
+                android:textColor="@color/empty_state_supporting"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/clubs_empty_body"
+                android:textColor="@color/empty_state_supporting"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
     <!-- Discover: search, then the listed clubs (ClubDiscover). Only the list scrolls. -->
     <LinearLayout
         android:id="@+id/discoverContainer"
@@ -110,6 +151,19 @@
                 android:visibility="gone"
                 app:tint="@color/empty_state_supporting" />
         </LinearLayout>
+
+        <!-- What is listed here; hidden while searching, to leave the room to the results. -->
+        <TextView
+            android:id="@+id/discoverExplainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/discover_explainer"
+            android:textColor="@color/empty_state_supporting"
+            android:textSize="13sp" />
 
         <FrameLayout
             android:layout_width="match_parent"

@@ -78,6 +78,13 @@ class OptionsActivity : BaseActivity() {
             startActivity(Intent(this, BatteryHelpActivity::class.java))
         }
 
+        findViewById<TextView>(R.id.howToUseText).apply {
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+        }
+        findViewById<LinearLayout>(R.id.howToUseRow).setOnClickListener {
+            openWebsitePage("how-to-guide.html")
+        }
+
         val autoInviteModeSwitch: SwitchMaterial = findViewById(R.id.autoInviteModeSwitch)
         autoInviteModeSwitch.isChecked = isAutoInviteEnabled(this)
         autoInviteModeSwitch.setOnCheckedChangeListener { _, isChecked ->
@@ -327,10 +334,6 @@ class OptionsActivity : BaseActivity() {
             }
             R.id.black_list -> {
                 startActivity(Intent(this, BlackListActivity::class.java))
-                return true
-            }
-            R.id.how_to_guide -> {
-                openWebsitePage("how-to-guide.html")
                 return true
             }
             R.id.how_mtc_works -> {

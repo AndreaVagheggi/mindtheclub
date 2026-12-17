@@ -80,6 +80,12 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
     /** The Discover segment (ClubDiscover); null until the view exists. */
     private var discover: ClubDiscover? = null
 
+    /** "What a club is", shown in My clubs while it has no club; null until the view exists. */
+    private var emptyView: View? = null
+    private var discovering = false
+    /** False until Room has answered: an unread list is not an empty one. */
+    private var clubsRead = false
+
     /** The card opens the club page: name, description and picture, editable by the owner. */
     override fun onItemClick(clubItem: ClubItem) {
         closeFabMenu()
@@ -180,12 +186,16 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
             adapter = clubsAdapter
         }
 
-        recyclerView.setOnTouchListener { _, event ->
-            if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
-            false
-        }
+        val emptyText = view.findViewById<View>(R.id.clubsEmpty)
+        emptyView = emptyText
 
-        recyclerView.applyNavigationBarPadding()
+        listOf(recyclerView, emptyText).forEach { page ->
+            page.setOnTouchListener { _, event ->
+                if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
+                false
+            }
+            page.applyNavigationBarPadding()
+        }
 
         // The screen is edge to edge: keep the button above the navigation bar.
         val fabBaseMargin = (fabContainer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
@@ -213,11 +223,12 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         val discoverContainer = view.findViewById<View>(R.id.discoverContainer)
         modeToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            val discovering = checkedId == R.id.clubsModeDiscover
+            discovering = checkedId == R.id.clubsModeDiscover
             closeFabMenu()
             recyclerView.visibility = if (discovering) View.GONE else View.VISIBLE
             fabContainer.visibility = if (discovering) View.GONE else View.VISIBLE
             discoverContainer.visibility = if (discovering) View.VISIBLE else View.GONE
+            updateEmptyView()
             if (discovering) discover?.show()
         }
 
@@ -250,6 +261,10 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         remoteItems.clear()
         counting.clear()
         discover = null
+        emptyView = null
+        // The next view starts on My clubs, its list unread.
+        discovering = false
+        clubsRead = false
     }
 
     override fun onResume() {
@@ -279,8 +294,15 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         }
     }
 
+    private fun updateEmptyView() {
+        val show = clubsRead && !discovering && localIds.isEmpty()
+        emptyView?.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
     private fun syncListeners(ids: List<String>) {
         localIds = ids
+        clubsRead = true
+        updateEmptyView()
 
         (listeners.keys - ids.toSet()).forEach { id ->
             listeners.remove(id)?.remove()

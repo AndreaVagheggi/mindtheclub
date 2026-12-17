@@ -147,7 +147,7 @@
     <string name="reconnecting">Ponowne łączenie…</string>
     <string name="contacts_header">Kontakty</string>
     <string name="about">O aplikacji</string>
-    <string name="menu_how_to_guide">Przewodnik</string>
+    <string name="options_how_to_use">Jak korzystać z MindTheClub</string>
     <string name="menu_how_mtc_works">Jak działa MTC</string>
     <string name="menu_feedback">Podziel się opinią!</string>
     <string name="about_feedback_link">Pomóż nam ulepszyć MindTheClub, wyślij nam swoją opinię</string>
@@ -504,6 +504,10 @@
     <string name="club_invite_join">Dołącz do klubu</string>
     <string name="clubs_mine">Moje kluby</string>
     <string name="clubs_discover">Odkrywaj</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">Klub to nie czat grupowy</string>
+    <string name="clubs_empty_body">To lista osób, które łączy wspólne zainteresowanie: sport, hobby, miejsce. Bez postów, bez tablicy, bez publicznego czatu.\n\nChcesz kogoś poznać? Wyślij prośbę o kontakt. Dopiero gdy ta osoba ją zaakceptuje, możecie rozmawiać, prywatnie, we dwoje.\n\nCzłonkowie widzą tylko Twoje imię, zdjęcie i bio, i nikt nie może do Ciebie napisać, dopóki nie zaakceptujesz jego prośby.\n\nZnajdź klub w Odkrywaj albo dotknij +, aby utworzyć własny lub zeskanować kod QR klubu.</string>
+    <string name="discover_explainer">Kluby otwarte dla wszystkich. Dołączenie dodaje Cię do listy członków, nie otwiera czatu. Klub jest tu widoczny tylko wtedy, gdy jego twórca włączył \"Pokaż w Odkrywaj\". Do innych klubów można dołączyć tylko przez ich link lub kod QR.</string>
     <string name="discover_search_hint">Szukaj klubów</string>
     <string name="discover_join">Dołącz</string>
     <string name="discover_joined">Dołączono</string>
@@ -511,7 +515,7 @@
     <string name="discover_no_results">Żaden klub nie pasuje do wyszukiwania</string>
     <string name="discover_failed">Nie udało się wczytać klubów. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="club_discover_title">Pokaż w Odkrywaj</string>
-    <string name="club_discover_sub">Każdy, kto używa MindTheClub, może znaleźć ten klub i do niego dołączyć</string>
+    <string name="club_discover_sub">Włączone: każdy może znaleźć ten klub w Odkrywaj i dołączyć. Wyłączone: dołączyć można tylko przez jego link lub kod QR.</string>
     <string name="club_discover_held">Ukryty w Odkrywaj na czas weryfikacji</string>
     <string name="club_report">Zgłoś klub</string>
     <string name="club_reported">Klub zgłoszony. Dziękujemy.</string>
