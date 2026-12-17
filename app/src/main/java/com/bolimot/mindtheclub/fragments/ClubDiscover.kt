@@ -13,7 +13,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.DiscoverClub
 import com.bolimot.mindtheclub.adapters.DiscoverClubsAdapter
+import com.bolimot.mindtheclub.functions.ClubTopics
+import com.bolimot.mindtheclub.functions.applyNavigationBarPadding
 import com.bolimot.mindtheclub.functions.debugLine
+import com.google.android.material.chip.ChipGroup
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -32,7 +35,10 @@ import java.text.Normalizer
  *  - Search: the words typed, lowercased and without accents, as the function stores them.
  *    The longest word goes to Firestore (array-contains on keywords, one page of [SEARCH_PAGE]);
  *    the other words filter that page here. Prefixes of the name match ("cyc" finds "Lisbon
- *    cyclists"); words of the description match whole.
+ *    cyclists"); words of the description match whole; a topic matches in any language.
+ *  - Topic: one of ClubTopics, or all. The filter goes to Firestore without a search (composite
+ *    index clubDirectory: topics, memberCount), and is applied here to the results of one. Only
+ *    topics with at least one club are offered (clubDirectoryInfo/topics, kept by the function).
  *
  * The rules allow at most 50 documents per query (clubDirectory, request.query.limit).
  */
@@ -48,6 +54,9 @@ class ClubDiscover(
     private val empty: TextView = root.findViewById(R.id.discoverEmpty)
     private val progress: View = root.findViewById(R.id.discoverProgress)
     private val search: EditText = root.findViewById(R.id.discoverSearch)
+    private val searchBar: View = root.findViewById(R.id.discoverSearchBar)
+    private val topicsRow: View = root.findViewById(R.id.discoverTopics)
+    private val topicsGroup: ChipGroup = root.findViewById(R.id.discoverTopicsGroup)
     private val clear: View = root.findViewById(R.id.discoverSearchClear)
     private val explainer: View = root.findViewById(R.id.discoverExplainer)
     private val adapter = DiscoverClubsAdapter { onOpen(it) }
@@ -62,6 +71,10 @@ class ClubDiscover(
     private var failed = false
     private var query = ""
 
+    /** The topic chosen, null for all; and the topics offered now. */
+    private var topic: String? = null
+    private var offered: List<String> = emptyList()
+
     /** Bumped by every new search or reload: answers to an older one are dropped. */
     private var generation = 0
     private var searchJob: Job? = null
@@ -70,6 +83,9 @@ class ClubDiscover(
     init {
         list.layoutManager = LinearLayoutManager(root.context)
         list.adapter = adapter
+        // The screen is edge to edge: the last club and the text end above the navigation bar.
+        list.applyNavigationBarPadding()
+        explainer.applyNavigationBarPadding()
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 if (dy <= 0 || query.isNotEmpty()) return
@@ -83,7 +99,6 @@ class ClubDiscover(
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 clear.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
-                explainer.visibility = if (s.isNullOrEmpty()) View.VISIBLE else View.GONE
                 scheduleSearch(s?.toString().orEmpty())
             }
         })
@@ -98,6 +113,7 @@ class ClubDiscover(
 
     /** The Discover segment was selected: fresh numbers every time it is opened. */
     fun show() {
+        loadTopics()
         if (!everShown || query.isEmpty()) reload()
         everShown = true
     }
@@ -105,6 +121,51 @@ class ClubDiscover(
     fun setJoined(ids: Set<String>) {
         joined = ids
         publish()
+    }
+
+    /** The topics with at least one club. If they cannot be read, the row stays as it was. */
+    private fun loadTopics() {
+        scope.launch {
+            val counts = try {
+                db.collection("clubDirectoryInfo").document("topics").get().await().get("counts") as? Map<*, *>
+            } catch (e: Exception) {
+                debugLine(tag, "Discover topics failed: ${e.message}")
+                return@launch
+            }
+            // The chosen one stays, or the list would be filtered by a topic nobody sees.
+            val ids = ClubTopics.ids.filter { id ->
+                id == topic || ((counts?.get(id) as? Number)?.toInt() ?: 0) > 0
+            }
+            if (ids != offered) {
+                offered = ids
+                fillTopics()
+            }
+            updateTopicsRow()
+        }
+    }
+
+    private fun fillTopics() {
+        topicsGroup.setOnCheckedStateChangeListener(null)
+        topicsGroup.removeAllViews()
+        val context = topicsGroup.context
+        (listOf<String?>(null) + offered).forEach { id ->
+            val text = id?.let { ClubTopics.name(context, it) } ?: context.getString(R.string.club_topic_all)
+            topicsGroup.addView(ClubTopics.chip(topicsGroup, id, text).apply { isChecked = id == topic })
+        }
+        topicsGroup.setOnCheckedStateChangeListener { group, checkedIds ->
+            val chip = checkedIds.firstOrNull()?.let { group.findViewById<View>(it) }
+                ?: return@setOnCheckedStateChangeListener
+            val chosen = chip.tag as String?
+            if (chosen == topic) return@setOnCheckedStateChangeListener
+            topic = chosen
+            reload()
+        }
+    }
+
+    /** Like the search field: only while there are clubs to filter. */
+    private fun updateTopicsRow() {
+        val show = searchBar.visibility == View.VISIBLE && offered.isNotEmpty()
+        topicsRow.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun scheduleSearch(text: String) {
@@ -140,6 +201,7 @@ class ClubDiscover(
                 var q: Query = db.collection("clubDirectory")
                     .orderBy("memberCount", Query.Direction.DESCENDING)
                     .limit(PAGE.toLong())
+                topic?.let { q = q.whereArrayContains("topics", it) }
                 lastDoc?.let { q = q.startAfter(it) }
                 val snapshot = q.get().await()
                 if (gen != generation) return@launch
@@ -174,6 +236,7 @@ class ClubDiscover(
                 if (gen != generation) return@launch
                 loaded += snapshot.documents.mapNotNull { it.toClub() }
                     .filter { club -> tokens.all { it in club.keywords } }
+                    .filter { club -> topic == null || topic in club.topics }
                     .sortedByDescending { it.memberCount }
                 endReached = true
             } catch (e: Exception) {
@@ -193,6 +256,7 @@ class ClubDiscover(
         if (loaded.isEmpty()) {
             progress.visibility = View.VISIBLE
             empty.visibility = View.GONE
+            explainer.visibility = View.GONE
         }
     }
 
@@ -203,11 +267,18 @@ class ClubDiscover(
             loading || loaded.isNotEmpty() -> null
             failed -> R.string.discover_failed
             query.isNotEmpty() -> R.string.discover_no_results
-            lastDoc == null && endReached -> R.string.discover_empty
+            topic != null && endReached -> R.string.discover_no_results
             else -> null
         }
         empty.visibility = if (message != null) View.VISIBLE else View.GONE
         message?.let { empty.setText(it) }
+        // Title and text, like an empty My clubs, only while Discover lists no club at all.
+        val noClubs = message == null && !loading && loaded.isEmpty() && lastDoc == null && endReached
+        explainer.visibility = if (noClubs) View.VISIBLE else View.GONE
+        // Nothing to search without clubs. While loading or after an error it stays as it was.
+        if (loaded.isNotEmpty() || query.isNotEmpty() || topic != null) searchBar.visibility = View.VISIBLE
+        else if (noClubs) searchBar.visibility = View.GONE
+        updateTopicsRow()
     }
 
     private fun DocumentSnapshot.toClub(): DiscoverClub? {
@@ -220,7 +291,8 @@ class ClubDiscover(
             description = getString("description").orEmpty(),
             picture = getString("picture"),
             memberCount = getLong("memberCount")?.toInt() ?: 0,
-            keywords = keywords
+            keywords = keywords,
+            topics = ClubTopics.from(get("topics"))
         )
     }
 

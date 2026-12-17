@@ -453,6 +453,19 @@
         <item name="shapeAppearance">@style/ClubsSegmentShape</item>
     </style>
 
+    <!-- One club topic: New Club, Edit Club and the filter in Discover. -->
+    <style name="ClubTopicChip" parent="Widget.MaterialComponents.Chip.Filter">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/club_topic_text</item>
+        <item name="chipBackgroundColor">@color/club_topic_bg</item>
+        <item name="chipStrokeColor">@color/club_topic_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipMinHeight">32dp</item>
+        <item name="chipMinTouchTargetSize">40dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="rippleColor">@color/dialog_chip_bg</item>
+    </style>
+
     <style name="ClubsSegmentShape">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">20dp</item>

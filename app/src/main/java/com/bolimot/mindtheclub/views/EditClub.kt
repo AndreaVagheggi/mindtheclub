@@ -21,6 +21,7 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.database.club.ClubRepository
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
+import com.bolimot.mindtheclub.functions.ClubTopics
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.keypadIsOpen
 import com.bolimot.mindtheclub.functions.saveBitmapFromUri
@@ -62,6 +63,10 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
     private lateinit var discoverSwitch: SwitchMaterial
     private var discoverLoaded = false
     private var discoverInitial = false
+
+    /** The topics, read and written back together with the switch. */
+    private lateinit var topicPicker: ClubTopicPicker
+    private var topicsInitial: List<String> = emptyList()
 
     private val originalBackgrounds = mutableMapOf<View, android.graphics.drawable.Drawable?>()
     private val originalKeyListeners = mutableMapOf<View, android.text.method.KeyListener?>()
@@ -115,6 +120,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         bioEditText = findViewById(R.id.bioEditText)
         bottomNavigationView = findViewById(R.id.bottom_navigation)
         discoverSwitch = findViewById(R.id.discoverSwitch)
+        topicPicker = ClubTopicPicker(findViewById(R.id.topicsSection), discoverSwitch)
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
 
         setupInputFields()
@@ -152,8 +158,10 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
                     // Only a change is written: saving name or description never touches it.
                     val discover = discoverSwitch.isChecked
                         .takeIf { discoverLoaded && it != discoverInitial }
+                    val topics = topicPicker.selected
+                        .takeIf { discoverLoaded && it.toSet() != topicsInitial.toSet() }
                     App.instance!!.applicationScope.launch(Dispatchers.IO) {
-                        if (viewModel.modifyClub(clubId, name, description, chosenPicture, discover)) {
+                        if (viewModel.modifyClub(clubId, name, description, chosenPicture, discover, topics)) {
                             debugLine(tag, "Club $clubId saved")
                         } else {
                             debugLine(tag, "Club $clubId save failed")
@@ -194,6 +202,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         bottomNavigationView.menu.findItem(R.id.save_club).isVisible = false
         bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.leave_club)
         findViewById<View>(R.id.discoverRow).visibility = View.GONE
+        topicPicker.editable = false
 
         refreshPictureSlot()
 
@@ -229,6 +238,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         bottomNavigationView.menu.findItem(R.id.save_club).isVisible = true
         bottomNavigationView.menu.findItem(R.id.delete_club).title = getString(R.string.delete)
         findViewById<View>(R.id.discoverRow).visibility = View.VISIBLE
+        topicPicker.editable = true
 
         refreshPictureSlot()
         profilePicContainer.isClickable = true
@@ -275,6 +285,8 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
 
                     discoverInitial = document.getBoolean("discover") == true
                     discoverSwitch.isChecked = discoverInitial
+                    topicsInitial = ClubTopics.from(document.get("topics"))
+                    topicPicker.select(topicsInitial)
                     discoverLoaded = true
                     // Held after reports (Cloud Function reviewClubReport): the choice stays,
                     // but the club is out of Discover until the review.

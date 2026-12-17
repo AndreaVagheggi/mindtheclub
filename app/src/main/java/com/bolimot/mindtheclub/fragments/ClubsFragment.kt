@@ -186,6 +186,16 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
             adapter = clubsAdapter
         }
 
+        // A line under the switch while cards are scrolled beneath it.
+        val listDivider = view.findViewById<View>(R.id.clubListDivider)
+        fun updateListDivider() {
+            val show = !discovering && recyclerView.canScrollVertically(-1)
+            listDivider.visibility = if (show) View.VISIBLE else View.INVISIBLE
+        }
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = updateListDivider()
+        })
+
         val emptyText = view.findViewById<View>(R.id.clubsEmpty)
         emptyView = emptyText
 
@@ -228,6 +238,7 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
             recyclerView.visibility = if (discovering) View.GONE else View.VISIBLE
             fabContainer.visibility = if (discovering) View.GONE else View.VISIBLE
             discoverContainer.visibility = if (discovering) View.VISIBLE else View.GONE
+            updateListDivider()
             updateEmptyView()
             if (discovering) discover?.show()
         }

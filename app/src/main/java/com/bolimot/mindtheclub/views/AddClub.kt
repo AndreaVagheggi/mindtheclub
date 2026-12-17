@@ -91,6 +91,9 @@ class AddClub : BaseActivity() {
         val nameEditText: TextInputEditText = findViewById(R.id.nameEditText)
         val bioEditText: TextInputEditText = findViewById(R.id.bioEditText)
 
+        val discoverSwitch: SwitchMaterial = findViewById(R.id.discoverSwitch)
+        val topicPicker = ClubTopicPicker(findViewById(R.id.topicsSection), discoverSwitch)
+
         bottomNavigationView.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.add_club -> {
@@ -104,12 +107,13 @@ class AddClub : BaseActivity() {
 
                     val newClub = Club(uid = 0, clubId = clubId, owner = true)
                     val chosenPicture = picture
-                    val discover = findViewById<SwitchMaterial>(R.id.discoverSwitch).isChecked
+                    val discover = discoverSwitch.isChecked
+                    val topics = if (discover) topicPicker.selected else emptyList()
 
                     // Outlives this screen: the list shows the club as "creating" meanwhile.
                     App.instance!!.applicationScope.launch(Dispatchers.IO) {
                         debugLine(tag, "Creating club $clubId")
-                        if (viewModel.addNewClub(newClub, name, description, chosenPicture, discover)) {
+                        if (viewModel.addNewClub(newClub, name, description, chosenPicture, discover, topics)) {
                             debugLine(tag, "Club $clubId created")
                         } else {
                             debugLine(tag, "Club $clubId creation failed, rolled back")

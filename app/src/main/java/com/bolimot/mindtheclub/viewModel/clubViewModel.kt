@@ -40,13 +40,17 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
     }
 
 
-    /** [discover]: "Show in Discover", the creator's choice (Cloud Function syncClubDirectory). */
+    /**
+     * [discover]: "Show in Discover", the creator's choice (Cloud Function syncClubDirectory).
+     * [topics]: ids of ClubTopics, for a club shown in Discover.
+     */
     suspend fun addNewClub(
         club: Club,
         name: String,
         description: String?,
         picture: String?,
-        discover: Boolean = false
+        discover: Boolean = false,
+        topics: List<String> = emptyList()
     ): Boolean = withContext(Dispatchers.IO) {
         val myUserId = MySelf.userId()
         if(myUserId == null) {
@@ -124,6 +128,7 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
                 "picture" to finalClubPictureUrl
             )
             if (discover) clubData["discover"] = true
+            if (discover && topics.isNotEmpty()) clubData["topics"] = topics
 
             val memberData = hashMapOf(
                 "name" to myName,
@@ -162,13 +167,14 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
             return@withContext false
         }
     }
-    /** [discover]: null leaves "Show in Discover" as it is (the club was not read yet). */
+    /** [discover], [topics]: null leaves them as they are (unchanged, or not read yet). */
     suspend fun modifyClub(
         clubId: String,
         name: String,
         description: String?,
         picture: String?,
-        discover: Boolean? = null
+        discover: Boolean? = null,
+        topics: List<String>? = null
     ): Boolean = withContext(Dispatchers.IO) {
         var newPictureUrl: String? = null
 
@@ -209,6 +215,9 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
         }
         if (discover != null) {
             updates["discover"] = discover
+        }
+        if (topics != null) {
+            updates["topics"] = topics
         }
 
         try {

@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.functions.ClubTopics
 import com.bumptech.glide.Glide
 
 /** One club of clubDirectory, as Discover shows it. [joined]: already on this phone. */
@@ -19,6 +20,8 @@ data class DiscoverClub(
     val picture: String?,
     val memberCount: Int,
     val keywords: List<String>,
+    /** Ids of ClubTopics. */
+    val topics: List<String> = emptyList(),
     val joined: Boolean = false
 )
 
@@ -39,9 +42,11 @@ class DiscoverClubsAdapter(
         holder.name.text = club.name
         holder.description.text = club.description
         holder.description.visibility = if (club.description.isEmpty()) View.GONE else View.VISIBLE
-        holder.members.text = context.resources.getQuantityString(
+        val members = context.resources.getQuantityString(
             R.plurals.group_invite_member_count, club.memberCount, club.memberCount
         )
+        val topics = club.topics.mapNotNull { ClubTopics.name(context, it) }.joinToString(", ")
+        holder.members.text = if (topics.isEmpty()) members else "$topics \u00B7 $members"
 
         if (!club.picture.isNullOrEmpty()) {
             Glide.with(context).load(club.picture)

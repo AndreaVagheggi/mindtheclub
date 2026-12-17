@@ -35,13 +35,15 @@
             android:text="@string/clubs_discover" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
+    <!-- The margin keeps the cards off the switch while they scroll; clubListDivider marks the
+         edge they disappear under. -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/clubList"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginTop="10dp"
         android:clipToPadding="false"
         android:fitsSystemWindows="false"
-        android:paddingTop="4dp"
         android:paddingBottom="88dp"
         android:scrollbars="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -51,6 +53,17 @@
         app:layout_constraintTop_toBottomOf="@+id/clubsModeToggle"
         app:layout_constraintVertical_bias="0.0"
         tools:ignore="RtlSymmetry" />
+
+    <!-- Shown only while cards are scrolled under it (ClubsFragment). -->
+    <View
+        android:id="@+id/clubListDivider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:background="@color/divider"
+        android:visibility="invisible"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/clubList" />
 
     <!-- My clubs with no club yet: what a club is, and what it is not (ClubsFragment). It scrolls
          for small screens and large fonts; the bottom padding keeps it clear of the add button. -->
@@ -105,7 +118,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/clubsModeToggle">
 
+        <!-- Gone until there is a club to search (ClubDiscover). -->
         <LinearLayout
+            android:id="@+id/discoverSearchBar"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginStart="16dp"
@@ -116,7 +131,8 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
-            android:paddingEnd="4dp">
+            android:paddingEnd="4dp"
+            android:visibility="gone">
 
             <ImageView
                 android:layout_width="20dp"
@@ -152,18 +168,27 @@
                 app:tint="@color/empty_state_supporting" />
         </LinearLayout>
 
-        <!-- What is listed here; hidden while searching, to leave the room to the results. -->
-        <TextView
-            android:id="@+id/discoverExplainer"
+        <!-- All | Sport | Music...: the topics with at least one club (ClubDiscover). -->
+        <com.bolimot.mindtheclub.views.TopicScrollView
+            android:id="@+id/discoverTopics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="20dp"
-            android:layout_marginBottom="4dp"
-            android:text="@string/discover_explainer"
-            android:textColor="@color/empty_state_supporting"
-            android:textSize="13sp" />
+            android:layout_marginTop="4dp"
+            android:clipToPadding="false"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/discoverTopicsGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </com.bolimot.mindtheclub.views.TopicScrollView>
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -191,6 +216,42 @@
                 android:textColor="@color/empty_state_supporting"
                 android:textSize="14sp"
                 android:visibility="gone" />
+
+            <!-- Discover with no club at all: the same look as clubsEmpty in My clubs. -->
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/discoverExplainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="32dp"
+                    android:paddingTop="32dp"
+                    android:paddingEnd="32dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/discover_explainer_title"
+                        android:textColor="@color/empty_state_supporting"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="@string/discover_explainer"
+                        android:textColor="@color/empty_state_supporting"
+                        android:textSize="15sp" />
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
 
             <ProgressBar
                 android:id="@+id/discoverProgress"

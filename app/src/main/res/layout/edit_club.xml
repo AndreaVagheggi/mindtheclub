@@ -204,6 +204,16 @@
                     android:layout_marginStart="8dp"
                     android:contentDescription="@string/club_discover_title" />
             </LinearLayout>
+
+            <include
+                android:id="@+id/topicsSection"
+                layout="@layout/club_topics_section"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/discoverRow" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
 

@@ -59,7 +59,7 @@
             android:layout_height="wrap_content"
             android:textColor="@color/empty_state_supporting"
             android:textSize="12sp"
-            tools:text="214 members" />
+            tools:text="Sport, Outdoors · 214 members" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
