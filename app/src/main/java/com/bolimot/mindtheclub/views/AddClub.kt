@@ -20,7 +20,7 @@ import com.bolimot.mindtheclub.database.club.ClubRepository
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.guid
-import com.bolimot.mindtheclub.functions.keypadIsOpen
+import com.bolimot.mindtheclub.functions.imeIsVisible
 import com.bolimot.mindtheclub.functions.saveBitmapFromUri
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.start.App
@@ -133,7 +133,7 @@ class AddClub : BaseActivity() {
         }
 
         rootView.viewTreeObserver.addOnGlobalLayoutListener {
-            bottomNavigationView.visibility = if (keypadIsOpen(rootView)) View.INVISIBLE else View.VISIBLE
+            bottomNavigationView.visibility = if (imeIsVisible(rootView)) View.INVISIBLE else View.VISIBLE
         }
 
         nameEditText.imeOptions = EditorInfo.IME_ACTION_DONE

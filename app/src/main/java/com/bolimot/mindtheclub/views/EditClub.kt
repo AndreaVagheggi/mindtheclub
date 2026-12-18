@@ -23,7 +23,7 @@ import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
 import com.bolimot.mindtheclub.functions.ClubTopics
 import com.bolimot.mindtheclub.functions.debugLine
-import com.bolimot.mindtheclub.functions.keypadIsOpen
+import com.bolimot.mindtheclub.functions.imeIsVisible
 import com.bolimot.mindtheclub.functions.saveBitmapFromUri
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.start.App
@@ -183,7 +183,7 @@ class EditClub : BaseActivity(), DeleteClubDialog.DeleteClubListener {
         }
 
         rootView.viewTreeObserver.addOnGlobalLayoutListener {
-            bottomNavigationView.visibility = if (keypadIsOpen(rootView)) View.INVISIBLE else View.VISIBLE
+            bottomNavigationView.visibility = if (imeIsVisible(rootView)) View.INVISIBLE else View.VISIBLE
         }
 
         setSupportActionBar(toolbar)
