@@ -551,5 +551,7 @@
     <string name="peer_hide_ip_help_note">Test option. If the relay server cannot be reached, messages with this contact wait until it is back.</string>
     <string name="club_owner">Owner</string>
     <string name="club_share">Share</string>
+    <string name="club_share_with_contact">Share with a contact</string>
+    <string name="club_view_details">See club details</string>
     <string name="club_more_options">More options</string>
 </resources>

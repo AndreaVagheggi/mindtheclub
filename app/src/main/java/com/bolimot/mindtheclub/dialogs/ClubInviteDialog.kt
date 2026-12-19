@@ -1,6 +1,7 @@
 package com.bolimot.mindtheclub.dialogs
 
 import android.app.Dialog
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
@@ -48,10 +49,18 @@ class ClubInviteDialog : DialogFragment() {
             }.show(fm, TAG)
         }
 
-        /** After a join, by link or by install: the Clubs tab, where the new card appears. */
+        /**
+         * After a join, by link, by install or from a club card in a chat: the Clubs tab, where
+         * the new card appears. From any other screen the main screen is brought up on it, as
+         * after a scanned club code.
+         */
         fun showJoinResult(activity: FragmentActivity, result: ClubJoinResult) {
             when (result) {
                 ClubJoinResult.JOINED -> (activity as? AppTab)?.openClubsTab()
+                    ?: activity.startActivity(Intent(activity, AppTab::class.java).apply {
+                        putExtra(AppTab.EXTRA_OPEN_CLUBS, true)
+                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    })
                 ClubJoinResult.NOT_FOUND -> showToast(activity.getString(R.string.club_not_found), activity)
                 ClubJoinResult.FAILED -> showToast(activity.getString(R.string.club_join_failed), activity)
             }

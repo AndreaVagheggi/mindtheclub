@@ -83,6 +83,12 @@ import com.bolimot.mindtheclub.customViews.RichEditText
 import com.bolimot.mindtheclub.customViews.SlideUpItemAnimator
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
+import com.bolimot.mindtheclub.dialogs.ClubInviteDialog
+import com.bolimot.mindtheclub.functions.ClubInvite
+import com.bolimot.mindtheclub.functions.ClubJoinResult
+import com.bolimot.mindtheclub.functions.getClubViewModel
+import com.bolimot.mindtheclub.functions.joinClubByLink
+import com.bolimot.mindtheclub.functions.parseClubInvite
 import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
@@ -146,6 +152,7 @@ import com.bolimot.mindtheclub.viewModel.MessageViewModel
 import com.bolimot.mindtheclub.viewModel.MessageViewModelFactory
 import com.bolimot.mindtheclub.viewModel.ViewModelProviderHolder
 import com.bolimot.mindtheclub.views.AppTab
+import com.bolimot.mindtheclub.views.EditClub
 import com.bolimot.mindtheclub.views.ImagesTab
 import com.bolimot.mindtheclub.views.PeerView
 import com.bolimot.mindtheclub.views.VideoTab
@@ -166,6 +173,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -2166,6 +2174,38 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 finishOnAccept = false,
                 resultKey = NewPeerDialog.RESULT_CONTACT_ACCEPTED
             )
+        }
+    }
+
+    /** The club of a club card: its link carries the id (sendClubCard). */
+    private fun clubInviteOf(message: Message): ClubInvite? =
+        parseClubInvite(message.text.toUri(), fromInstall = false)
+            ?.let { if (it.clubName.isEmpty()) it.copy(clubName = message.nameAttached.orEmpty()) else it }
+
+    /** "See club details": the club page for a member, the club invite for anyone else. */
+    override fun onViewClubClick(message: Message) {
+        val invite = clubInviteOf(message) ?: return
+        lifecycleScope.launch {
+            if (getClubViewModel().getClub(invite.clubId) != null) {
+                startActivity(Intent(this@ChatScreen, EditClub::class.java).apply {
+                    putExtra("clubId", invite.clubId)
+                })
+            } else {
+                ClubInviteDialog.show(this@ChatScreen, invite)
+            }
+        }
+    }
+
+    /** "Join club": joins at once, as the invite's Join does, and shows the Clubs tab. */
+    override fun onJoinClubClick(message: Message) {
+        val invite = clubInviteOf(message) ?: return
+        lifecycleScope.launch {
+            val result = if (getClubViewModel().getClub(invite.clubId) != null) {
+                ClubJoinResult.JOINED
+            } else {
+                withContext(NonCancellable) { joinClubByLink(invite.clubId) }
+            }
+            ClubInviteDialog.showJoinResult(this@ChatScreen, result)
         }
     }
 

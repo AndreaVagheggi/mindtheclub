@@ -1,6 +1,7 @@
 package com.bolimot.mindtheclub.fragments
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -8,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupMenu
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
@@ -20,6 +22,7 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.ClubItem
 import com.bolimot.mindtheclub.adapters.ClubsAdapter
 import com.bolimot.mindtheclub.adapters.DiscoverClub
+import com.bolimot.mindtheclub.chat.SelectPeersForForward
 import com.bolimot.mindtheclub.dialogs.ClubInviteDialog
 import com.bolimot.mindtheclub.functions.ClubInvite
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -31,7 +34,9 @@ import com.bolimot.mindtheclub.dialogs.DeleteClubDialog
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.generateQRCode
 import com.bolimot.mindtheclub.functions.saveBitmap
+import com.bolimot.mindtheclub.functions.sendClubCard
 import com.bolimot.mindtheclub.functions.shareClubInvite
+import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.viewModel.ClubViewModel
 import com.bolimot.mindtheclub.viewModel.ClubViewModelFactory
 import com.bolimot.mindtheclub.views.AddClub
@@ -127,20 +132,47 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         }
     }
 
-    /** The rarer actions: the QR code for everyone, edit and delete for the owner, leave for a member. */
+    /** The club waiting for the contact picker's answer, see [shareWithContactsResult]. */
+    private var clubToShare: ClubItem? = null
+
+    /** The contacts picked for "Share with a contact": each gets the club card (sendClubCard). */
+    private val shareWithContactsResult =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val club = clubToShare
+            clubToShare = null
+            if (result.resultCode != Activity.RESULT_OK || club == null) return@registerForActivityResult
+            val selected = result.data?.getStringArrayListExtra("selectedPeers")
+            if (selected.isNullOrEmpty()) return@registerForActivityResult
+            // The application's scope: the sends must finish even if this tab goes away.
+            (requireActivity().application as App).applicationScope.launch {
+                sendClubCard(selected, club.clubId, club.name, club.description, club.picture)
+            }
+        }
+
+    /** The same contact picker as sharing a contact: contacts only, no groups, AI or notes. */
+    private fun shareClubWithContacts(clubItem: ClubItem) {
+        clubToShare = clubItem
+        shareWithContactsResult.launch(Intent(requireContext(), SelectPeersForForward::class.java).apply {
+            putExtra("contactShareMode", true)
+        })
+    }
+
+    /** The rarer actions: the QR code and sharing with a contact for everyone, edit and delete for the owner, leave for a member. */
     override fun onMoreClick(clubItem: ClubItem, anchor: View) {
         closeFabMenu()
         val popup = PopupMenu(requireContext(), anchor)
         popup.menu.add(0, MENU_SHOW_QR, 0, R.string.show_qr_code)
+        popup.menu.add(0, MENU_SHARE_CONTACT, 1, R.string.club_share_with_contact)
         if (clubItem.owner) {
-            popup.menu.add(0, MENU_EDIT, 1, R.string.edit_club)
-            popup.menu.add(0, MENU_DELETE, 2, R.string.delete_club)
+            popup.menu.add(0, MENU_EDIT, 2, R.string.edit_club)
+            popup.menu.add(0, MENU_DELETE, 3, R.string.delete_club)
         } else {
-            popup.menu.add(0, MENU_LEAVE, 1, R.string.leave_club)
+            popup.menu.add(0, MENU_LEAVE, 2, R.string.leave_club)
         }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_SHOW_QR -> showClubQrCode(clubItem)
+                MENU_SHARE_CONTACT -> shareClubWithContacts(clubItem)
                 MENU_EDIT -> onItemClick(clubItem)
                 MENU_DELETE, MENU_LEAVE ->
                     DeleteClubDialog.newInstance(clubItem.clubId, clubItem.name, clubItem.owner, clubItem.picture)
@@ -385,6 +417,7 @@ class ClubsFragment : Fragment(), ClubsAdapter.OnItemClickListener {
         const val MENU_DELETE = 2
         const val MENU_LEAVE = 3
         const val MENU_SHOW_QR = 4
+        const val MENU_SHARE_CONTACT = 5
     }
 
     fun isFabMenuOpen(): Boolean = fabMenuOpen

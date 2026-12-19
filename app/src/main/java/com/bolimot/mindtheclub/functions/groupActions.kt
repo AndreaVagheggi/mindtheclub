@@ -16,6 +16,7 @@ import com.bolimot.mindtheclub.sending.notifyRemotePeer
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Notify
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -116,8 +117,20 @@ suspend fun leaveGroupNow(context: Context, groupId: String) = withContext(Dispa
     val db = FirebaseFirestore.getInstance()
     val groupRef = db.collection("groups").document(groupId)
 
-    groupRef.update("members.$myUserId", com.google.firebase.firestore.FieldValue.delete()).await()
-    debugLine(TAG, "Removed myself from group $groupId in Firestore")
+    try {
+        groupRef.update("members.$myUserId", com.google.firebase.firestore.FieldValue.delete()).await()
+        debugLine(TAG, "Removed myself from group $groupId in Firestore")
+    } catch (e: Exception) {
+        // A group its admin deleted cannot be updated (the rules refuse it): there is nothing to
+        // leave, so only the local copy is cleaned up. Any other failure still throws.
+        val gone = try {
+            !groupRef.get(Source.SERVER).await().exists()
+        } catch (_: Exception) {
+            false
+        }
+        if (!gone) throw e
+        debugLine(TAG, "Group $groupId no longer exists, cleaning up locally")
+    }
 
     val messageRepository = getMessageRepository(context.applicationContext)
     messageRepository.deleteRemotePeerMessages(groupId)
@@ -151,12 +164,14 @@ suspend fun deleteGroupNow(context: Context, groupId: String): Boolean = withCon
     val myUserId = MySelf.userId() ?: return@withContext false
     val groupName = snapshot.getString("name") ?: ""
 
+    // Deleted before notifying: a member who is not the sender's contact accepts the notice only
+    // once the group is gone (isGroupGoneForMe), so it must not arrive while the group still exists.
+    groupRef.delete().await()
+    debugLine(TAG, "Group $groupId deleted from Firestore")
+
     membersMap.keys.filter { it != myUserId }.forEach { userId ->
         notifyRemotePeer(userId, groupId, Notify.GROUP_REMOVED, groupName)
     }
-
-    groupRef.delete().await()
-    debugLine(TAG, "Group $groupId deleted from Firestore")
 
     try {
         FirebaseStorage.getInstance().reference

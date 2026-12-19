@@ -551,5 +551,7 @@
     <string name="peer_hide_ip_help_note">Opsi uji coba. Jika server relay tidak bisa dijangkau, pesan dengan kontak ini menunggu sampai server kembali.</string>
     <string name="club_owner">Pemilik</string>
     <string name="club_share">Bagikan</string>
+    <string name="club_share_with_contact">Bagikan ke kontak</string>
+    <string name="club_view_details">Lihat detail klub</string>
     <string name="club_more_options">Opsi lainnya</string>
 </resources>

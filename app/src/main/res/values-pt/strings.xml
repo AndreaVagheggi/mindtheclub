@@ -551,5 +551,7 @@
     <string name="peer_hide_ip_help_note">Opção de teste. Se o servidor de retransmissão estiver inacessível, as mensagens com este contato esperam até ele voltar.</string>
     <string name="club_owner">Proprietário</string>
     <string name="club_share">Compartilhar</string>
+    <string name="club_share_with_contact">Compartilhar com um contato</string>
+    <string name="club_view_details">Ver detalhes do clube</string>
     <string name="club_more_options">Mais opções</string>
 </resources>

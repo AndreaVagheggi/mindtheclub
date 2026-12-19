@@ -552,5 +552,7 @@
     <string name="peer_hide_ip_help_note">Testoption. Ist der Relay-Server nicht erreichbar, warten Nachrichten mit diesem Kontakt, bis er wieder da ist.</string>
     <string name="club_owner">Inhaber</string>
     <string name="club_share">Teilen</string>
+    <string name="club_share_with_contact">Mit einem Kontakt teilen</string>
+    <string name="club_view_details">Club-Details ansehen</string>
     <string name="club_more_options">Weitere Optionen</string>
 </resources>

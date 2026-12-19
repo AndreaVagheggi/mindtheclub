@@ -5,8 +5,14 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.dataModels.MessageData
 import com.bolimot.mindtheclub.database.club.Club
+import com.bolimot.mindtheclub.database.message.Message
+import com.bolimot.mindtheclub.sending.sendMessage
+import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.tools.MySelf
+import com.bolimot.mindtheclub.tools.SubType
+import com.bolimot.mindtheclub.tools.Type
 import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -88,6 +94,53 @@ private fun startClubShare(context: Context, clubId: String, clubName: String, c
     val chooser = Intent.createChooser(send, null)
     if (context !is android.app.Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     context.startActivity(chooser)
+}
+
+/**
+ * "Share with a contact" (the club card's menu): sends the club to each of [toUserIds] as a link
+ * message marked SubType.CLUB. Link, name, description and picture travel in the usual places of
+ * a link preview (text, nameAttached, textAttached, replyId), so an older version shows it as an
+ * ordinary preview and its link still opens the club invite.
+ */
+suspend fun sendClubCard(
+    toUserIds: List<String>,
+    clubId: String,
+    clubName: String,
+    description: String,
+    picture: String?
+) = withContext(Dispatchers.IO) {
+    val myUserId = MySelf.userId() ?: return@withContext
+    val context = App.context()
+    val repository = getMessageRepository(context)
+    val link = buildClubLink(clubId, clubName)
+
+    toUserIds.filter { it.isNotEmpty() && !it.startsWith("group") }.forEach { userId ->
+        try {
+            val message = Message(
+                uid = 0,
+                fromUserId = myUserId,
+                toUserId = userId,
+                messageId = guid(),
+                replyId = picture?.takeIf { it.isNotBlank() }.orEmpty(),
+                groupId = "",
+                groupSize = 0,
+                text = link,
+                textAttached = description,
+                nameAttached = clubName,
+                uri = "",
+                type = Type.WEB,
+                subType = SubType.CLUB,
+                date = System.currentTimeMillis(),
+                status = context.getString(R.string.sending)
+            )
+            if (repository.saveMessage(message, false)) {
+                sendMessage(MessageData.fromMessage(message))
+                debugLine(TAG, "Club $clubId shared with $userId")
+            }
+        } catch (e: Exception) {
+            debugLine(TAG, "Cannot share club $clubId with $userId: ${e.message}")
+        }
+    }
 }
 
 /** A club id of ours: a guid, never a path. */

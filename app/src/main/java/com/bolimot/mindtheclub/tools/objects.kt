@@ -200,6 +200,12 @@ object SubType {
     // contact acquisition. receiveProfile hands it to MemberProfileExchange before any contact
     // logic runs.
     const val MEMBER_PROFILE = "memberProfile"
+
+    // On a Type.WEB message: a club shared with a contact from the Clubs tab (sendClubCard).
+    // Drawn as a club card with "See club details" and "Join club". A Type.WEB on purpose: an
+    // older version shows an ordinary link preview, its link opens the club invite, and it still
+    // acknowledges the message, where an unknown type would never be acknowledged.
+    const val CLUB = "club"
 }
 
 object Type {

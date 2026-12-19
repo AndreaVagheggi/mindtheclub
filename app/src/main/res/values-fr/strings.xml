@@ -551,5 +551,7 @@
     <string name="peer_hide_ip_help_note">Option de test. Si le serveur relais est injoignable, les messages avec ce contact attendent son retour.</string>
     <string name="club_owner">Propriétaire</string>
     <string name="club_share">Partager</string>
+    <string name="club_share_with_contact">Partager avec un contact</string>
+    <string name="club_view_details">Voir les détails du club</string>
     <string name="club_more_options">Plus d\'options</string>
 </resources>

@@ -24,8 +24,10 @@ import com.bolimot.mindtheclub.functions.isFileType
 import com.bolimot.mindtheclub.functions.isGroupChat
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Status
+import com.bolimot.mindtheclub.tools.SubType
 import com.bolimot.mindtheclub.tools.Type
 import com.bolimot.mindtheclub.viewHolders.chat.AudioViewHolder
+import com.bolimot.mindtheclub.viewHolders.chat.ClubCardViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.DoublePictureViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.FileViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.MissedCallViewHolder
@@ -65,6 +67,9 @@ class MessagesAdapter(private val listener: OnItemClickListener,
         fun onSwipeToCancelSend(message: Message)
         fun onViewProfileClick(message: Message)
         fun onAddContactClick(message: Message)
+        /** The club card (SubType.CLUB): "See club details" and "Join club". */
+        fun onViewClubClick(message: Message) {}
+        fun onJoinClubClick(message: Message) {}
     }
 
     private var selectedMessages = mutableListOf<Array<String>>()
@@ -108,7 +113,11 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                     if(!isGroupChat(message)) TYPE_GIF_IN else TYPE_GIF_GROUP
                 } else TYPE_GIF_OUT
 
-                Type.WEB -> if (incomingMessage) {
+                // A club shared with a contact: the club card. Shared only one to one; anywhere
+                // else it stays the ordinary link preview it also is.
+                Type.WEB -> if (message.subType == SubType.CLUB && !isGroupChat(message)) {
+                    if (incomingMessage) TYPE_CLUB_IN else TYPE_CLUB_OUT
+                } else if (incomingMessage) {
                     if(!isGroupChat(message)) TYPE_WEB_IN else TYPE_WEB_GROUP
                 } else TYPE_WEB_OUT
 
@@ -193,6 +202,8 @@ class MessagesAdapter(private val listener: OnItemClickListener,
             TYPE_FILE_IN -> FileViewHolder(inflateView(parent, R.layout.chat_file_in), listener)
             TYPE_CONTACT_OUT -> ProfileViewHolder(inflateView(parent, R.layout.chat_profile_out), listener)
             TYPE_CONTACT_IN -> ProfileViewHolder(inflateView(parent, R.layout.chat_profile_in), listener)
+            TYPE_CLUB_OUT -> ClubCardViewHolder(inflateView(parent, R.layout.chat_club_out), listener)
+            TYPE_CLUB_IN -> ClubCardViewHolder(inflateView(parent, R.layout.chat_club_in), listener)
             TYPE_MISSED_CALL -> MissedCallViewHolder(inflateView(parent, R.layout.missed_call), listener)
             TYPE_VIDEO_GROUP -> GroupVideoViewHolder(inflateView(parent, R.layout.group_video_in), listener)
             TYPE_TEXT_GROUP -> GroupTextViewHolder(inflateView(parent, R.layout.group_text_in), listener)
@@ -237,6 +248,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                             is AudioViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is FileViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is ProfileViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
+                            is ClubCardViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is GroupVideoViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is GroupTextViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is GroupTextImageViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
@@ -263,6 +275,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                             is AudioViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is FileViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is ProfileViewHolder -> holder.updateReaction(getItem(position)?.reaction)
+                            is ClubCardViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is GroupVideoViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is GroupTextViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is GroupTextImageViewHolder -> holder.updateReaction(getItem(position)?.reaction)
@@ -324,6 +337,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                         is WebViewHolder -> holder.bind(message, displayDateHeader, isSelected, message.subType)
                         is MissedCallViewHolder -> holder.bind(message, displayDateHeader, isSelected)
                         is ProfileViewHolder -> holder.bind(message, displayDateHeader, isSelected, message.subType)
+                        is ClubCardViewHolder -> holder.bind(message, displayDateHeader, isSelected)
                         is ReceivingViewHolder -> holder.bind(message, displayDateHeader)
 
                         is GroupTextViewHolder -> {
@@ -595,6 +609,8 @@ class MessagesAdapter(private val listener: OnItemClickListener,
         private const val PAYLOAD_SELECTION = "payload_selection"
         private const val TYPE_RECEIVING_IN = 38
         private const val TYPE_RECEIVING_GROUP = 39
+        private const val TYPE_CLUB_IN = 40
+        private const val TYPE_CLUB_OUT = 41
 
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Message>() {
             // Identity is the logical message, not the DB row. messageId carries a unique index,

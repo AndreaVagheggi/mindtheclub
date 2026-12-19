@@ -96,6 +96,7 @@ import com.bolimot.mindtheclub.works.contentTag
 import com.bolimot.mindtheclub.works.submitDispatchWorker
 import com.bolimot.mindtheclub.works.submitSendMessageWorker
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -188,6 +189,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                     // them: the group document decides, see isGroupInviteFromMember.
                     if (type == Notify.GROUP && isGroupInviteFromMember(content, remoteUserId)) {
                         debugLine(tag, "Group invite from non-contact $remoteUserId, listed in the group")
+                    } else if (type == Notify.GROUP_REMOVED && isGroupGoneForMe(content)) {
+                        debugLine(tag, "Group removal from non-contact $remoteUserId, the group no longer lists me")
                     } else {
                         debugLine(tag, "Ignoring FCM from unrecognised peer: $remoteUserId")
                         return@launch
@@ -1491,6 +1494,27 @@ private suspend fun isGroupInviteFromMember(content: String?, fromUserId: String
         members != null && members.containsKey(fromUserId) && members.containsKey(me)
     } catch (e: Exception) {
         debugLine("isGroupInviteFromMember", "Check of $groupId failed: ${e.message}")
+        false
+    }
+}
+
+/**
+ * Notify.GROUP_REMOVED from a sender who is not a contact (a member who joined by link). Let
+ * through only when the group document is gone or no longer lists me: deleteGroupNow deletes it
+ * before notifying, a removal by an admin takes me out before notifying. A forged push naming a
+ * live group I am in goes nowhere. A failed read refuses, like any unrecognised sender.
+ */
+private suspend fun isGroupGoneForMe(content: String?): Boolean {
+    val groupId = content?.substringBefore("#")?.takeIf { it.startsWith("group") } ?: return false
+    val me = MySelf.userId() ?: return false
+    return try {
+        val doc = Firebase.firestore.collection("groups").document(groupId).get(Source.SERVER).await()
+        if (!doc.exists()) return true
+        @Suppress("UNCHECKED_CAST")
+        val members = doc.get("members") as? Map<String, Any>
+        members == null || !members.containsKey(me)
+    } catch (e: Exception) {
+        debugLine("isGroupGoneForMe", "Check of $groupId failed: ${e.message}")
         false
     }
 }
