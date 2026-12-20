@@ -50,8 +50,8 @@ import java.io.File
  *    the usual ones.
  *  - receive: stored only when this phone asked for it and the sender is still not a contact.
  *
- * Display data only: no key is stored, nothing becomes a contact. A contact is still acquired
- * through MemberCard.
+ * Display data only: no key is stored, nothing becomes a contact. A contact is acquired with
+ * "Request contact", see MemberCard.
  */
 object MemberProfileExchange {
 

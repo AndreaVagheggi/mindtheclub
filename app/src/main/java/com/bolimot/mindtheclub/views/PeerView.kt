@@ -19,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.contactAcquisition.MemberCard
+import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.peer.PeerRepository
 import com.bolimot.mindtheclub.dialogs.BlockPeerDialog
@@ -166,7 +167,7 @@ class PeerView : BaseActivity() , DeletePeerDialog.DeletePeerListener, BlockPeer
         setUpCallsSwitch(userId)
 
         // Opened from a group's member list for a member who is not a contact: offer to request
-        // the contact here too, through a group admin exactly as from the chat (see MemberCard).
+        // the contact here too, a direct request exactly as from the chat (see MemberCard).
         val groupId = intent?.getStringExtra("groupId")
         if (groupId != null) {
             val requestContact = findViewById<View>(R.id.request_contact)
@@ -178,17 +179,13 @@ class PeerView : BaseActivity() , DeletePeerDialog.DeletePeerListener, BlockPeer
                 requestContact.setOnClickListener {
                     requestContact.isEnabled = false
                     lifecycleScope.launch {
-                        val text = when (val outcome = MemberCard.request(applicationContext, groupId, userId)) {
-                            is MemberCard.Outcome.Asked -> getString(R.string.member_card_asked, outcome.adminName)
-                            MemberCard.Outcome.NoAdminContact -> getString(R.string.member_card_no_admin)
-                            MemberCard.Outcome.Failed -> getString(R.string.member_card_failed)
-                        }
+                        // The plain name, without the "~ " mark the member list shows.
+                        val identity = MemberProfileExchange.resolve(applicationContext, userId, null)
+                        MemberCard.request(
+                            this@PeerView, userId,
+                            identity.name ?: getString(R.string.member), identity.bio ?: bio
+                        )
                         requestContact.isEnabled = true
-                        if (isFinishing || isDestroyed) return@launch
-                        AlertDialog.Builder(this@PeerView)
-                            .setMessage(text)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show()
                     }
                 }
             }

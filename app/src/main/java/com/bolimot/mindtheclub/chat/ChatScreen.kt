@@ -2841,22 +2841,16 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 messagesAdapter.removeSelection()
                 toggleMenu(false)
 
-                // A group member comes with no key we can trust, so a direct request could only
-                // ever be refused (see MemberCard): ask a group admin who is our contact to send
-                // us the member's card instead.
+                // A direct request, as from a club member list (see MemberCard): the member
+                // decides on their New contact requests.
                 val senderId = message.originalSenderId ?: message.fromUserId
                 val groupId = message.chatGroupId ?: return@setOnClickListener
                 lifecycleScope.launch {
-                    val text = when (val outcome = MemberCard.request(applicationContext, groupId, senderId)) {
-                        is MemberCard.Outcome.Asked -> getString(R.string.member_card_asked, outcome.adminName)
-                        MemberCard.Outcome.NoAdminContact -> getString(R.string.member_card_no_admin)
-                        MemberCard.Outcome.Failed -> getString(R.string.member_card_failed)
-                    }
-                    if (isFinishing || isDestroyed) return@launch
-                    AlertDialog.Builder(this@ChatScreen)
-                        .setMessage(text)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                    val identity = MemberProfileExchange.resolve(applicationContext, senderId, groupId)
+                    MemberCard.request(
+                        this@ChatScreen, senderId,
+                        identity.name ?: getString(R.string.member), identity.bio
+                    )
                 }
             }
             wrapperLayout.addView(requestContactView)
