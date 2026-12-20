@@ -183,7 +183,8 @@ class PeerView : BaseActivity() , DeletePeerDialog.DeletePeerListener, BlockPeer
                         val identity = MemberProfileExchange.resolve(applicationContext, userId, null)
                         MemberCard.request(
                             this@PeerView, userId,
-                            identity.name ?: getString(R.string.member), identity.bio ?: bio
+                            identity.name ?: getString(R.string.member), identity.bio ?: bio,
+                            identity.picture ?: pictureString?.toString()
                         )
                         requestContact.isEnabled = true
                     }

@@ -549,4 +549,29 @@
     <string name="club_share_with_contact">Condividi con un contatto</string>
     <string name="club_view_details">Vedi dettagli del club</string>
     <string name="club_more_options">Altre opzioni</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Messaggi effimeri</string>
+    <string name="disappearing_dialog_body">I nuovi messaggi di questa chat spariranno dopo il tempo scelto. Chiunque sia nella chat può comunque salvarli o inoltrarli prima.</string>
+    <string name="disappearing_off">Disattivati</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d ora</item>
+        <item quantity="other">%1$d ore</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minuti</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Hai attivato i messaggi effimeri. I nuovi messaggi spariranno da questa chat %1$s dopo l\'invio.</string>
+    <string name="disappearing_notice_on_other">%1$s ha attivato i messaggi effimeri. I nuovi messaggi spariranno da questa chat %2$s dopo l\'invio.</string>
+    <string name="disappearing_notice_off_me">Hai disattivato i messaggi effimeri.</string>
+    <string name="disappearing_notice_off_other">%1$s ha disattivato i messaggi effimeri.</string>
+    <string name="disappearing_preview_on">Messaggi effimeri: %1$s</string>
+    <string name="disappearing_preview_off">Messaggi effimeri: disattivati</string>
+    <string name="disappearing_legacy_on">Ho attivato i messaggi effimeri in questa chat: i nuovi messaggi spariranno %1$s dopo l\'invio. Aggiorna MindTheClub perché spariscano anche sul tuo telefono.</string>
+    <string name="disappearing_legacy_off">Ho disattivato i messaggi effimeri in questa chat.</string>
 </resources>

@@ -208,6 +208,12 @@ class MainActivity : BaseActivity() {
         PendingRetryWorker.schedule(this)
         InboxRecoveryWorker.schedule(this)
 
+        // Disappearing messages: whatever expired while the app was not running goes now, and
+        // the next deadline is planned. Does nothing on a phone where no message has a deadline.
+        App.instance!!.applicationScope.launch(Dispatchers.IO) {
+            com.bolimot.mindtheclub.functions.DisappearingSweep.sweep(applicationContext)
+        }
+
         // Transcoded videos live in the cache and are consumed by the send that produced them;
         // a send abandoned halfway leaves one behind.
         VideoCompressor.purgeStaleOutputs()

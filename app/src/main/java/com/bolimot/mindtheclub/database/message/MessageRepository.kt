@@ -12,6 +12,7 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
 import com.bolimot.mindtheclub.functions.DeliveryHealth
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.GroupSeenTracker
 import com.bolimot.mindtheclub.functions.IncomingPendingTracker
 import com.bolimot.mindtheclub.functions.PendingMessageTracker
@@ -29,6 +30,7 @@ import com.bolimot.mindtheclub.sending.notifyRemotePeer
 import com.bolimot.mindtheclub.sending.stopSendPipeline
 import com.bolimot.mindtheclub.webrtc.ConnectionManager
 import com.bolimot.mindtheclub.start.App
+import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Notify
 import com.bolimot.mindtheclub.tools.Status
@@ -116,7 +118,10 @@ class MessageRepository(private val messageDao: MessageDao) {
                         return@withLock false
                     }
 
-                    val insertResult = messageDao.insert(placeholder) > 0L
+                    // Disappearing messages: a half received message gets its deadline too, so a
+                    // transfer that never completes cannot outlive it.
+                    val stamped = DisappearingTimer.stampIncoming(App.context(), placeholder)
+                    val insertResult = messageDao.insert(stamped) > 0L
                     if (insertResult) {
                         debugLine("saveReceivingPlaceholder", "Placeholder inserted: ${placeholder.messageId}")
                         withContext(Dispatchers.Main) {
@@ -187,7 +192,7 @@ class MessageRepository(private val messageDao: MessageDao) {
                 try {
                     // Incoming messages get their local reception time here, the single
                     // choke point every receive path goes through.
-                    val toStore = if (messageIn && message.receivedAt == null) {
+                    val received = if (messageIn && message.receivedAt == null) {
                         val now = System.currentTimeMillis()
                         // How long the wake up actually took: the signal that reveals a
                         // device throttling our background work.
@@ -195,6 +200,14 @@ class MessageRepository(private val messageDao: MessageDao) {
                         message.copy(receivedAt = now)
                     } else {
                         message
+                    }
+                    // Disappearing messages: the deadline of an incoming message, here for the
+                    // same reason as receivedAt. Returns the message unchanged when no timer
+                    // applies, which is every message of a chat without one.
+                    val toStore = if (messageIn) {
+                        DisappearingTimer.stampIncoming(App.context(), received)
+                    } else {
+                        received
                     }
 
                     val existing = messageDao.getMessage(toStore.messageId)
@@ -272,6 +285,14 @@ class MessageRepository(private val messageDao: MessageDao) {
         }
 
         purgeChatLeftovers(remoteUserId, messages)
+
+        // Disappearing messages: the chat's timer goes with the chat (every caller removes the
+        // chat itself: delete, block, leave or lose a group). A contact added again starts off.
+        try {
+            DatabaseProvider.provideDatabase(App.context()).chatTimerDao().delete(remoteUserId)
+        } catch (e: Exception) {
+            debugLine("deleteRemotePeerMessages", "Timer of $remoteUserId not removed: ${e.message}")
+        }
 
         return result
     }
@@ -616,7 +637,9 @@ class MessageRepository(private val messageDao: MessageDao) {
         val message = messageDao.getLastMessage(fromUserId) ?: return null
         val context = App.context()
 
-        val lastText = when(message.type){
+        // A disappearing messages change line: its own short text, in this phone's language.
+        val lastText = if (DisappearingTimer.isNotice(message)) DisappearingTimer.previewText(context, message)
+        else when(message.type){
             Type.TEXT -> {
                 message.text.ifEmpty {
                     message.textAttached

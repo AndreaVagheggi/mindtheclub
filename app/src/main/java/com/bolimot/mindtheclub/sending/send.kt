@@ -15,6 +15,8 @@ import com.bolimot.mindtheclub.dataModels.MessageData
 import com.bolimot.mindtheclub.database.database.AppDatabase
 import com.bolimot.mindtheclub.database.outbox.Outbox
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
+import com.bolimot.mindtheclub.functions.DisappearingSweep
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.batchContentCoordinates
 import com.bolimot.mindtheclub.functions.batchTablesExists
@@ -60,6 +62,21 @@ fun sendMessage(message: MessageData) {
     if (TrialManager.startsTrial(message.toUserId, message.type)) {
         TrialManager.markActivated(App.context())
     }
+
+    // Disappearing messages: a message that already carries its timer, or that no timer applies
+    // to (reactions, profiles, change lines), goes exactly as before. Any other one first reads
+    // its chat's timer from the database, off the calling thread; in a chat that never had a
+    // timer it leaves unchanged. See DisappearingTimer.stampOutgoing.
+    if (message.expireAfter != null || !DisappearingTimer.appliesTo(message.type, message.subType)) {
+        routeOutgoing(message)
+        return
+    }
+    CoroutineScope(Dispatchers.IO).launch {
+        routeOutgoing(DisappearingTimer.stampOutgoing(App.context(), message))
+    }
+}
+
+private fun routeOutgoing(message: MessageData) {
     if(message.toUserId.startsWith("group")){
         sendGroupMessage(message)
     } else {
@@ -236,6 +253,13 @@ fun sendMessageWork(
         deleteBatchTables(message.messageId)
         return true
     }
+    // Disappearing messages: past its deadline nobody may receive it any more, from us or from
+    // a relay. Same exit as a cancel. Never true for a message without a timer.
+    if (DisappearingSweep.isPastDeadline(message.date, message.expireAfter)) {
+        debugLine("sendMediaMessage", "${message.messageId} is past its disappearing deadline, not sent")
+        deleteBatchTables(message.messageId)
+        return true
+    }
 
     val contentResolver = context.contentResolver
     // Raw bytes per chunk. On the wire each becomes about 4/3 of this after Base64, plus the
@@ -335,7 +359,8 @@ fun sendMessageWork(
                                     message.date,
                                     false,
                                     message.chatGroupId,
-                                    message.originalSenderId
+                                    message.originalSenderId,
+                                    message.expireAfter
                                 )
                             )
 
@@ -388,7 +413,8 @@ fun sendMessageWork(
                         message.date,
                         false,
                         message.chatGroupId,
-                        message.originalSenderId
+                        message.originalSenderId,
+                        message.expireAfter
                     )
                 )
 

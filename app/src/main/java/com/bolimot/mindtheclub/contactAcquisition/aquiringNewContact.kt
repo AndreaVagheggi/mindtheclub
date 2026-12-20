@@ -14,7 +14,8 @@ suspend fun acquiringNewContact(userId: String,
                                 supportFragmentManager: FragmentManager,
                                 finishOnAccept: Boolean = true,
                                 resultKey: String? = null,
-                                club: Boolean = false) {
+                                club: Boolean = false,
+                                picture: String? = null) {
 
     val existing = getPeerViewModel().getPeer(userId)
 
@@ -42,6 +43,6 @@ suspend fun acquiringNewContact(userId: String,
         return
     }
 
-    val dialog = NewPeerDialog.newInstance(userId, name, bio, fingerprint, finishOnAccept, resultKey, club)
+    val dialog = NewPeerDialog.newInstance(userId, name, bio, fingerprint, finishOnAccept, resultKey, club, picture)
     dialog.show(supportFragmentManager, "confirmNewPeer")
 }

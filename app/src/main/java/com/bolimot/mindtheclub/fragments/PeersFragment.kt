@@ -31,6 +31,7 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.PeersAdapter
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.Support
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.chat.ChatScreen
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.peer.Peer
@@ -128,6 +129,15 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         updateDrift()
 
         syncGroupPictures()
+
+        // Disappearing messages: a chat preview must not show a message past its deadline. The
+        // rows are redrawn only when something actually expired.
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (DisappearingSweep.sweep(appContext) > 0 && isAdded) {
+                peersAdapter.notifyDataSetChanged()
+            }
+        }
     }
 
     override fun onPause() {

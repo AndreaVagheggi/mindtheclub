@@ -551,4 +551,29 @@
     <string name="club_share_with_contact">Share with a contact</string>
     <string name="club_view_details">See club details</string>
     <string name="club_more_options">More options</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Disappearing messages</string>
+    <string name="disappearing_dialog_body">New messages in this chat will disappear after the selected time. Anyone in the chat can still save or forward them before then.</string>
+    <string name="disappearing_off">Off</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">You turned on disappearing messages. New messages will disappear from this chat %1$s after they are sent.</string>
+    <string name="disappearing_notice_on_other">%1$s turned on disappearing messages. New messages will disappear from this chat %2$s after they are sent.</string>
+    <string name="disappearing_notice_off_me">You turned off disappearing messages.</string>
+    <string name="disappearing_notice_off_other">%1$s turned off disappearing messages.</string>
+    <string name="disappearing_preview_on">Disappearing messages: %1$s</string>
+    <string name="disappearing_preview_off">Disappearing messages: off</string>
+    <string name="disappearing_legacy_on">I turned on disappearing messages in this chat: new messages will disappear %1$s after they are sent. Update MindTheClub to have them disappear on your phone too.</string>
+    <string name="disappearing_legacy_off">I turned off disappearing messages in this chat.</string>
 </resources>

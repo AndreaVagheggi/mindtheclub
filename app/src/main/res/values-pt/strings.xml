@@ -551,4 +551,29 @@
     <string name="club_share_with_contact">Compartilhar com um contato</string>
     <string name="club_view_details">Ver detalhes do clube</string>
     <string name="club_more_options">Mais opções</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Mensagens temporárias</string>
+    <string name="disappearing_dialog_body">As novas mensagens desta conversa vão desaparecer depois do tempo escolhido. Quem está na conversa ainda pode salvá-las ou encaminhá-las antes disso.</string>
+    <string name="disappearing_off">Desativadas</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Você ativou as mensagens temporárias. As novas mensagens vão desaparecer desta conversa %1$s após o envio.</string>
+    <string name="disappearing_notice_on_other">%1$s ativou as mensagens temporárias. As novas mensagens vão desaparecer desta conversa %2$s após o envio.</string>
+    <string name="disappearing_notice_off_me">Você desativou as mensagens temporárias.</string>
+    <string name="disappearing_notice_off_other">%1$s desativou as mensagens temporárias.</string>
+    <string name="disappearing_preview_on">Mensagens temporárias: %1$s</string>
+    <string name="disappearing_preview_off">Mensagens temporárias: desativadas</string>
+    <string name="disappearing_legacy_on">Ativei as mensagens temporárias nesta conversa: as novas mensagens vão desaparecer %1$s após o envio. Atualize o MindTheClub para que elas desapareçam também no seu telefone.</string>
+    <string name="disappearing_legacy_off">Desativei as mensagens temporárias nesta conversa.</string>
 </resources>

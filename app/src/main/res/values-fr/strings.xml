@@ -551,4 +551,29 @@
     <string name="club_share_with_contact">Partager avec un contact</string>
     <string name="club_view_details">Voir les détails du club</string>
     <string name="club_more_options">Plus d\'options</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Messages éphémères</string>
+    <string name="disappearing_dialog_body">Les nouveaux messages de cette discussion disparaîtront après la durée choisie. Les participants peuvent tout de même les enregistrer ou les transférer avant.</string>
+    <string name="disappearing_off">Désactivés</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Tu as activé les messages éphémères. Les nouveaux messages disparaîtront de cette discussion %1$s après leur envoi.</string>
+    <string name="disappearing_notice_on_other">%1$s a activé les messages éphémères. Les nouveaux messages disparaîtront de cette discussion %2$s après leur envoi.</string>
+    <string name="disappearing_notice_off_me">Tu as désactivé les messages éphémères.</string>
+    <string name="disappearing_notice_off_other">%1$s a désactivé les messages éphémères.</string>
+    <string name="disappearing_preview_on">Messages éphémères : %1$s</string>
+    <string name="disappearing_preview_off">Messages éphémères : désactivés</string>
+    <string name="disappearing_legacy_on">J\'ai activé les messages éphémères dans cette discussion : les nouveaux messages disparaîtront %1$s après leur envoi. Mets à jour MindTheClub pour qu\'ils disparaissent aussi sur ton téléphone.</string>
+    <string name="disappearing_legacy_off">J\'ai désactivé les messages éphémères dans cette discussion.</string>
 </resources>

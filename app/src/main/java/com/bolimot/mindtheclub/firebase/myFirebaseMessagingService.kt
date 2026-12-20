@@ -28,6 +28,7 @@ import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
 import com.bolimot.mindtheclub.functions.ContentServeQueue
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.GroupSeenTracker
 import com.bolimot.mindtheclub.functions.IncomingPendingTracker
 import com.bolimot.mindtheclub.functions.PeerProbe
@@ -559,6 +560,13 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                             debugLine(tag, "Transfer $msgId was cancelled, ignoring sendMe")
                             return@launch
                         }
+                        // Disappearing messages: content past its deadline is served to nobody.
+                        // Read from the batch rows; never true for content without a timer.
+                        if (DisappearingSweep.batchIsPastDeadline(msgId)) {
+                            debugLine(tag, "$msgId is past its disappearing deadline, sendMe not served")
+                            deleteBatchTables(msgId)
+                            return@launch
+                        }
                         if (batchTablesExists(msgId)) {
                             // Same content guard the relay branch below has always had.
                             // It was missing exactly here, on the ORIGINAL sender's path,
@@ -640,6 +648,12 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                             }
                         } else {
                             val message = getMessageRepository(App.context()).getMessage(msgId)
+                            // Disappearing messages: an expired row is an empty tombstone, and
+                            // rebuilding from it would send an EMPTY message. Served to nobody.
+                            if (DisappearingSweep.isGone(message)) {
+                                debugLine(tag, "$msgId has disappeared, sendMe not served")
+                                return@launch
+                            }
                             if (message != null) {
                                 val isReceivedMessage = message.toUserId == MySelf.userId()
                                 val isGroupMessage = !message.chatGroupId.isNullOrEmpty()
@@ -762,6 +776,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                             val message = repo.getGroupMessage(chatGroupId, originalSenderId, date)
                             if (message == null) {
                                 debugLine(tag, "Failed to retrieve group message")
+                                return@launch
+                            }
+                            // Disappearing messages: never rebuilt from a tombstone.
+                            if (DisappearingSweep.isGone(message)) {
+                                debugLine(tag, "Group message has disappeared, not re-sent")
                                 return@launch
                             }
 

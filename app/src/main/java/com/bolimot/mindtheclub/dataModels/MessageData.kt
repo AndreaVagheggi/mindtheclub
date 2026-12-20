@@ -24,6 +24,9 @@ data class MessageData(
     val date: Long,
     val chatGroupId: String? = null,
     val originalSenderId: String? = null,
+    // Disappearing messages: seconds, 0 = off, null = not set. Null (the default) is never
+    // encoded, so a message with no timer serialises exactly as before.
+    val expireAfter: Long? = null,
 ) {
     companion object {
         fun fromMessage(message: Message): MessageData {
@@ -43,7 +46,8 @@ data class MessageData(
                     subType = message.subType,
                     date = message.date,
                     chatGroupId = message.chatGroupId,
-                    originalSenderId = message.originalSenderId
+                    originalSenderId = message.originalSenderId,
+                    expireAfter = message.expireAfter
                 )
             } else {
                 return MessageData(
@@ -61,7 +65,8 @@ data class MessageData(
                     subType = message.subType,
                     date = message.date,
                     chatGroupId = message.chatGroupId,
-                    originalSenderId = message.originalSenderId
+                    originalSenderId = message.originalSenderId,
+                    expireAfter = message.expireAfter
                 )
             }
         }

@@ -28,4 +28,11 @@
         android:iconTint="@color/black"
         app:showAsAction="never"/>
 
+    <item
+        android:id="@+id/disappearing"
+        android:title="@string/disappearing_menu"
+        android:icon="@drawable/ic_timer"
+        android:iconTint="@color/black"
+        app:showAsAction="never"/>
+
 </menu>

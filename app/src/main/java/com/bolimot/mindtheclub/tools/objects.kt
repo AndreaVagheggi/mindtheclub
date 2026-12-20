@@ -206,6 +206,12 @@ object SubType {
     // older version shows an ordinary link preview, its link opens the club invite, and it still
     // acknowledges the message, where an unknown type would never be acknowledged.
     const val CLUB = "club"
+
+    // On a Type.TEXT message: a change of the chat's disappearing messages timer (see
+    // functions/DisappearingTimer). textAttached carries the new value in seconds, text a sentence
+    // in the sender's language. A Type.TEXT on purpose, like CLUB: an older version shows the
+    // sentence as an ordinary text and acknowledges it, where an unknown type never would be.
+    const val TIMER = "timer"
 }
 
 object Type {

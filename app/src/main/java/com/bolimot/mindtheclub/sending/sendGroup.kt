@@ -15,6 +15,7 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.dataModels.MessageData
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.groupMessageStatus.GroupMessageStatus
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.PeerProbe
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getMessageRepository
@@ -123,6 +124,11 @@ suspend fun tryDispatchNextGroupMember(
     val message = repo.getMessage(originalMessageId)
     if (message == null) {
         debugLine("groupDispatch", "Original message $originalMessageId not in DB, nothing to dispatch")
+        return
+    }
+    // Disappearing messages: never rebuilt from a tombstone, never volunteered past its deadline.
+    if (DisappearingSweep.isGone(message)) {
+        debugLine("groupDispatch", "Original message $originalMessageId has disappeared, nothing to dispatch")
         return
     }
 
@@ -273,6 +279,13 @@ fun sendGroupMessage(message: MessageData) {
 
 internal suspend fun sendGroupMessageSuspend(message: MessageData) {
     debugLine("sendGroupMessage", "Sending group message: ${message.messageId}")
+
+    // Disappearing messages: past its deadline (a retry that ran late), nothing is reserved in the
+    // delivery document and nobody is contacted. Never true without a timer.
+    if (DisappearingSweep.isPastDeadline(message.date, message.expireAfter)) {
+        debugLine("sendGroupMessage", "${message.messageId} is past its disappearing deadline, not sent")
+        return
+    }
 
     val groupId = message.toUserId
     val senderUserId = message.fromUserId
@@ -646,6 +659,13 @@ internal suspend fun propagateGroupMessageSuspend(
 ) {
     val chatGroupId = receivedMessage.chatGroupId ?: return
     val originalSenderId = receivedMessage.originalSenderId ?: return
+
+    // Disappearing messages: a relay that runs past the deadline reserves nobody and forwards
+    // nothing. Never true without a timer.
+    if (DisappearingSweep.isPastDeadline(receivedMessage.date, receivedMessage.expireAfter)) {
+        debugLine("groupRelay", "${receivedMessage.messageId} is past its disappearing deadline, not relayed")
+        return
+    }
 
     var forwarded = 0
     try {

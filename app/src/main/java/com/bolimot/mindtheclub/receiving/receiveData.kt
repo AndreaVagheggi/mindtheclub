@@ -7,6 +7,7 @@ import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.outbox.Outbox
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
 import com.bolimot.mindtheclub.functions.DirectContactGate
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.contentKeyOf
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
@@ -88,7 +89,9 @@ suspend fun receiveData(remoteUserId: String,
             message.chatGroupId,
             message.originalSenderId,
             message.date
-        )
+        ),
+        // Disappearing messages: carried as received, null when the sender did not attach one.
+        expireAfter = message.expireAfter
     )
 
     if(newMessage.content.isEmpty()){
@@ -125,6 +128,15 @@ suspend fun receiveData(remoteUserId: String,
                 "receiveData",
                 "Dropping chunk ${newMessage.sequenceNo}: $anchorId is already assembled"
             )
+            return
+        }
+
+        // Disappearing messages: the first chunk of content already past the deadline its sender
+        // attached (a phone that was off for days). Acknowledged once and never stored; the
+        // tombstone it leaves makes the check above drop every later chunk. Content without a
+        // timer never enters here. See DisappearingSweep.acceptExpiredOnArrival.
+        if (DisappearingSweep.isChunkPastDeadline(newMessage)) {
+            DisappearingSweep.acceptExpiredOnArrival(App.context(), newMessage)
             return
         }
     }
@@ -293,7 +305,9 @@ private suspend fun insertReceivingPlaceholder(chunk: Inbox) {
             status = Status.RECEIVING,
             reaction = null,
             chatGroupId = chunk.chatGroupId,
-            originalSenderId = chunk.originalSenderId
+            originalSenderId = chunk.originalSenderId,
+            // Disappearing messages: so a half received message can expire too.
+            expireAfter = chunk.expireAfter
         )
 
         val repo = getMessageRepository(App.context())

@@ -39,11 +39,13 @@ object MemberCard {
     private const val SERVE_COOLDOWN_MS = 10 * 60 * 1000L
 
     /**
-     * Requester side: asks to add [memberId] with the usual "Add to your contacts" dialog. [name]
-     * and [bio] are only what the dialog and the pending contact show until the member's own
-     * profile arrives with the acceptance.
+     * Requester side: asks to add [memberId] with the usual "Add to your contacts" dialog. [name],
+     * [bio] and [picture] (the member profile already on this phone) are only what the dialog and
+     * the pending contact show until the member's own profile arrives with the acceptance.
      */
-    suspend fun request(activity: FragmentActivity, memberId: String, name: String, bio: String?) {
+    suspend fun request(
+        activity: FragmentActivity, memberId: String, name: String, bio: String?, picture: String?
+    ) {
         val context = activity.applicationContext
         if (memberId == MySelf.userId()) return
         if (getPeerDao(context).exist(memberId)) {
@@ -72,7 +74,8 @@ object MemberCard {
             context = context,
             supportFragmentManager = activity.supportFragmentManager,
             finishOnAccept = false,
-            club = true
+            club = true,
+            picture = picture
         )
     }
 

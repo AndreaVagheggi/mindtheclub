@@ -3,8 +3,10 @@ package com.bolimot.mindtheclub.contactAcquisition
 import android.app.Dialog
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.net.toUri
 import androidx.fragment.app.DialogFragment
 import androidx.work.BackoffPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -17,6 +19,7 @@ import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
 import com.bolimot.mindtheclub.dialogs.popInOnShow
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.tools.Contact
+import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bolimot.mindtheclub.works.AcquireContactWorker
 import java.util.concurrent.TimeUnit
 
@@ -38,6 +41,8 @@ class NewPeerDialog : DialogFragment() {
 
     private val club: Boolean by lazy { arguments?.getBoolean(ARG_CLUB, false) ?: false }
 
+    private val picture: String? by lazy { arguments?.getString(ARG_PICTURE) }
+
     companion object {
         private const val ARG_USER_ID = "userId"
         private const val ARG_NAME = "name"
@@ -46,6 +51,7 @@ class NewPeerDialog : DialogFragment() {
         private const val ARG_FINISH_ON_ACCEPT = "finishOnAccept"
         private const val ARG_RESULT_KEY = "resultKey"
         private const val ARG_CLUB = "club"
+        private const val ARG_PICTURE = "picture"
 
         // Opt-in fragment result: hosts that pass this key as resultKey are told when the user
         // accepted, so they can react (leave the chat for the contact list). Hosts that pass no
@@ -59,7 +65,8 @@ class NewPeerDialog : DialogFragment() {
             fingerprint: String? = null,
             finishOnAccept: Boolean = true,
             resultKey: String? = null,
-            club: Boolean = false
+            club: Boolean = false,
+            picture: String? = null
         ): NewPeerDialog {
             return NewPeerDialog().apply {
                 arguments = Bundle().apply {
@@ -70,6 +77,7 @@ class NewPeerDialog : DialogFragment() {
                     putBoolean(ARG_FINISH_ON_ACCEPT, finishOnAccept)
                     putString(ARG_RESULT_KEY, resultKey)
                     putBoolean(ARG_CLUB, club)
+                    putString(ARG_PICTURE, picture)
                 }
             }
         }
@@ -92,6 +100,13 @@ class NewPeerDialog : DialogFragment() {
         val displayName = peer.name.trim()
         view.findViewById<TextView>(R.id.name).text = displayName
         view.findViewById<TextView>(R.id.dialogInitial).text = dialogInitialOf(displayName)
+        // A picture already on this phone (a fellow group member's), otherwise the initial.
+        val picture = picture
+        if (!picture.isNullOrBlank() && picture != NO_PICTURE) {
+            val pictureView = view.findViewById<ImageView>(R.id.peerPic)
+            pictureView.setImageURI(picture.toUri())
+            if (pictureView.drawable != null) pictureView.visibility = View.VISIBLE
+        }
         view.findViewById<TextView>(R.id.addMessage).text =
             getString(R.string.new_peer_message, displayName)
 

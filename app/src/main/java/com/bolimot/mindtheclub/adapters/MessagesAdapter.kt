@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.message.MessageRepository
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getMessageDao
 import com.bolimot.mindtheclub.functions.isDifferentDay
@@ -38,6 +39,7 @@ import com.bolimot.mindtheclub.viewHolders.chat.ReceivingViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.StickerViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.TextImageViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.TextViewHolder
+import com.bolimot.mindtheclub.viewHolders.chat.TimerNoticeViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.VideoViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.WebViewHolder
 import com.bolimot.mindtheclub.viewHolders.groupChat.GroupAudioViewHolder
@@ -81,6 +83,9 @@ class MessagesAdapter(private val listener: OnItemClickListener,
             if (message.status == Status.RECEIVING) {
                 return if (!isGroupChat(message)) TYPE_RECEIVING_IN else TYPE_RECEIVING_GROUP
             }
+
+            // A disappearing messages change line, sent or received, 1:1 or group: one centred line.
+            if (DisappearingTimer.isNotice(message)) return TYPE_TIMER_NOTICE
 
             val incomingMessage = message.toUserId == MySelf.userId()
 
@@ -219,6 +224,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
             TYPE_CONTACT_GROUP -> GroupProfileViewHolder(inflateView(parent, R.layout.group_profile_in), listener)
             TYPE_RECEIVING_IN -> ReceivingViewHolder(inflateView(parent, R.layout.chat_receiving_in))
             TYPE_RECEIVING_GROUP -> ReceivingViewHolder(inflateView(parent, R.layout.chat_receiving_in))
+            TYPE_TIMER_NOTICE -> TimerNoticeViewHolder(inflateView(parent, R.layout.timer_notice), listener)
 
             else -> return EmptyViewHolder(View(parent.context))
         }
@@ -339,6 +345,18 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                         is ProfileViewHolder -> holder.bind(message, displayDateHeader, isSelected, message.subType)
                         is ClubCardViewHolder -> holder.bind(message, displayDateHeader, isSelected)
                         is ReceivingViewHolder -> holder.bind(message, displayDateHeader)
+
+                        is TimerNoticeViewHolder -> {
+                            if (message.fromUserId == MySelf.userId()) {
+                                holder.bind(message, displayDateHeader, isSelected, null)
+                            } else {
+                                lifecycleOwner.lifecycleScope.launch {
+                                    val senderName = repository.getPeerName(message.messageId)
+                                        ?: holder.itemView.context.getString(R.string.member)
+                                    holder.bind(message, displayDateHeader, isSelected, senderName)
+                                }
+                            }
+                        }
 
                         is GroupTextViewHolder -> {
                             lifecycleOwner.lifecycleScope.launch {
@@ -519,7 +537,9 @@ class MessagesAdapter(private val listener: OnItemClickListener,
         if (position != -1) {
             val message = getItem(position)
             if (message != null) {
-                val selectedMessage = arrayOf(messageId, message.type, message.uri)
+                // A change line selects as its own kind, so the selection menu offers delete only.
+                val kind = if (DisappearingTimer.isNotice(message)) DisappearingTimer.SELECTION_KIND else message.type
+                val selectedMessage = arrayOf(messageId, kind, message.uri)
                 val existingIndex = selectedMessages.indexOfFirst { it[0] == messageId }
                 if (existingIndex != -1) {
                     selectedMessages.removeAt(existingIndex)
@@ -611,6 +631,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
         private const val TYPE_RECEIVING_GROUP = 39
         private const val TYPE_CLUB_IN = 40
         private const val TYPE_CLUB_OUT = 41
+        private const val TYPE_TIMER_NOTICE = 42
 
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Message>() {
             // Identity is the logical message, not the DB row. messageId carries a unique index,
@@ -669,7 +690,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
 
                 val message = getItem(position)
 
-                return if (message?.type == Type.MISSED_CALL) {
+                return if (message?.type == Type.MISSED_CALL || (message != null && DisappearingTimer.isNotice(message))) {
                     makeMovementFlags(0, 0)
                 } else {
                     val swipeFlags = ItemTouchHelper.RIGHT

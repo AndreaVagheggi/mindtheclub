@@ -43,6 +43,8 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -94,6 +96,8 @@ import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
 import com.bolimot.mindtheclub.functions.copyUri
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.DisappearingSweep
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.emptyString
 import com.bolimot.mindtheclub.functions.ensureCallPermissions
 import com.bolimot.mindtheclub.functions.extractUrl
@@ -165,6 +169,7 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomappbar.BottomAppBar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -461,6 +466,22 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         messageViewModel = ViewModelProvider(this, factory)[MessageViewModel::class.java]
 
         ViewModelProviderHolder.messageViewModel = messageViewModel
+
+        // Disappearing messages: while this chat is on screen, a message goes the moment its
+        // deadline passes, whatever WorkManager does in the background. Waits for the next
+        // deadline of this chat, sweeps, and waits again (the sweep changes the table, the query
+        // emits the following deadline). A chat with no deadline only listens.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                DisappearingSweep.observeNextExpiryForChat(applicationContext, remoteUserId)
+                    .collectLatest { next ->
+                        if (next == null) return@collectLatest
+                        val wait = next - System.currentTimeMillis()
+                        if (wait > 0) delay(wait)
+                        DisappearingSweep.sweep(applicationContext)
+                    }
+            }
+        }
 
         setContentView(R.layout.screen_chat)
 
@@ -1451,7 +1472,57 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
 
         menu?.findItem(R.id.action_search)?.isVisible = !isToggledMenu
 
+        // Disappearing messages: not in the selection menus, nor for Clubby, Note to self and
+        // the MTC team chat.
+        menu?.findItem(R.id.disappearing)?.isVisible =
+            !isToggledMenu && DisappearingTimer.isAvailableFor(remoteUserId)
+
         return true
+    }
+
+    /**
+     * Disappearing messages for this chat: Off, 24 hours, 7 days, 90 days (docs/disappearing-messages.md).
+     * The current value is read first; choosing it again changes nothing and announces nothing.
+     */
+    private fun showDisappearingDialog() {
+        val chatId = remoteUserId
+        lifecycleScope.launch {
+            val current = DisappearingTimer.current(applicationContext, chatId)
+            val choices = DisappearingTimer.choices()
+
+            val view = layoutInflater.inflate(R.layout.dialog_disappearing, null)
+            val group = view.findViewById<RadioGroup>(R.id.disappearing_choices)
+            choices.forEachIndexed { index, seconds ->
+                group.addView(RadioButton(this@ChatScreen).apply {
+                    id = View.generateViewId()
+                    tag = index
+                    text = DisappearingTimer.choiceLabel(this@ChatScreen, seconds)
+                    isChecked = seconds == current
+                })
+            }
+
+            MaterialAlertDialogBuilder(this@ChatScreen)
+                .setTitle(R.string.disappearing_menu)
+                .setView(view)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save) { _, _ ->
+                    val checked = group.findViewById<RadioButton>(group.checkedRadioButtonId)
+                    val chosen = (checked?.tag as? Int)?.let { choices.getOrNull(it) }
+                        ?: return@setPositiveButton
+                    if (chosen == current) return@setPositiveButton
+                    lifecycleScope.launch {
+                        try {
+                            DisappearingTimer.setByMe(applicationContext, chatId, chosen) { line ->
+                                messageViewModel.insert(line)
+                            }
+                        } catch (e: Exception) {
+                            debugLine("ChatScreen", "Disappearing timer change failed: ${e.message}")
+                        }
+                    }
+                }
+                .setCancelable(true)
+                .show()
+        }
     }
 
     /**
@@ -1634,6 +1705,11 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
 
             R.id.calendar -> {
                 toggleDateNavigator()
+                true
+            }
+
+            R.id.disappearing -> {
+                showDisappearingDialog()
                 true
             }
 
@@ -2219,7 +2295,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         messagesAdapter.toggleSelection(message.messageId)
         if (messagesAdapter.isAnyMessageSelected()) {
             toggleMenu(true)
-            if (isFirstClick && message.type != Type.MISSED_CALL) {
+            if (isFirstClick && message.type != Type.MISSED_CALL && !DisappearingTimer.isNotice(message)) {
                 lifecycleScope.launch {
                     val showRequestContact = if (message.chatGroupId != null) {
                         val senderId = message.originalSenderId ?: message.fromUserId
@@ -2257,6 +2333,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         }
         menu?.findItem(R.id.action_search)?.icon?.setTint(android.graphics.Color.BLACK)
         menu?.findItem(R.id.calendar)?.icon?.setTint(android.graphics.Color.BLACK)
+        menu?.findItem(R.id.disappearing)?.icon?.setTint(android.graphics.Color.BLACK)
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -2298,6 +2375,8 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             Type.WEB -> R.menu.chat_drfsc
             Type.AUDIO -> R.menu.chat_drfsx
             Type.MISSED_CALL -> R.menu.chat_dxxxx
+            // A disappearing messages change line: delete only, like a missed call.
+            DisappearingTimer.SELECTION_KIND -> R.menu.chat_dxxxx
 
             else -> {
                 if(isFileType(types.first())){
@@ -2849,7 +2928,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                     val identity = MemberProfileExchange.resolve(applicationContext, senderId, groupId)
                     MemberCard.request(
                         this@ChatScreen, senderId,
-                        identity.name ?: getString(R.string.member), identity.bio
+                        identity.name ?: getString(R.string.member), identity.bio, identity.picture
                     )
                 }
             }

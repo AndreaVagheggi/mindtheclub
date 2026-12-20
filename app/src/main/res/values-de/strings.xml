@@ -552,4 +552,29 @@
     <string name="club_share_with_contact">Mit einem Kontakt teilen</string>
     <string name="club_view_details">Club-Details ansehen</string>
     <string name="club_more_options">Weitere Optionen</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Selbstlöschende Nachrichten</string>
+    <string name="disappearing_dialog_body">Neue Nachrichten in diesem Chat verschwinden nach der gewählten Zeit. Wer im Chat ist, kann sie bis dahin trotzdem speichern oder weiterleiten.</string>
+    <string name="disappearing_off">Aus</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Du hast selbstlöschende Nachrichten aktiviert. Neue Nachrichten verschwinden %1$s nach dem Senden aus diesem Chat.</string>
+    <string name="disappearing_notice_on_other">%1$s hat selbstlöschende Nachrichten aktiviert. Neue Nachrichten verschwinden %2$s nach dem Senden aus diesem Chat.</string>
+    <string name="disappearing_notice_off_me">Du hast selbstlöschende Nachrichten deaktiviert.</string>
+    <string name="disappearing_notice_off_other">%1$s hat selbstlöschende Nachrichten deaktiviert.</string>
+    <string name="disappearing_preview_on">Selbstlöschende Nachrichten: %1$s</string>
+    <string name="disappearing_preview_off">Selbstlöschende Nachrichten: aus</string>
+    <string name="disappearing_legacy_on">Ich habe in diesem Chat selbstlöschende Nachrichten aktiviert: Neue Nachrichten verschwinden %1$s nach dem Senden. Aktualisiere MindTheClub, damit sie auch auf deinem Telefon verschwinden.</string>
+    <string name="disappearing_legacy_off">Ich habe in diesem Chat selbstlöschende Nachrichten deaktiviert.</string>
 </resources>

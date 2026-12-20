@@ -551,4 +551,26 @@
     <string name="club_share_with_contact">Bagikan ke kontak</string>
     <string name="club_view_details">Lihat detail klub</string>
     <string name="club_more_options">Opsi lainnya</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Pesan sementara</string>
+    <string name="disappearing_dialog_body">Pesan baru di obrolan ini akan hilang setelah waktu yang dipilih. Siapa pun di obrolan tetap bisa menyimpan atau meneruskannya sebelum itu.</string>
+    <string name="disappearing_off">Nonaktif</string>
+    <plurals name="disappearing_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="other">%1$d menit</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Kamu mengaktifkan pesan sementara. Pesan baru akan hilang dari obrolan ini %1$s setelah dikirim.</string>
+    <string name="disappearing_notice_on_other">%1$s mengaktifkan pesan sementara. Pesan baru akan hilang dari obrolan ini %2$s setelah dikirim.</string>
+    <string name="disappearing_notice_off_me">Kamu menonaktifkan pesan sementara.</string>
+    <string name="disappearing_notice_off_other">%1$s menonaktifkan pesan sementara.</string>
+    <string name="disappearing_preview_on">Pesan sementara: %1$s</string>
+    <string name="disappearing_preview_off">Pesan sementara: nonaktif</string>
+    <string name="disappearing_legacy_on">Saya mengaktifkan pesan sementara di obrolan ini: pesan baru akan hilang %1$s setelah dikirim. Perbarui MindTheClub agar pesan juga hilang di ponselmu.</string>
+    <string name="disappearing_legacy_off">Saya menonaktifkan pesan sementara di obrolan ini.</string>
 </resources>

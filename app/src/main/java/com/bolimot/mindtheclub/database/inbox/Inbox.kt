@@ -30,4 +30,6 @@ data class Inbox(
     val chatGroupId: String? = null,
     val originalSenderId: String? = null,
     val contentKey: String = "",
+    // Disappearing messages: the timer the sender attached, copied from the wire. Null when absent.
+    val expireAfter: Long? = null,
 )

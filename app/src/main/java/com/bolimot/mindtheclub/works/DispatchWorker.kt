@@ -13,6 +13,7 @@ import com.bolimot.mindtheclub.dataModels.RTCClientResult
 import com.bolimot.mindtheclub.functions.AndroidState
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
 import com.bolimot.mindtheclub.functions.ContentServeQueue
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.PendingMessageTracker
 import com.bolimot.mindtheclub.functions.batchTablesExists
 import com.bolimot.mindtheclub.functions.debugLine
@@ -136,6 +137,17 @@ class DispatchWorker(
 
         if (CancelledTransferRegistry.isCancelled(applicationContext, messageId)) {
             debugLine("DispatchWorker", "Transfer $messageId was cancelled, dropping dispatch")
+            deleteBatchTables(messageId)
+            PendingMessageTracker.remove(applicationContext, messageId, toUserId)
+            finishServing(serveContentId, toUserId)
+            return Result.success()
+        }
+
+        // Disappearing messages: past its deadline, the same exit as a cancelled transfer.
+        // Read from the batch rows; tables without a timer, or built by an older version, never
+        // match.
+        if (DisappearingSweep.batchIsPastDeadline(messageId)) {
+            debugLine("DispatchWorker", "$messageId is past its disappearing deadline, dropping dispatch")
             deleteBatchTables(messageId)
             PendingMessageTracker.remove(applicationContext, messageId, toUserId)
             finishServing(serveContentId, toUserId)

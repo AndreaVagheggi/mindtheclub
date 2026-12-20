@@ -552,4 +552,29 @@
     <string name="club_share_with_contact">Compartir con un contacto</string>
     <string name="club_view_details">Ver detalles del club</string>
     <string name="club_more_options">Más opciones</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Mensajes temporales</string>
+    <string name="disappearing_dialog_body">Los mensajes nuevos de este chat desaparecerán después del tiempo elegido. Cualquiera en el chat puede guardarlos o reenviarlos antes.</string>
+    <string name="disappearing_off">Desactivados</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Activaste los mensajes temporales. Los mensajes nuevos desaparecerán de este chat %1$s después de enviarse.</string>
+    <string name="disappearing_notice_on_other">%1$s activó los mensajes temporales. Los mensajes nuevos desaparecerán de este chat %2$s después de enviarse.</string>
+    <string name="disappearing_notice_off_me">Desactivaste los mensajes temporales.</string>
+    <string name="disappearing_notice_off_other">%1$s desactivó los mensajes temporales.</string>
+    <string name="disappearing_preview_on">Mensajes temporales: %1$s</string>
+    <string name="disappearing_preview_off">Mensajes temporales: desactivados</string>
+    <string name="disappearing_legacy_on">Activé los mensajes temporales en este chat: los mensajes nuevos desaparecerán %1$s después de enviarse. Actualiza MindTheClub para que también desaparezcan en tu teléfono.</string>
+    <string name="disappearing_legacy_off">Desactivé los mensajes temporales en este chat.</string>
 </resources>

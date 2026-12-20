@@ -140,6 +140,10 @@ interface InboxDao{
     @Query("DELETE FROM Inbox WHERE contentKey = :contentKey")
     suspend fun deleteByContent(contentKey: String): Int
 
+    /** Disappearing messages: every hop id under which chunks of one content are filed. */
+    @Query("SELECT DISTINCT messageId FROM Inbox WHERE contentKey = :contentKey")
+    suspend fun getMessageIdsForContentKey(contentKey: String): List<String>
+
     /**
      * Every id under which leftover chunks of [chatId] are filed: the hop messageId AND the
      * groupId (the original message id), because the pending trackers are keyed on the latter

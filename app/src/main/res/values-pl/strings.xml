@@ -553,4 +553,35 @@
     <string name="club_share_with_contact">Udostępnij kontaktowi</string>
     <string name="club_view_details">Zobacz szczegóły klubu</string>
     <string name="club_more_options">Więcej opcji</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Znikające wiadomości</string>
+    <string name="disappearing_dialog_body">Nowe wiadomości w tym czacie znikną po wybranym czasie. Każdy w czacie może je wcześniej zapisać lub przekazać dalej.</string>
+    <string name="disappearing_off">Wyłączone</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d godzinę</item>
+        <item quantity="few">%1$d godziny</item>
+        <item quantity="many">%1$d godzin</item>
+        <item quantity="other">%1$d godziny</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minutę</item>
+        <item quantity="few">%1$d minuty</item>
+        <item quantity="many">%1$d minut</item>
+        <item quantity="other">%1$d minuty</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Znikające wiadomości zostały przez Ciebie włączone. Nowe wiadomości znikną z tego czatu %1$s po wysłaniu.</string>
+    <string name="disappearing_notice_on_other">Znikające wiadomości włączone przez: %1$s. Nowe wiadomości znikną z tego czatu %2$s po wysłaniu.</string>
+    <string name="disappearing_notice_off_me">Znikające wiadomości zostały przez Ciebie wyłączone.</string>
+    <string name="disappearing_notice_off_other">Znikające wiadomości wyłączone przez: %1$s.</string>
+    <string name="disappearing_preview_on">Znikające wiadomości: %1$s</string>
+    <string name="disappearing_preview_off">Znikające wiadomości: wyłączone</string>
+    <string name="disappearing_legacy_on">W tym czacie są teraz włączone znikające wiadomości: nowe wiadomości znikną %1$s po wysłaniu. Zaktualizuj MindTheClub, aby znikały także na Twoim telefonie.</string>
+    <string name="disappearing_legacy_off">W tym czacie wyłączono znikające wiadomości.</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.GroupSeenTracker
 import com.bolimot.mindtheclub.functions.IncomingPendingTracker
 import com.bolimot.mindtheclub.functions.PendingMessageTracker
@@ -170,6 +171,11 @@ class PendingRetryWorker(
 
     override suspend fun doWork(): Result {
         DeliveryHealth.recordHeartbeat(applicationContext)
+
+        // Disappearing messages: a safety net for the sweep's own worker, and it runs FIRST so
+        // that nothing below announces or asks for content already past its deadline. Does
+        // nothing when no message has a deadline.
+        DisappearingSweep.sweep(applicationContext)
 
         retryOutgoing()
         retryIncoming()
