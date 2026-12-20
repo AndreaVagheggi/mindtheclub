@@ -552,7 +552,9 @@
 
     <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
     <string name="disappearing_menu">Messaggi effimeri</string>
-    <string name="disappearing_dialog_body">I nuovi messaggi di questa chat spariranno dopo il tempo scelto. Chiunque sia nella chat può comunque salvarli o inoltrarli prima.</string>
+    <string name="disappearing_dialog_intro">I nuovi messaggi di questa chat spariranno dopo il tempo scelto.</string>
+    <string name="disappearing_dialog_note">Chiunque sia nella chat può comunque salvarli o inoltrarli prima.</string>
+    <string name="disappearing_admin_only">Solo gli amministratori del gruppo possono cambiarlo.</string>
     <string name="disappearing_off">Disattivati</string>
     <plurals name="disappearing_days">
         <item quantity="one">%1$d giorno</item>

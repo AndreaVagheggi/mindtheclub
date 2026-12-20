@@ -556,7 +556,9 @@
 
     <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
     <string name="disappearing_menu">Znikające wiadomości</string>
-    <string name="disappearing_dialog_body">Nowe wiadomości w tym czacie znikną po wybranym czasie. Każdy w czacie może je wcześniej zapisać lub przekazać dalej.</string>
+    <string name="disappearing_dialog_intro">Nowe wiadomości w tym czacie znikną po wybranym czasie.</string>
+    <string name="disappearing_dialog_note">Każdy w czacie może je wcześniej zapisać lub przekazać dalej.</string>
+    <string name="disappearing_admin_only">Tylko administratorzy grupy mogą to zmienić.</string>
     <string name="disappearing_off">Wyłączone</string>
     <plurals name="disappearing_days">
         <item quantity="one">%1$d dzień</item>

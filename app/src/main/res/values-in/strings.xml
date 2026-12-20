@@ -554,7 +554,9 @@
 
     <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
     <string name="disappearing_menu">Pesan sementara</string>
-    <string name="disappearing_dialog_body">Pesan baru di obrolan ini akan hilang setelah waktu yang dipilih. Siapa pun di obrolan tetap bisa menyimpan atau meneruskannya sebelum itu.</string>
+    <string name="disappearing_dialog_intro">Pesan baru di obrolan ini akan hilang setelah waktu yang dipilih.</string>
+    <string name="disappearing_dialog_note">Siapa pun di obrolan tetap bisa menyimpan atau meneruskannya sebelum itu.</string>
+    <string name="disappearing_admin_only">Hanya admin grup yang bisa mengubah ini.</string>
     <string name="disappearing_off">Nonaktif</string>
     <plurals name="disappearing_days">
         <item quantity="other">%1$d hari</item>

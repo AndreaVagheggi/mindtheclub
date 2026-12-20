@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One choice of dialog_disappearing.xml: the label on the left, the round mark on the right,
+     the whole row tinted when chosen. The standard radio button is switched off twice on purpose:
+     android:button for the platform, app:buttonCompat for the AppCompat / Material style, which
+     would otherwise put the default one back on the left. -->
+<RadioButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/dialog_choice_bg"
+    android:button="@null"
+    android:drawableEnd="@drawable/dialog_radio"
+    android:drawablePadding="12dp"
+    android:gravity="start|center_vertical"
+    android:minHeight="44dp"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp"
+    android:textColor="@color/dialog_choice_text"
+    android:textSize="15sp"
+    app:buttonCompat="@null"
+    app:useMaterialThemeColors="false" />

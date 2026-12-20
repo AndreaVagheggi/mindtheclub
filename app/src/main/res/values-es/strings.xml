@@ -555,7 +555,9 @@
 
     <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
     <string name="disappearing_menu">Mensajes temporales</string>
-    <string name="disappearing_dialog_body">Los mensajes nuevos de este chat desaparecerán después del tiempo elegido. Cualquiera en el chat puede guardarlos o reenviarlos antes.</string>
+    <string name="disappearing_dialog_intro">Los mensajes nuevos de este chat desaparecerán después del tiempo elegido.</string>
+    <string name="disappearing_dialog_note">Cualquiera en el chat puede guardarlos o reenviarlos antes.</string>
+    <string name="disappearing_admin_only">Solo los administradores del grupo pueden cambiar esto.</string>
     <string name="disappearing_off">Desactivados</string>
     <plurals name="disappearing_days">
         <item quantity="one">%1$d día</item>

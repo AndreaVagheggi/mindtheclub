@@ -554,7 +554,9 @@
 
     <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
     <string name="disappearing_menu">Mensagens temporárias</string>
-    <string name="disappearing_dialog_body">As novas mensagens desta conversa vão desaparecer depois do tempo escolhido. Quem está na conversa ainda pode salvá-las ou encaminhá-las antes disso.</string>
+    <string name="disappearing_dialog_intro">As novas mensagens desta conversa vão desaparecer depois do tempo escolhido.</string>
+    <string name="disappearing_dialog_note">Quem está na conversa ainda pode salvá-las ou encaminhá-las antes disso.</string>
+    <string name="disappearing_admin_only">Só os administradores do grupo podem alterar isto.</string>
     <string name="disappearing_off">Desativadas</string>
     <plurals name="disappearing_days">
         <item quantity="one">%1$d dia</item>

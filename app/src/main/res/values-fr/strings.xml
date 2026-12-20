@@ -554,7 +554,9 @@
 
     <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
     <string name="disappearing_menu">Messages éphémères</string>
-    <string name="disappearing_dialog_body">Les nouveaux messages de cette discussion disparaîtront après la durée choisie. Les participants peuvent tout de même les enregistrer ou les transférer avant.</string>
+    <string name="disappearing_dialog_intro">Les nouveaux messages de cette discussion disparaîtront après la durée choisie.</string>
+    <string name="disappearing_dialog_note">Les participants peuvent tout de même les enregistrer ou les transférer avant.</string>
+    <string name="disappearing_admin_only">Seuls les administrateurs du groupe peuvent modifier ce réglage.</string>
     <string name="disappearing_off">Désactivés</string>
     <plurals name="disappearing_days">
         <item quantity="one">%1$d jour</item>

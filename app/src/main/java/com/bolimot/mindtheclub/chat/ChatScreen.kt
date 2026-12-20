@@ -92,6 +92,9 @@ import com.bolimot.mindtheclub.functions.getClubViewModel
 import com.bolimot.mindtheclub.functions.joinClubByLink
 import com.bolimot.mindtheclub.functions.parseClubInvite
 import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
+import com.bolimot.mindtheclub.dialogs.dialogInitialOf
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
 import com.bolimot.mindtheclub.functions.copyUri
@@ -109,6 +112,7 @@ import com.bolimot.mindtheclub.functions.Support
 import com.bolimot.mindtheclub.functions.PeerIdentityChange
 import com.bolimot.mindtheclub.functions.getMessageRepository
 import com.bolimot.mindtheclub.functions.getPeerViewModel
+import com.bolimot.mindtheclub.functions.isGroupAdmin
 import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bolimot.mindtheclub.functions.getPreference
 import com.bolimot.mindtheclub.database.reaction.ReactionManager
@@ -169,7 +173,6 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomappbar.BottomAppBar
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1483,45 +1486,87 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     /**
      * Disappearing messages for this chat: Off, 24 hours, 7 days, 90 days (docs/disappearing-messages.md).
      * The current value is read first; choosing it again changes nothing and announces nothing.
+     *
+     * The shared MtcDialog look (dialog_disappearing.xml), in the neutral colours of the admin
+     * dialog since the choice can be changed back: the chat's picture or initial with a timer
+     * badge, its name, one row per choice, Cancel and Save. Picture as the other MtcDialogs take
+     * it: the local row, shown only when it decodes, otherwise the initial stays.
+     *
+     * In a group only an admin changes it (one or more, roles from groups/{id}.members through
+     * isGroupAdmin). Anyone else, or anyone whose role cannot be read (offline with no cache),
+     * sees the current setting read only: rows disabled, the admin only line in the info box,
+     * Close instead of Cancel and no Save. This is the only gate: receiving phones accept a
+     * change from any member, because a phone that cannot read the roles would otherwise refuse
+     * an admin's change and the group would split on two timers.
      */
     private fun showDisappearingDialog() {
         val chatId = remoteUserId
         lifecycleScope.launch {
             val current = DisappearingTimer.current(applicationContext, chatId)
             val choices = DisappearingTimer.choices()
+            val canChange = !chatId.startsWith("group") || isGroupAdmin(chatId)
+            val picture = try {
+                getPeerViewModel().getPeer(chatId)?.picture
+            } catch (e: Exception) {
+                debugLine("ChatScreen", "Peer lookup for the disappearing dialog failed: ${e.message}")
+                null
+            }
+            if (isFinishing || isDestroyed) return@launch
 
-            val view = layoutInflater.inflate(R.layout.dialog_disappearing, null)
-            val group = view.findViewById<RadioGroup>(R.id.disappearing_choices)
-            choices.forEachIndexed { index, seconds ->
-                group.addView(RadioButton(this@ChatScreen).apply {
-                    id = View.generateViewId()
-                    tag = index
-                    text = DisappearingTimer.choiceLabel(this@ChatScreen, seconds)
-                    isChecked = seconds == current
-                })
+            val view = layoutInflater.inflate(R.layout.dialog_disappearing, null, false)
+            val dialog = AlertDialog.Builder(this@ChatScreen).setView(view).create()
+
+            view.findViewById<TextView>(R.id.disappearingName).text = name
+            view.findViewById<TextView>(R.id.dialogInitial).text = dialogInitialOf(name)
+            if (!picture.isNullOrBlank() && picture != NO_PICTURE) {
+                val pictureView = view.findViewById<ImageView>(R.id.disappearingPic)
+                try {
+                    pictureView.setImageURI(picture.toUri())
+                } catch (e: Exception) {
+                    debugLine("ChatScreen", "Disappearing dialog picture not readable: ${e.message}")
+                }
+                if (pictureView.drawable != null) pictureView.visibility = View.VISIBLE
             }
 
-            MaterialAlertDialogBuilder(this@ChatScreen)
-                .setTitle(R.string.disappearing_menu)
-                .setView(view)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.save) { _, _ ->
-                    val checked = group.findViewById<RadioButton>(group.checkedRadioButtonId)
-                    val chosen = (checked?.tag as? Int)?.let { choices.getOrNull(it) }
-                        ?: return@setPositiveButton
-                    if (chosen == current) return@setPositiveButton
-                    lifecycleScope.launch {
-                        try {
-                            DisappearingTimer.setByMe(applicationContext, chatId, chosen) { line ->
-                                messageViewModel.insert(line)
-                            }
-                        } catch (e: Exception) {
-                            debugLine("ChatScreen", "Disappearing timer change failed: ${e.message}")
+            val group = view.findViewById<RadioGroup>(R.id.disappearing_choices)
+            choices.forEachIndexed { index, seconds ->
+                val row = layoutInflater.inflate(
+                    R.layout.dialog_disappearing_choice, group, false
+                ) as RadioButton
+                row.id = View.generateViewId()
+                row.tag = index
+                row.text = DisappearingTimer.choiceLabel(this@ChatScreen, seconds)
+                row.isChecked = seconds == current
+                row.isEnabled = canChange
+                group.addView(row)
+            }
+
+            if (!canChange) {
+                view.findViewById<TextView>(R.id.disappearingNote).setText(R.string.disappearing_admin_only)
+                view.findViewById<TextView>(R.id.dialogCancel).setText(R.string.close)
+                view.findViewById<View>(R.id.dialogConfirm).visibility = View.GONE
+            }
+
+            view.findViewById<View>(R.id.dialogConfirm).setOnClickListener {
+                val checked = group.findViewById<RadioButton>(group.checkedRadioButtonId)
+                val chosen = (checked?.tag as? Int)?.let { choices.getOrNull(it) }
+                dialog.dismiss()
+                if (chosen == null || chosen == current) return@setOnClickListener
+                lifecycleScope.launch {
+                    try {
+                        DisappearingTimer.setByMe(applicationContext, chatId, chosen) { line ->
+                            messageViewModel.insert(line)
                         }
+                    } catch (e: Exception) {
+                        debugLine("ChatScreen", "Disappearing timer change failed: ${e.message}")
                     }
                 }
-                .setCancelable(true)
-                .show()
+            }
+            view.findViewById<View>(R.id.dialogCancel).setOnClickListener { dialog.dismiss() }
+
+            popInOnShow(dialog, view.findViewById(R.id.dialogHero))
+            dialog.show()
+            fitMtcDialogWindow(dialog)
         }
     }
 

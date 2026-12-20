@@ -555,7 +555,9 @@
 
     <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
     <string name="disappearing_menu">Selbstlöschende Nachrichten</string>
-    <string name="disappearing_dialog_body">Neue Nachrichten in diesem Chat verschwinden nach der gewählten Zeit. Wer im Chat ist, kann sie bis dahin trotzdem speichern oder weiterleiten.</string>
+    <string name="disappearing_dialog_intro">Neue Nachrichten in diesem Chat verschwinden nach der gewählten Zeit.</string>
+    <string name="disappearing_dialog_note">Wer im Chat ist, kann sie bis dahin trotzdem speichern oder weiterleiten.</string>
+    <string name="disappearing_admin_only">Nur Gruppenadmins können das ändern.</string>
     <string name="disappearing_off">Aus</string>
     <plurals name="disappearing_days">
         <item quantity="one">%1$d Tag</item>
