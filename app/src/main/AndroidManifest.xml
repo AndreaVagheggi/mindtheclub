@@ -17,6 +17,10 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
 
+    <!-- mtcx: the app holds its own push connection (push/PushConnectionService.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Group calls keep sending while the call screen is not on top. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
@@ -71,10 +75,30 @@
             android:exported="false"
             android:foregroundServiceType="phoneCall">
             <intent-filter>
-                <!-- mtcx: UnifiedPush instead of FCM, same service, same handler. -->
+                <!-- mtcx: UnifiedPush instead of FCM, same service, same handler. Only for who still
+                     comes from a distributor app; PushConnectionService binds to it directly. -->
                 <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- mtcx: the connection to our push server, instead of a distributor app. -->
+        <service
+            android:name=".push.PushConnectionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the connection that delivers messages and incoming calls on phones without Google Play Services" />
+        </service>
+
+        <receiver
+            android:name=".push.PushConnectionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".receiving.DataSyncService"

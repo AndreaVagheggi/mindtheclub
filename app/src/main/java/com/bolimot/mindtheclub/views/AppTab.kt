@@ -594,19 +594,25 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
      * Updating or outdated Play Services are left alone on purpose: transient, FCM often works
      * anyway, and a Play user must never see this by mistake.
      */
-    // mtcx: the wake-up is UnifiedPush, so what matters is a distributor, not Play Services.
+    // mtcx: nothing to install any more, the app receives by itself. Said once to whoever came
+    // from a distributor app (ntfy), which can now be removed; and since that app, not this one,
+    // was the one kept out of battery saving, the way to that screen.
     // Returns true when shown, like the Play version: the feedback prompt never stacks on it.
     private fun maybeShowNoPushServicesNotice(): Boolean {
         if (noPushNoticeShown) return false
-        if (com.bolimot.mindtheclub.push.UnifiedPushSetup.hasDistributor(this)) return false
+        if (!com.bolimot.mindtheclub.push.PushLines.consumeNotice(this)) return false
 
         noPushNoticeShown = true
-        debugLine("AppTab", "No UnifiedPush distributor installed, showing notice")
+        debugLine("AppTab", "Moved from a distributor app to our own push connection, telling the user")
         showMtcMessageDialog(
             this,
-            icon = R.drawable.error,
-            message = getString(R.string.no_push_distributor_body),
-            confirmText = R.string.close
+            icon = R.drawable.mtc_logo_icon,
+            tintIcon = false,
+            title = getString(R.string.push_builtin_title),
+            message = getString(R.string.push_builtin_body),
+            confirmText = R.string.onboarding_battery_open_settings,
+            onConfirm = { startActivity(Intent(this, BatteryHelpActivity::class.java)) },
+            cancelText = R.string.onboarding_battery_skip
         )
         return true
     }

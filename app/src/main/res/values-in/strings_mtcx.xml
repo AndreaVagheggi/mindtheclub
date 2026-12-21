@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- mtcx only (de-Google build). Kept apart from strings.xml so merges from main never conflict. -->
 <resources>
-    <string name="no_push_distributor_body">Untuk menerima pesan dan panggilan, pasang distributor UnifiedPush, misalnya ntfy, dari F-Droid, lalu buka aplikasi lagi.</string>
+    <string name="push_connection_channel">Koneksi</string>
+    <string name="push_connection_text">Siap menerima pesan</string>
+    <string name="push_builtin_title">ntfy tidak diperlukan lagi</string>
+    <string name="push_builtin_body">Sekarang MindTheClub menerima pesan dan panggilan sendiri. Jika kamu tidak memakai ntfy untuk aplikasi lain, kamu bisa menghapusnya. Jika sebelumnya ntfy dikecualikan dari penghemat baterai, lakukan hal yang sama untuk MindTheClub.</string>
 </resources>

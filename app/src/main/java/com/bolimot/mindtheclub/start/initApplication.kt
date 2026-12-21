@@ -44,8 +44,8 @@ suspend fun syncFirebaseTokenInBackground(myUserId: String) {
             return
         }
 
-        // mtcx: the "token" is the UnifiedPush endpoint. freshToken is the one the distributor
-        // gave us, storedToken the one last published; the rest of the logic is unchanged.
+        // mtcx: the "token" is the push endpoint. freshToken is the one we receive on now,
+        // storedToken the one last published; the rest of the logic is unchanged.
         val endpoint = PushEndpointStore.current()
         val freshToken = endpoint?.url
         val storedToken = PushEndpointStore.published()
@@ -99,8 +99,8 @@ suspend fun syncFirebaseTokenInBackground(myUserId: String) {
         }
 
         if (needsUpdate && endpoint == null) {
-            // No distributor answer yet: onNewEndpoint publishes as soon as it arrives.
-            debugLine("initFirebase", "State mismatch, but no UnifiedPush endpoint yet")
+            // Line not confirmed yet: PushConnectionService publishes as soon as it is.
+            debugLine("initFirebase", "State mismatch, but no push endpoint yet")
         } else if (needsUpdate && endpoint != null) {
             debugLine("initFirebase", "State mismatch detected. Updating Firestore...")
             val success = updateMyPushEndpoint(myUserId, endpoint)
@@ -122,7 +122,7 @@ suspend fun forceTokenSyncAfterRestore(userId: String) {
         // Play app's restore: the previous phone deactivates itself on its next start.
         val endpoint = PushEndpointStore.current()
         if (endpoint == null) {
-            debugLine("initFirebase", "Restore sync: no UnifiedPush endpoint yet, onNewEndpoint will publish")
+            debugLine("initFirebase", "Restore sync: no push endpoint yet, PushConnectionService will publish")
             return
         }
         val success = updateMyPushEndpoint(userId, endpoint)

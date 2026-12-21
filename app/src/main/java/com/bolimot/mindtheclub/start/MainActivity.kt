@@ -200,8 +200,8 @@ class MainActivity : BaseActivity() {
 
         val myUserId = initApplication()
 
-        // mtcx: pick the UnifiedPush distributor and register; the endpoint arrives in
-        // MyFirebaseMessagingService.onNewEndpoint and is published from there.
+        // mtcx: start our own push connection (PushConnectionService), which publishes this
+        // phone's address as soon as the server confirms it.
         com.bolimot.mindtheclub.push.UnifiedPushSetup.start(this)
 
         App.instance!!.applicationScope.launch(Dispatchers.IO) {

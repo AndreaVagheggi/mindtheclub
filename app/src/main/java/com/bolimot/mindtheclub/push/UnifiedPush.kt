@@ -28,15 +28,17 @@ import org.unifiedpush.android.connector.UnifiedPush
 import java.util.concurrent.TimeUnit
 
 /*
- * mtcx only: the wake-up channel is UnifiedPush instead of FCM.
+ * mtcx only: the wake-up channel is Web Push instead of FCM, received by the app itself.
  *
  * Flow:
- *   1. UnifiedPushSetup.start picks the distributor (ntfy, Sunup, ...) and registers,
- *      passing our VAPID public key.
- *   2. The distributor answers with an endpoint: MyFirebaseMessagingService.onNewEndpoint
- *      stores it here and publishes it with updateMyPushEndpoint.
- *   3. The mtc-fcm relay, finding no FCM token for us, posts to that endpoint through the
+ *   1. PushConnectionService holds a connection to our push server (PushConnectionService.kt)
+ *      and, once the server confirms it, publishes that address with updateMyPushEndpoint.
+ *   2. The mtc-fcm relay, finding no FCM token for us, posts to that address through the
  *      sendUnifiedPush Cloud Function; the message lands in the same handler FCM used.
+ *
+ * Until 2.60 the address came from a UnifiedPush distributor app (ntfy, Sunup, ...). Whoever
+ * comes from there keeps that address until ours is confirmed, then listens to both for two days
+ * (PushLines.startLegacyPeriod). The connector library is here only for them.
  *
  * The endpoint is a capability (whoever holds it can push to this phone), so it never goes
  * into users/{id}: the Cloud Function keeps it in pushEndpoints/{id}, which no client can
@@ -46,7 +48,7 @@ import java.util.concurrent.TimeUnit
 
 data class PushEndpointData(val url: String, val p256dh: String, val auth: String)
 
-/** The endpoint the distributor gave us, and the one last published to the server. */
+/** The endpoint we receive on now, and the one last published to the server. */
 object PushEndpointStore {
     private const val PREFS = "mtcx_push"
     private const val KEY_URL = "url"
@@ -168,7 +170,7 @@ class PushEndpointRefreshWorker(
         val context = applicationContext
         if (InstallationIdentity.isDeactivated(context)) return@withLock Result.success()
         val myUserId = MySelf.userId() ?: return@withLock Result.success()
-        // No endpoint yet: onNewEndpoint publishes it when the distributor answers.
+        // No endpoint yet: PushConnectionService publishes it when the server confirms the line.
         if (PushEndpointStore.current(context) == null) return@withLock Result.success()
         if (!isStale(context)) return@withLock Result.success()
 
@@ -235,38 +237,31 @@ suspend fun updateMyPushEndpoint(userId: String, endpoint: PushEndpointData?): B
 object UnifiedPushSetup {
     private const val TAG = "UnifiedPushSetup"
 
-    /** True when at least one UnifiedPush distributor (ntfy, Sunup, ...) is installed. */
-    fun hasDistributor(context: Context): Boolean = UnifiedPush.getDistributors(context).isNotEmpty()
+    @Volatile
+    private var registered = false
+
+    /** Called by MainActivity on every resume: idempotent. */
+    fun start(context: Context) {
+        val app = context.applicationContext
+        PushConnectionService.start(app)
+        PushConnectionReceiver.scheduleCheck(app)
+        PushWatchWorker.schedule(app)
+        PushEndpointRefreshWorker.schedule(app)
+        keepDistributor(app)
+    }
 
     /**
-     * Uses the distributor already chosen, else the system default; with a single
-     * distributor installed and no default, that one. Then registers with our VAPID key.
-     * Idempotent: the distributor answers a repeated registration with the same endpoint.
+     * Only for whoever is still reached through a distributor app, because our server has not
+     * answered yet: renews that registration once per process, as before. A distributor is never
+     * chosen any more, so a new installation does not get here.
      */
-    @Volatile
-    private var started = false
-
-    fun start(context: Context) {
-        // Once per process: MainActivity calls this on every resume, and with several
-        // distributors and no default the connector would reopen its chooser every time.
-        // Nothing installed yet: stay retryable, so reopening the app after installing a
-        // distributor (what the AppTab notice asks) registers straight away.
-        if (started || !hasDistributor(context)) return
-        started = true
-        PushEndpointRefreshWorker.schedule(context.applicationContext)
-        UnifiedPush.tryUseCurrentOrDefaultDistributor(context) { success ->
-            if (!success) {
-                val installed = UnifiedPush.getDistributors(context)
-                if (installed.size == 1) {
-                    UnifiedPush.saveDistributor(context, installed[0])
-                } else {
-                    debugLine(TAG, "No distributor selected (${installed.size} installed)")
-                    return@tryUseCurrentOrDefaultDistributor
-                }
-            }
-            debugLine(TAG, "Registering with ${UnifiedPush.getSavedDistributor(context)}")
-            // "default" is the connector's own default instance name (INSTANCE_DEFAULT).
-            UnifiedPush.register(context, "default", null, BuildConfig.VAPID_PUBLIC_KEY)
-        }
+    private fun keepDistributor(context: Context) {
+        if (registered) return
+        if (PushLines.isOurs(context, PushEndpointStore.current(context)?.url)) return
+        if (UnifiedPush.getSavedDistributor(context) == null) return
+        registered = true
+        debugLine(TAG, "Still on an external distributor, registering with it")
+        // "default" is the connector's own default instance name (INSTANCE_DEFAULT).
+        UnifiedPush.register(context, "default", null, BuildConfig.VAPID_PUBLIC_KEY)
     }
 }

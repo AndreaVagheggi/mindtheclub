@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Binder
 import android.os.Build
+import android.os.IBinder
 import android.os.PowerManager
 import androidx.concurrent.futures.await
 import androidx.core.app.NotificationCompat
@@ -101,6 +103,8 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import com.bolimot.mindtheclub.push.PushEndpointData
 import com.bolimot.mindtheclub.push.PushEndpointStore
+import com.bolimot.mindtheclub.push.PushLines
+import com.bolimot.mindtheclub.push.PushReceiver
 import com.bolimot.mindtheclub.push.updateMyPushEndpoint
 import org.unifiedpush.android.connector.FailedReason
 import org.unifiedpush.android.connector.PushService
@@ -112,7 +116,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 // mtcx: the class keeps its name and its whole body, so fixes merged from main apply as they
-// are. Only the entry points change: UnifiedPush (PushService) instead of FCM.
+// are. Only the entry points change: our own push connection (PushConnectionService, through
+// onBind) or, for whoever is still on a distributor app, UnifiedPush (PushService).
 class MyFirebaseMessagingService : PushService() {
 
     private val appScope by lazy { (applicationContext as App).applicationScope }
@@ -121,36 +126,48 @@ class MyFirebaseMessagingService : PushService() {
     /** Slack for a phone clock that disagrees with the server's. */
     private val CLOCK_GRACE_MS = 30_000L
 
-    /**
-     * A UnifiedPush message. Its content is the same map the Play app receives as FCM data,
-     * serialised as JSON by the sendUnifiedPush Cloud Function: toUserId in clear, the rest
-     * sealed to us. The connector has already removed the Web Push (RFC 8291) layer.
-     */
+    /** Messages from PushConnectionService, in this same process. */
+    private inner class LocalReceiver : Binder(), PushReceiver {
+        override fun receive(content: ByteArray) = receivePush(content)
+    }
+
+    override fun onBind(intent: Intent?): IBinder? =
+        if (intent?.action == PushReceiver.ACTION_LOCAL) LocalReceiver() else super.onBind(intent)
+
+    /** A message from a distributor app. The connector has already removed the Web Push layer. */
     override fun onMessage(message: PushMessage, instance: String) {
         if (!message.decrypted) {
             debugLine(tag, "UnifiedPush message not decrypted by the connector, dropping")
             return
         }
+        // The connector calls us from onServiceConnected, i.e. on the main thread. FCM called
+        // onMessageReceived on a background thread and the handler relies on it (runBlocking on
+        // a database read for PENDING), so it keeps running on one.
+        Thread({ receivePush(message.content) }, "UnifiedPushMessage").start()
+    }
+
+    /**
+     * One push. Its content is the same map the Play app receives as FCM data, serialised as
+     * JSON by the sendUnifiedPush Cloud Function: toUserId in clear, the rest sealed to us. The
+     * Web Push (RFC 8291) layer is already gone. Never on the main thread.
+     */
+    private fun receivePush(content: ByteArray) {
         val raw = try {
-            val json = JSONObject(String(message.content, Charsets.UTF_8))
+            val json = JSONObject(String(content, Charsets.UTF_8))
             val map = HashMap<String, String>()
             for (key in json.keys()) map[key] = json.getString(key)
             map
         } catch (e: Exception) {
-            debugLine(tag, "UnifiedPush message is not a data map: ${e.message}")
+            debugLine(tag, "Push message is not a data map: ${e.message}")
             return
         }
         if (isExpired(raw)) return
-
-        // The connector calls us from onServiceConnected, i.e. on the main thread. FCM called
-        // onMessageReceived on a background thread and the handler relies on it (runBlocking on
-        // a database read for PENDING), so it keeps running on one.
-        Thread({ onPushData(raw) }, "UnifiedPushMessage").start()
+        onPushData(raw)
     }
 
     /**
-     * FCM drops an expired message itself; a UnifiedPush distributor does not have to. ntfy
-     * keeps every message for 12 hours and delivers the lot, out of order, when the phone comes
+     * FCM drops an expired message itself; a push server does not have to. ntfy keeps every
+     * message for days (12 hours on ntfy.sh) and delivers the lot, out of order, when the phone comes
      * back: on 20 Sep 2026 a videoCall invitation rang three hours late, after the "close" that
      * ended it. sendUnifiedPush stamps upSentAt and upTtl, and what is past its time dies here,
      * exactly as Google would have dropped it.
@@ -174,6 +191,8 @@ class MyFirebaseMessagingService : PushService() {
             debugLine(tag, "UnifiedPush endpoint without Web Push keys, ignoring")
             return
         }
+        // Our own connection has taken over: a distributor never replaces its address.
+        if (PushLines.isOurs(applicationContext, PushEndpointStore.current()?.url)) return
         val data = PushEndpointData(endpoint.url, keys.pubKey, keys.auth)
         PushEndpointStore.setCurrent(data)
         // A repeated registration returns the same endpoint: nothing to publish then. Identity
@@ -189,17 +208,17 @@ class MyFirebaseMessagingService : PushService() {
     }
 
     /**
-     * Starting CallService from the background is allowed only while the distributor keeps us
-     * raised to the foreground (RAISE_TO_FOREGROUND), the way a high priority FCM does for the
-     * Play app. A distributor that does not do it makes Android refuse: that refusal must be
-     * visible in the log, it is the one reason an mtcx call would not ring.
+     * Starting CallService from the background is allowed while PushConnectionService runs (an
+     * app with a foreground service may start others), the way a high priority FCM allows it to
+     * the Play app. Without it, when PushWatchWorker collected the message, Android refuses: that
+     * refusal must be visible in the log, it is the one reason an mtcx call would not ring.
      */
     private fun startCallService(intent: Intent) {
         try {
             ContextCompat.startForegroundService(applicationContext, intent)
         } catch (e: Exception) {
             if (Build.VERSION.SDK_INT >= 31 && e is ForegroundServiceStartNotAllowedException) {
-                debugLine(tag, "CRITICAL: call service start denied, distributor did not raise us: ${e.message}")
+                debugLine(tag, "CRITICAL: call service start denied, push connection service not running: ${e.message}")
             } else {
                 debugLine(tag, "Failed to start call service: ${e.message}")
             }
@@ -213,6 +232,9 @@ class MyFirebaseMessagingService : PushService() {
     /** The distributor dropped us (uninstalled, or the user removed the app from it). */
     override fun onUnregistered(instance: String) {
         debugLine(tag, "UnifiedPush unregistered")
+        // The current address is ours, not the distributor's: withdrawing it would leave this
+        // phone unreachable.
+        if (PushLines.isOurs(applicationContext, PushEndpointStore.current()?.url)) return
         PushEndpointStore.setCurrent(null)
         appScope.launch {
             val myUserId = MySelf.userId() ?: return@launch
