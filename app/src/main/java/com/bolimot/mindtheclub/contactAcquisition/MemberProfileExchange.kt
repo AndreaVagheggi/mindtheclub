@@ -42,7 +42,7 @@ import java.io.File
  * sends them, peer to peer, to a fellow member who asks.
  *
  *  - resolve: contact first (Peer), then the stored member profile. A missing or stale one is
- *    asked for in the background, at most once every [ASK_COOLDOWN_MS] per member.
+ *    asked for in the background, at most once every [ASK_COOLDOWN_MS] per member and group.
  *  - ask: MEMBER_PROFILE_REQUEST to the member, content groupId.
  *  - serve: the member's phone checks that both are in that group, then sends a reduced profile
  *    (name, bio, picture at [PICTURE_SIZE] px; never privateId nor the Bluetooth MAC) as an
@@ -50,8 +50,8 @@ import java.io.File
  *    the usual ones.
  *  - receive: stored only when this phone asked for it and the sender is still not a contact.
  *
- * Display data only: no key is stored, nothing becomes a contact. A contact is still acquired
- * through MemberCard.
+ * Display data only: no key is stored, nothing becomes a contact. A contact is acquired with
+ * "Request contact", see MemberCard.
  */
 object MemberProfileExchange {
 
@@ -135,12 +135,19 @@ object MemberProfileExchange {
             !groupId.startsWith("group")
         ) return
 
-        // Twelve bubbles of the same sender bind at once: only the first one asks.
+        // Twelve bubbles of the same sender bind at once: only the first one asks. The cooldown is
+        // per group: a request that went unanswered elsewhere (the member had just left that group,
+        // so it was dropped as unrecognised) must not keep a new group showing "Member" for hours.
+        // The per member stamp is still written, for the accept window in receive().
         val prefs = context.getSharedPreferences(ASKED_PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
+        val groupKey = "$userId|$groupId"
         synchronized(this) {
-            if (now - prefs.getLong(userId, 0L) < ASK_COOLDOWN_MS) return
-            prefs.edit { putLong(userId, now) }
+            if (now - prefs.getLong(groupKey, 0L) < ASK_COOLDOWN_MS) return
+            prefs.edit {
+                putLong(groupKey, now)
+                putLong(userId, now)
+            }
         }
 
         if (getBlockedUserRepository(context).isBlocked(userId)) return

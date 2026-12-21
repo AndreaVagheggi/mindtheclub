@@ -31,6 +31,7 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.PeersAdapter
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.Support
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.chat.ChatScreen
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.peer.Peer
@@ -128,6 +129,15 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         updateDrift()
 
         syncGroupPictures()
+
+        // Disappearing messages: a chat preview must not show a message past its deadline. The
+        // rows are redrawn only when something actually expired.
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (DisappearingSweep.sweep(appContext) > 0 && isAdded) {
+                peersAdapter.notifyDataSetChanged()
+            }
+        }
     }
 
     override fun onPause() {
@@ -396,9 +406,9 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
         view.findViewById<View>(R.id.emptyAddFriend).setOnClickListener { openInvite() }
 
         view.findViewById<View>(R.id.emptyCreateGroup).setOnClickListener { openCreateGroup() }
-        // Not built yet: clubs.
+        // AppTab moves to the Clubs tab by itself once the new club is saved.
         view.findViewById<View>(R.id.emptyCreateClub).setOnClickListener {
-            showToast(getString(R.string.coming_soon), requireContext())
+            startActivity(android.content.Intent(requireContext(), com.bolimot.mindtheclub.views.AddClub::class.java))
         }
 
         view.findViewById<View>(R.id.emptySupport).apply {
@@ -452,6 +462,14 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
                 }
             }
         })
+
+        // A page of AppTab's ViewPager2 is attached after the window handed out its insets:
+        // ask again, or the navigation bar padding above is never applied.
+        androidx.core.view.ViewCompat.requestApplyInsets(view)
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = androidx.core.view.ViewCompat.requestApplyInsets(v)
+            override fun onViewDetachedFromWindow(v: View) {}
+        })
     }
 
     private fun openInvite() {
@@ -476,6 +494,7 @@ class PeersFragment : Fragment(), PeersAdapter.OnItemClickListener, BlockPeerDia
      * animates only when it appears, not on every load state the adapter emits.
      */
     private fun showEmptyState(show: Boolean) {
+        (activity as? com.bolimot.mindtheclub.views.AppTab)?.onNoContacts(show)
         if (show) closeFabMenu(animate = false)
         addContactButtonContainer.visibility = if (show) View.GONE else View.VISIBLE
         val target = if (show) View.VISIBLE else View.GONE

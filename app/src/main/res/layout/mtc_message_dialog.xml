@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A message or a question with one or two buttons, filled in by showMtcMessageDialog. Shared look:
+     MtcDialog styles in themes.xml. The buttons sit outside the scrolling part, so they stay in
+     sight on a small screen or with a large font. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/MtcDialog.Card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                style="@style/MtcDialog.Content"
+                android:paddingBottom="0dp">
+
+                <FrameLayout
+                    android:id="@+id/messageHero"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:background="@drawable/dialog_circle"
+                    android:backgroundTint="@color/dialog_chip_bg">
+
+                    <ImageView
+                        android:id="@+id/messageIcon"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/messageTitle"
+                    style="@style/MtcDialog.Title"
+                    android:accessibilityHeading="true"
+                    tools:targetApi="p" />
+
+                <TextView
+                    android:id="@+id/messageBody"
+                    style="@style/MtcDialog.Body"
+                    android:layout_marginTop="8dp" />
+
+                <!-- Rows of mtc_dialog_point.xml, added in code. -->
+                <LinearLayout
+                    android:id="@+id/messagePoints"
+                    style="@style/MtcDialog.InfoBox"
+                    android:backgroundTint="@color/empty_state_page"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/messageFooter"
+                    style="@style/MtcDialog.Body"
+                    android:layout_marginTop="12dp"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            android:id="@+id/dialogActions"
+            style="@style/MtcDialog.Actions"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="16dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogCancel"
+                style="@style/MtcDialog.TextButton"
+                android:text="@string/cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogConfirm"
+                style="@style/MtcDialog.FilledButton" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

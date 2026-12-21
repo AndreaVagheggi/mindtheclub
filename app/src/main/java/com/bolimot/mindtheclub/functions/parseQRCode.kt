@@ -37,6 +37,17 @@ fun parseQRCode(qr: String?): QRCodeData? {
 fun parseClubQRCode(qr: String?): QRClubCodeData? {
     if(qr.isNullOrEmpty()) return null
 
+    // Club-link form: https://www.mindtheclub.com/club?c=<clubId>&n=<club name> (buildClubLink),
+    // what club QR codes carry from now on. Legacy "mtcl;" codes, already printed or posted,
+    // are still accepted below.
+    if (qr.startsWith("https://") || qr.startsWith("http://")) {
+        val uri = qr.toUri()
+        if (uri.path?.trimEnd('/') != "/club") return null
+        val clubId = uri.getQueryParameter("c")
+        if (clubId.isNullOrEmpty()) return null
+        return QRClubCodeData(uri.getQueryParameter("n").orEmpty(), clubId, "")
+    }
+
     val parts = qr.split(";")
 
     if (parts.size == 4 && parts[0] == "mtcl") {

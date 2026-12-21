@@ -19,6 +19,7 @@ import com.bolimot.mindtheclub.functions.assembleChunksToTempFile
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
 import com.bolimot.mindtheclub.functions.computeSha256
 import com.bolimot.mindtheclub.functions.contentKeyOf
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.debugLine2
 import com.bolimot.mindtheclub.functions.deleteFile
@@ -201,7 +202,9 @@ suspend fun receiveText(messageId: String) {
             status = "",
             reaction = null,
             chatGroupId = inboxMessage.chatGroupId,
-            originalSenderId = inboxMessage.originalSenderId
+            originalSenderId = inboxMessage.originalSenderId,
+            // Disappearing messages: the timer as the sender attached it, null when absent.
+            expireAfter = inboxMessage.expireAfter
         )
 
         if(message.subType == SubType.REPLY) {
@@ -244,7 +247,25 @@ suspend fun receiveText(messageId: String) {
 
             propagateGroupMessage(MessageData.fromMessage(message).copy(messageId = messageId))
 
-            if(!chatScreenIsInForeground(message.fromUserId)){
+            // A change of the chat's disappearing messages timer: applied only once its line is
+            // saved, so the setting never changes without the chat showing it. It announces a
+            // setting, not a message, so it never notifies or plays a sound. The steps above
+            // (acknowledgement, seeder, relay) are the same as for any text, on purpose.
+            if (DisappearingTimer.isNotice(message)) {
+                val seconds = DisappearingTimer.noticeSeconds(message)
+                if (seconds != null) {
+                    DisappearingTimer.applyRemote(
+                        App.context(),
+                        chatId = message.chatGroupId ?: originalSender,
+                        seconds = seconds,
+                        since = message.date,
+                        changedBy = originalSender
+                    )
+                } else {
+                    debugLine("receiveText", "Disappearing timer change with an unreadable value ignored")
+                }
+                MessageReceivedNotification.markShown(message.messageId)
+            } else if(!chatScreenIsInForeground(message.fromUserId)){
                 MessageReceivedNotification.show(message)
             } else {
                 // Gia' letto a schermo: so a later relay echo or sendMe resend cannot
@@ -364,7 +385,9 @@ suspend fun receiveImages(messageId: String, content: String, text: String, from
             status = "",
             reaction = null,
             chatGroupId = inboxMessage.chatGroupId,
-            originalSenderId = originalSender
+            originalSenderId = originalSender,
+            // Disappearing messages: the timer as the sender attached it, null when absent.
+            expireAfter = inboxMessage.expireAfter
         )
 
         if(messageRepository.saveMessage(message, messageIn = true)){
@@ -372,7 +395,17 @@ suspend fun receiveImages(messageId: String, content: String, text: String, from
             inboxDao.deleteByContent(contentKey)
             ProcessedMessageCache.markProcessed(messageId)
 
+            // Disappearing messages: the album's images already sit in this app's private
+            // storage (extractImages); a message that will expire gets no copy in the gallery,
+            // and its media browser rows point at the private files.
+            val keepPrivate = DisappearingTimer.willExpire(context, inboxMessage)
+
             for (imageUri in uriList) {
+                if (keepPrivate) {
+                    val owner = inboxMessage.chatGroupId ?: inboxMessage.fromUserId
+                    imageRepository.insertImage(Image(0, messageKey, imageUri.toString(), inboxMessage.date, "", owner))
+                    continue
+                }
                 val tempFile = File(context.cacheDir, "temp_dedup_${imageUri.lastPathSegment}.jpg")
                 val copied = context.contentResolver.openInputStream(imageUri)?.use { input ->
                     tempFile.outputStream().use { output -> input.copyTo(output) }
@@ -527,7 +560,13 @@ suspend fun receiveObject(messageId: String, content: String, text: String, from
             val hashFileName = "$hash.$extension"
             val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/MindTheClub"
 
-            var finalUri = getExistingDownloadUriByHash(context, hashFileName, relativePath)
+            // Disappearing messages: kept in private storage instead of Downloads. Null (no
+            // timer, or the copy failed) leaves everything below exactly as before.
+            val privateUri = if (DisappearingTimer.willExpire(context, inboxMessage)) {
+                DisappearingTimer.privateCopy(context, tempFile, messageKey, extension)
+            } else null
+
+            var finalUri = privateUri ?: getExistingDownloadUriByHash(context, hashFileName, relativePath)
 
             if (finalUri == null) {
                 finalUri = saveFileToPublicDownloads(context, tempFile, hashFileName, mimeType)
@@ -569,7 +608,9 @@ suspend fun receiveObject(messageId: String, content: String, text: String, from
             status = "",
             reaction = null,
             chatGroupId = inboxMessage.chatGroupId,
-            originalSenderId = originalSender
+            originalSenderId = originalSender,
+            // Disappearing messages: the timer as the sender attached it, null when absent.
+            expireAfter = inboxMessage.expireAfter
         )
 
         if(messageRepository.saveMessage(message, messageIn = true)){
@@ -700,7 +741,13 @@ suspend fun receiveVideo(messageId: String, content: String, text: String, fromU
         val hashFileName = "$hash.mp4"
         val relativePath = "${Environment.DIRECTORY_MOVIES}/MindTheClub"
 
-        var finalUri = getExistingUriByHash(context, hashFileName, relativePath, isVideo = true)
+        // Disappearing messages: kept in private storage instead of the gallery. Null (no
+        // timer, or the copy failed) leaves everything below exactly as before.
+        val privateUri = if (DisappearingTimer.willExpire(context, inboxMessage)) {
+            DisappearingTimer.privateCopy(context, tempFile, messageKey, "mp4")
+        } else null
+
+        var finalUri = privateUri ?: getExistingUriByHash(context, hashFileName, relativePath, isVideo = true)
 
         if (finalUri == null) {
             finalUri = saveMediaToPublicStorage(context, tempFile, hashFileName, "video/mp4", isVideo = true)
@@ -739,7 +786,9 @@ suspend fun receiveVideo(messageId: String, content: String, text: String, fromU
             status = "",
             reaction = null,
             chatGroupId = inboxMessage.chatGroupId,
-            originalSenderId = originalSender
+            originalSenderId = originalSender,
+            // Disappearing messages: the timer as the sender attached it, null when absent.
+            expireAfter = inboxMessage.expireAfter
         )
 
         if(messageRepository.saveMessage(message, messageIn = true)){
@@ -875,7 +924,13 @@ suspend fun receiveImage(messageId: String, content: String, text: String, fromU
         val hashFileName = "$hash.$extension"
         val relativePath = "${Environment.DIRECTORY_PICTURES}/MindTheClub"
 
-        var finalUri = getExistingUriByHash(context, hashFileName, relativePath, isVideo = false)
+        // Disappearing messages: kept in private storage instead of the gallery. Null (no
+        // timer, or the copy failed) leaves everything below exactly as before.
+        val privateUri = if (DisappearingTimer.willExpire(context, inboxMessage)) {
+            DisappearingTimer.privateCopy(context, tempFile, messageKey, extension)
+        } else null
+
+        var finalUri = privateUri ?: getExistingUriByHash(context, hashFileName, relativePath, isVideo = false)
 
         if (finalUri == null) {
             // No duplicate, save the new file under the hash name
@@ -928,7 +983,9 @@ suspend fun receiveImage(messageId: String, content: String, text: String, fromU
             status = "",
             reaction = null,
             chatGroupId = inboxMessage.chatGroupId,
-            originalSenderId = originalSender
+            originalSenderId = originalSender,
+            // Disappearing messages: the timer as the sender attached it, null when absent.
+            expireAfter = inboxMessage.expireAfter
         )
 
         if (messageRepository.saveMessage(message, messageIn = true)) {

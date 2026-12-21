@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.openAppSettings
@@ -43,6 +44,10 @@ class OnboardingBatteryActivity : BaseActivity() {
         }
 
         setContentView(R.layout.activity_onboarding_battery)
+        OnboardingMotion.slideIn(this)
+        if (savedInstanceState == null) {
+            OnboardingMotion.stagger(OnboardingMotion.contentOf(findViewById<ViewGroup>(R.id.container)))
+        }
 
         findViewById<View>(R.id.openBatterySettings).setOnClickListener {
             sentToSettings = true

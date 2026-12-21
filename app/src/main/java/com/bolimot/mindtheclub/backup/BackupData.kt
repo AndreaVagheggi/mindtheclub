@@ -4,6 +4,7 @@ package com.bolimot.mindtheclub.backup
 
 import androidx.annotation.Keep
 import com.bolimot.mindtheclub.database.blockeduser.BlockedUser
+import com.bolimot.mindtheclub.database.chatTimer.ChatTimer
 import com.bolimot.mindtheclub.database.club.Club
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
@@ -52,4 +53,12 @@ data class BackupData(
     // and the restore queues it for activation on the new handset. Null for Play users and
     // in backups made before this field existed: both restore as before.
     val licenseCode: String? = null,
+    // The per contact "Audio and video calls" switch (functions/CallPermission): userIds with
+    // calls off on this phone, and those that told us theirs is off. Without them a restore
+    // would silently switch calls back on for club contacts. Empty in older backups.
+    val callsOffMine: List<String> = emptyList(),
+    val callsOffRemote: List<String> = emptyList(),
+    // Disappearing messages: each chat's timer setting (the messages themselves never go into a
+    // backup). Empty in older backups; an older version restoring a newer backup ignores it.
+    val chatTimers: List<ChatTimer> = emptyList(),
 )

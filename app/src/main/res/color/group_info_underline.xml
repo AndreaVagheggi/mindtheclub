@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Underline of the group name and description (GroupInfoField): a soft line at rest, the
+     header blue while typing. Only the admin sees it. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/empty_state_header_end" android:state_focused="true" />
+    <item android:color="#C8D3E0" />
+</selector>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A club without a picture, where it cannot be changed (list, member's view): the same
+     surface as the group avatar, centred "group" icon. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#607D8B" />
+            <size android:width="330dp" android:height="210dp" />
+        </shape>
+    </item>
+    <item
+        android:width="64dp"
+        android:height="64dp"
+        android:gravity="center"
+        android:drawable="@drawable/ic_group_white" />
+</layer-list>

@@ -7,6 +7,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.GroupSeenTracker
 import com.bolimot.mindtheclub.functions.IncomingPendingTracker
 import com.bolimot.mindtheclub.functions.PendingMessageTracker
@@ -23,15 +24,20 @@ import com.bolimot.mindtheclub.sending.notifyRemotePeer
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Notify
 import com.bolimot.mindtheclub.tools.Status
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 
 /**
  * Runs every 15 minutes. For each tracked pending message whose backoff has elapsed, re-sends
  * the `pending` FCM to the receiver.
  *
- * Entries are pruned after 14 days, and as soon as the contact they were addressed to is
- * deleted from the address book.
+ * Entries are pruned after 14 days, as soon as the contact they were addressed to is deleted
+ * from the address book, and, for a group entry, when its recipient is found to have left the
+ * group at the moment a retry falls due.
  */
 class PendingRetryWorker(
     context: Context,
@@ -71,6 +77,33 @@ class PendingRetryWorker(
             }
         }
 
+        /**
+         * A group entry whose recipient has left the group, or whose group no longer exists.
+         *
+         * Leaving deletes members.<userId> from groups/{id} (leaveGroupNow), but nothing tells
+         * the phones that still owe that member a group message: they kept announcing it every
+         * 4 hours for 14 days (White to Black, Dec 2026). Asked only when a retry is actually
+         * due, never on a skip pass, and from the server only, so a stale cache cannot drop a
+         * current member.
+         *
+         * Fails safe: no network, a Firestore error, or a document without a members map all
+         * answer false, and the entry is retried exactly as before.
+         */
+        private suspend fun hasLeftGroup(entry: PendingMessageTracker.PendingEntry): Boolean {
+            val groupId = entry.chatGroupId
+            if (groupId.isNullOrEmpty() || !groupId.startsWith("group")) return false
+            return try {
+                val doc = Firebase.firestore.collection("groups").document(groupId)
+                    .get(Source.SERVER).await()
+                if (!doc.exists()) return true
+                val members = doc.get("members") as? Map<*, *> ?: return false
+                !members.containsKey(entry.toUserId)
+            } catch (e: Exception) {
+                debugLine("PendingRetryWorker", "Membership check failed for ${entry.toUserId} in $groupId: ${e.message}")
+                false
+            }
+        }
+
         suspend fun retryAllNow(context: Context) {
             val entries = PendingMessageTracker.getAll(context)
             if (entries.isEmpty()) return
@@ -104,6 +137,12 @@ class PendingRetryWorker(
                     continue
                 }
 
+                if (hasLeftGroup(entry)) {
+                    PendingMessageTracker.remove(context, entry.messageId, entry.toUserId)
+                    debugLine("PendingRetryWorker", "Dropped pending for a member who left ${entry.chatGroupId}: ${entry.messageId} → ${entry.toUserId}")
+                    continue
+                }
+
                 debugLine("PendingRetryWorker", "App start retry: ${entry.messageId} → ${entry.toUserId}")
                 notifyRemotePeer(entry.toUserId, entry.messageKey, "pending")
                 PendingMessageTracker.updateRetry(context, entry)
@@ -132,6 +171,11 @@ class PendingRetryWorker(
 
     override suspend fun doWork(): Result {
         DeliveryHealth.recordHeartbeat(applicationContext)
+
+        // Disappearing messages: a safety net for the sweep's own worker, and it runs FIRST so
+        // that nothing below announces or asks for content already past its deadline. Does
+        // nothing when no message has a deadline.
+        DisappearingSweep.sweep(applicationContext)
 
         retryOutgoing()
         retryIncoming()
@@ -213,6 +257,12 @@ class PendingRetryWorker(
                             "retry #${entry.retryCount}, need ${backoffDelay / 60000}min, " +
                             "elapsed ${elapsed / 60000}min"
                 )
+                continue
+            }
+
+            if (hasLeftGroup(entry)) {
+                PendingMessageTracker.remove(applicationContext, entry.messageId, entry.toUserId)
+                debugLine("PendingRetryWorker", "Dropped pending for a member who left ${entry.chatGroupId}: ${entry.messageId} → ${entry.toUserId}")
                 continue
             }
 

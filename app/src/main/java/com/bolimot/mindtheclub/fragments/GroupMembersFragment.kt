@@ -10,6 +10,9 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -20,12 +23,16 @@ import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.adapters.MembersAdapter
 import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.dataModels.ReceivedRequest
+import com.bolimot.mindtheclub.dialogs.dialogInitialOf
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.peer.PeerRepository
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.resizeBitmap
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
+import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Notify
 import com.bolimot.mindtheclub.viewModel.PeerViewModel
@@ -34,6 +41,7 @@ import com.bolimot.mindtheclub.views.GroupMembersActivity
 import com.bolimot.mindtheclub.views.ImagesTab
 import com.bolimot.mindtheclub.views.PeerView
 import com.bumptech.glide.Glide
+import com.google.android.material.divider.MaterialDividerItemDecoration
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -78,6 +86,9 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
     private lateinit var groupDescriptionEditText: TextInputEditText
     private lateinit var groupDescriptionInputLayout: TextInputLayout
     private lateinit var membersLabel: View
+    private lateinit var groupHeaderPanel: View
+    private lateinit var membersCard: View
+    private lateinit var membersCount: TextView
 
     /** The description as last read from the group document. */
     private var groupDescription: String = ""
@@ -93,6 +104,9 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
 
     override fun onItemClick(request: ReceivedRequest) {
         debugLine("GroupMembers", "Member clicked: ${request.userId}")
+
+        // The "You" row is there to show the whole group: no profile to open, not selectable.
+        if (request.userId == localUserId) return
 
         if (membersAdapter.isAnyPeerSelected()) {
             membersAdapter.toggleSelection(request.userId)
@@ -113,6 +127,7 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
 
     override fun onItemLongClick(request: ReceivedRequest): Boolean {
         debugLine("GroupMembers", "Member long clicked")
+        if (request.userId == localUserId) return false
         membersAdapter.toggleSelection(request.userId)
         return true
     }
@@ -145,10 +160,21 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
         groupDescriptionEditText = view.findViewById(R.id.groupDescriptionEditText)
         groupDescriptionInputLayout = view.findViewById(R.id.groupDescriptionInputLayout)
         membersLabel = view.findViewById(R.id.membersLabel)
+        groupHeaderPanel = view.findViewById(R.id.groupHeaderPanel)
+        membersCard = view.findViewById(R.id.membersCard)
+        membersCount = view.findViewById(R.id.membersCount)
 
         view.findViewById<RecyclerView>(R.id.contactList).apply {
             layoutManager = LinearLayoutManager(context)
             adapter = membersAdapter
+            // Thin lines between rows, starting under the name as in Material lists.
+            addItemDecoration(
+                MaterialDividerItemDecoration(context, LinearLayoutManager.VERTICAL).apply {
+                    dividerColor = ContextCompat.getColor(context, R.color.dialog_chip_off_bg)
+                    dividerInsetStart = (68 * resources.displayMetrics.density).toInt()
+                    isLastItemDecorated = false
+                }
+            )
         }
 
         val peerRepository = PeerRepository(DatabaseProvider.provideDatabase(requireContext()).peerDao())
@@ -182,7 +208,7 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 }
                 val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(v.windowToken, 0)
-                view.findViewById<View>(R.id.constraintLayout)?.requestFocus()
+                view.findViewById<View>(R.id.membersContent)?.requestFocus()
                 true
             } else {
                 false
@@ -201,14 +227,19 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 saveGroupDescriptionIfChanged()
                 val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(v.windowToken, 0)
-                view.findViewById<View>(R.id.constraintLayout)?.requestFocus()
+                view.findViewById<View>(R.id.membersContent)?.requestFocus()
                 true
             } else {
                 false
             }
         }
         groupDescriptionEditText.setOnFocusChangeListener { _, hasFocus ->
+            groupDescriptionInputLayout.isCounterEnabled = hasFocus
             if (!hasFocus) saveGroupDescriptionIfChanged()
+        }
+        // The counters only matter while typing.
+        groupNameEditText.setOnFocusChangeListener { _, hasFocus ->
+            groupNameInputLayout.isCounterEnabled = hasFocus
         }
 
         setupFirestoreListener()
@@ -261,6 +292,20 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
 
                 groupNameEditText.setText(groupName)
                 groupNameEditText.isEnabled = isAdmin
+
+                // A rename by the admin reaches nobody else: save it on the local group row
+                // too, so the chat list and the chat title follow (as the description does).
+                val nameFromDoc = groupName.trim()
+                if (nameFromDoc.isNotEmpty()) {
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val local = viewModel.getPeer(groupId)
+                        if (local != null && local.name != nameFromDoc) {
+                            viewModel.updatePeerName(groupId, nameFromDoc)
+                            debugLine("GroupMembers", "Group renamed, local name updated")
+                        }
+                    }
+                }
+                showUnderline(groupNameInputLayout, isAdmin)
                 groupPicEditIcon.visibility = if (isAdmin) View.VISIBLE else View.GONE
 
                 val description = snapshot.getString("description").orEmpty()
@@ -278,12 +323,14 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                     groupDescriptionEditText.setText(description)
                 }
                 groupDescriptionEditText.isEnabled = isAdmin
+                showUnderline(groupDescriptionInputLayout, isAdmin)
                 groupDescriptionInputLayout.visibility =
                     if (isAdmin || description.isNotEmpty()) View.VISIBLE else View.GONE
                 (activity as? GroupMembersActivity)?.onGroupLoaded(groupName, isAdmin)
 
                 val memberUserIds = membersMap.keys.filter { it != localUserId }
                 currentMemberUserIds = memberUserIds
+                membersCount.text = membersMap.size.toString()
 
                 debugLine("GroupMembers", "Found ${memberUserIds.size} members (excluding self)")
 
@@ -311,8 +358,9 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
     private suspend fun showMembers() {
         val context = context?.applicationContext ?: return
         val fallbackName = getString(R.string.member)
+        val youLabel = getString(R.string.you)
         val roles = currentRoles
-        val membersList = withContext(Dispatchers.IO) {
+        val others = withContext(Dispatchers.IO) {
             currentMemberUserIds.map { userId ->
                 val identity = MemberProfileExchange.resolve(context, userId, groupId)
                 ReceivedRequest(
@@ -324,13 +372,31 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
                 )
             }
         }
-        if (isAdded) membersAdapter.submitList(membersList)
+        // This user first, as "You", so the list shows the whole group. MySelf holds the
+        // picture: we are not one of our own contacts.
+        val me = localUserId?.let { myId ->
+            ReceivedRequest(
+                userId = myId,
+                name = youLabel,
+                picture = MySelf.pictureUri()?.takeIf { it.isNotEmpty() && it != NO_PICTURE },
+                role = roles[myId]
+            )
+        }
+        if (isAdded) membersAdapter.submitList(listOfNotNull(me) + others)
     }
 
     private fun showHeader() {
-        groupPicContainer.visibility = View.VISIBLE
-        groupNameInputLayout.visibility = View.VISIBLE
+        groupHeaderPanel.visibility = View.VISIBLE
         membersLabel.visibility = View.VISIBLE
+        membersCard.visibility = View.VISIBLE
+    }
+
+    /** The underline says "you can edit this": the admin gets it, a member sees plain text,
+     *  like the name and bio on the contact screen. */
+    private fun showUnderline(field: TextInputLayout, editable: Boolean) {
+        val density = resources.displayMetrics.density
+        field.boxStrokeWidth = if (editable) (1 * density).toInt() else 0
+        field.boxStrokeWidthFocused = if (editable) (2 * density).toInt() else 0
     }
 
     private suspend fun uploadGroupPicture(imageUri: android.net.Uri) {
@@ -456,35 +522,93 @@ class GroupMembersFragment(private val groupId: String) : Fragment(), MembersAda
     }
 
     /**
-     * Grants admin rights to the selected members.
-     *
-     * The role map on the group document already carries one value per member ("admin" /
-     * "member"), so this is the same single field write addMembers does with a different value:
-     * no schema change, and several admins were always representable, semplicemente non c'era
-     * modo di crearli.
-     *
-     * A promoted member becomes a full admin, able to promote others in turn.
+     * The Admin button, after a confirmation (showAdminDialog):
+     *  - any selected member who is not an admin becomes one;
+     *  - when everyone selected is already an admin, the group's creator can take the rights
+     *    back. Nobody else can: an admin cannot demote another admin, and the creator, who is
+     *    never selectable (the "You" row), always stays an admin.
      */
-    fun promoteMembers(userIds: List<String>) {
+    fun changeAdminRights(userIds: List<String>) {
         val toPromote = userIds.filter { currentRoles[it] != "admin" }
-        if (toPromote.isEmpty()) {
-            showToast(getString(R.string.already_admin), requireContext())
-            membersAdapter.clearSelection()
+        if (toPromote.isNotEmpty()) {
+            showAdminDialog(toPromote, promote = true)
             return
         }
 
+        val founder = founderUserId
+        val toDemote = userIds.filter { it != founder }
+        if (founder == null || founder != localUserId || toDemote.isEmpty()) {
+            showToast(getString(R.string.group_admin_only_creator), requireContext())
+            membersAdapter.clearSelection()
+            return
+        }
+        showAdminDialog(toDemote, promote = false)
+    }
+
+    /**
+     * The MtcDialog confirmation, in the neutral colours of group_admin_dialog.xml: the member's
+     * picture or initial (the first one's, when several are selected), what is about to happen,
+     * their names and what it means. Cancel leaves the selection as it is.
+     */
+    private fun showAdminDialog(userIds: List<String>, promote: Boolean) {
+        val activity = activity ?: return
+        val rows = membersAdapter.currentList.filterNotNull().associateBy { it.userId }
+        val names = userIds.map { rows[it]?.name ?: getString(R.string.member) }
+        val first = rows[userIds.first()]
+
+        val view = layoutInflater.inflate(R.layout.group_admin_dialog, null, false)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(activity).setView(view).create()
+
+        view.findViewById<TextView>(R.id.dialogInitial).text = dialogInitialOf(names.first())
+        val picture = first?.picture
+        if (!picture.isNullOrBlank() && picture != NO_PICTURE) {
+            val pictureView = view.findViewById<ShapeableImageView>(R.id.adminPic)
+            try {
+                pictureView.setImageURI(picture.toUri())
+            } catch (e: Exception) {
+                debugLine("GroupMembers", "Admin dialog picture not readable: ${e.message}")
+            }
+            if (pictureView.drawable != null) pictureView.visibility = View.VISIBLE
+        }
+
+        val action = if (promote) R.string.group_admin_make else R.string.group_admin_remove
+        view.findViewById<TextView>(R.id.adminChip).setText(action)
+        view.findViewById<TextView>(R.id.adminNames).text = names.joinToString(", ")
+        view.findViewById<TextView>(R.id.adminInfo).setText(
+            if (promote) R.string.group_admin_make_info else R.string.group_admin_remove_info
+        )
+
+        val confirm = view.findViewById<TextView>(R.id.dialogConfirm)
+        confirm.setText(action)
+        confirm.setOnClickListener {
+            dialog.dismiss()
+            writeRoles(userIds, if (promote) "admin" else "member")
+        }
+        view.findViewById<View>(R.id.dialogCancel).setOnClickListener { dialog.dismiss() }
+
+        popInOnShow(dialog, view.findViewById(R.id.dialogHero))
+        dialog.show()
+        fitMtcDialogWindow(dialog)
+    }
+
+    /**
+     * The role map on the group document carries one value per member ("admin" / "member"), so
+     * granting or taking back admin rights is the same single field write addMembers does with
+     * a different value. A promoted member becomes a full admin, able to promote others in turn.
+     */
+    private fun writeRoles(userIds: List<String>, role: String) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val groupRef = db.collection("groups").document(groupId)
                 val updates = hashMapOf<String, Any>()
-                toPromote.forEach { userId ->
-                    updates["members.$userId"] = "admin"
+                userIds.forEach { userId ->
+                    updates["members.$userId"] = role
                 }
                 groupRef.update(updates).await()
 
-                debugLine("GroupMembers", "Promoted ${toPromote.size} member(s) to admin in group $groupId")
+                debugLine("GroupMembers", "Set ${userIds.size} member(s) to $role in group $groupId")
             } catch (e: Exception) {
-                debugLine("GroupMembers", "Error promoting members: ${e.message}")
+                debugLine("GroupMembers", "Error setting role $role: ${e.message}")
             }
 
             withContext(Dispatchers.Main) {

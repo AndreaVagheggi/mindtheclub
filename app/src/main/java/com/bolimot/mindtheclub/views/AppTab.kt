@@ -1,12 +1,8 @@
 package com.bolimot.mindtheclub.views
 
 import android.annotation.SuppressLint
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.PendingIntent.FLAG_ONE_SHOT
 import android.content.Intent
-import android.media.AudioAttributes
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -15,24 +11,27 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.NotificationCompat
-import androidx.core.app.TaskStackBuilder
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.billing.BillingManager
 import com.bolimot.mindtheclub.billing.SubscriptionCopy
 import com.bolimot.mindtheclub.billing.TrialManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.bolimot.mindtheclub.chat.SelectPeersForForward
 import com.bolimot.mindtheclub.contactAcquisition.acquiringNewContact
 import com.bolimot.mindtheclub.contactAcquisition.autoAcceptRequestDocument
 import com.bolimot.mindtheclub.contactAcquisition.isAutoInviteEnabled
+import com.bolimot.mindtheclub.contactAcquisition.isClubRequest
+import com.bolimot.mindtheclub.fragments.ClubsFragment
+import com.bolimot.mindtheclub.notifications.showNewContactRequestNotification
 import com.bolimot.mindtheclub.fragments.PeersFragment
 import com.bolimot.mindtheclub.dialogs.DeletePeerDialog
 import com.bolimot.mindtheclub.functions.deleteGroupNow
@@ -47,17 +46,23 @@ import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.BackupHealth
 import com.bolimot.mindtheclub.functions.PREF_NOTIF_BANNER_SNOOZE_UNTIL
 import com.bolimot.mindtheclub.functions.PREF_PENDING_INVITE_SEED
-import com.bolimot.mindtheclub.functions.GroupInvitesToAccept
 import com.bolimot.mindtheclub.functions.GroupJoinResult
 import com.bolimot.mindtheclub.functions.hasPendingGroupInvite
 import com.bolimot.mindtheclub.functions.joinGroupByInvite
 import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.functions.stashGroupInvite
 import com.bolimot.mindtheclub.functions.takePendingGroupInvite
+import com.bolimot.mindtheclub.functions.ClubJoinResult
+import com.bolimot.mindtheclub.functions.joinClubByLink
+import com.bolimot.mindtheclub.functions.stashClubInvite
+import com.bolimot.mindtheclub.functions.takePendingClubInvite
+import com.bolimot.mindtheclub.dialogs.ClubInviteDialog
 import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.functions.areNotificationsEnabled
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
+import com.bolimot.mindtheclub.functions.getClubViewModel
 import com.bolimot.mindtheclub.functions.getPeerDao
 import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.functions.getPreference
@@ -81,6 +86,8 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.badge.BadgeDrawable
 import com.google.android.material.badge.BadgeUtils
 import com.google.android.material.badge.ExperimentalBadgeUtils
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CoroutineScope
@@ -108,6 +115,16 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
     private var startedForCallOnly: Boolean = false
     private var isFirstLoad: Boolean = true
     private var isSearchOpen = false
+
+    /** The Clubs tab is in front: contacts hidden, search hidden. */
+    private var clubsTabShown = false
+
+    /** The contact list shows its welcome screen: no contacts at all. */
+    private var noContacts = false
+
+    /** Clubs on this phone, -1 until the database first answers. */
+    private var clubCount = -1
+
     private var searchResultsFragment: SearchResultsFragment? = null
 
     companion object {
@@ -119,6 +136,13 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
         private const val FEEDBACK_PROMPT_SHOWN_KEY = "feedbackPromptShown"
         private const val FEEDBACK_AFTER_DAYS = 10L
+
+        private const val STATE_CLUBS_TAB = "clubsTabShown"
+        private const val PAGE_CONTACTS = 0
+        private const val PAGE_CLUBS = 1
+
+        /** Brings the main screen up on the Clubs page: a club was just joined by its QR code. */
+        const val EXTRA_OPEN_CLUBS = "openClubs"
     }
 
     private fun getParameters(i: Intent){
@@ -193,8 +217,102 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         }
     }
 
+    // FragmentStateAdapter tags its fragments "f" + item id, and the ids are the positions.
     private fun peersFragment(): PeersFragment? =
-        supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? PeersFragment
+        supportFragmentManager.findFragmentByTag("f$PAGE_CONTACTS") as? PeersFragment
+
+    private fun clubsFragment(): ClubsFragment? =
+        supportFragmentManager.findFragmentByTag("f$PAGE_CLUBS") as? ClubsFragment
+
+    private fun tabPager(): ViewPager2 = findViewById(R.id.tabPager)
+
+    /** The two pages of the main screen. */
+    private class HomePagerAdapter(activity: FragmentActivity) : FragmentStateAdapter(activity) {
+        override fun getItemCount() = 2
+        override fun createFragment(position: Int): Fragment =
+            if (position == PAGE_CLUBS) ClubsFragment() else PeersFragment()
+    }
+
+    /**
+     * Contacts | Clubs, the standard way: a ViewPager2 swiped sideways, its TabLayout kept in step
+     * by TabLayoutMediator. Both pages stay alive, so neither reloads when the user swipes back.
+     */
+    private fun setupClubsTab(savedInstanceState: Bundle?) {
+        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
+        val pager = tabPager()
+        pager.adapter = HomePagerAdapter(this)
+        pager.offscreenPageLimit = 1
+        TabLayoutMediator(tabLayout, pager) { tab, position ->
+            tab.setText(if (position == PAGE_CLUBS) R.string.clubs else R.string.contacts)
+        }.attach()
+
+        val restoreClubs = savedInstanceState?.getBoolean(STATE_CLUBS_TAB) == true
+        if (restoreClubs) pager.setCurrentItem(PAGE_CLUBS, false)
+        showClubsTab(restoreClubs)
+
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                if ((position == PAGE_CLUBS) != clubsTabShown) showClubsTab(position == PAGE_CLUBS)
+            }
+        })
+
+        lifecycleScope.launch {
+            getClubViewModel().localClubIds.collect { ids ->
+                val before = clubCount
+                clubCount = ids.size
+                updateTabsVisibility()
+                // The first club, made from the welcome screen: show it where it lives.
+                if (before == 0 && clubCount > 0 && noContacts) openClubsTab()
+            }
+        }
+    }
+
+    /** Called by PeersFragment when its welcome screen (no contacts) appears or goes away. */
+    fun onNoContacts(none: Boolean) {
+        if (noContacts == none) return
+        noContacts = none
+        updateTabsVisibility()
+    }
+
+    /**
+     * No contacts and no clubs: the welcome screen already offers "Create a club", and the tabs
+     * would only lead to two empty pages. Shown while the clubs are not known yet, so a phone
+     * with contacts never sees them jump in.
+     */
+    private fun updateTabsVisibility() {
+        val show = !noContacts || clubCount != 0
+        findViewById<TabLayout>(R.id.tabLayout).visibility = if (show) View.VISIBLE else View.GONE
+        // No tabs, no swiping either: the welcome screen is the only page.
+        val pager = tabPager()
+        pager.isUserInputEnabled = show
+        if (!show && clubsTabShown) pager.setCurrentItem(PAGE_CONTACTS, false)
+    }
+
+    private fun showClubsTab(show: Boolean) {
+        if (show) {
+            // Nothing of the contact list may stay active behind the clubs.
+            if (isSearchOpen) closeSearch(findViewById(R.id.searchEditText))
+            peersFragment()?.let { contacts ->
+                if (contacts.isFabMenuOpen()) contacts.closeFabMenu(animate = false)
+                if (contacts.hasSelection()) contacts.clearSelection()
+            }
+        } else {
+            clubsFragment()?.closeFabMenu()
+        }
+
+        clubsTabShown = show
+        invalidateOptionsMenu()
+    }
+
+    /** Moves to the Clubs page, as after the first club is made from the welcome screen. */
+    fun openClubsTab() {
+        tabPager().currentItem = PAGE_CLUBS
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_CLUBS_TAB, clubsTabShown)
+    }
 
     override fun onPeerDeleted() {
         peersFragment()?.clearSelection()
@@ -299,14 +417,21 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
         supportActionBar?.title = getString(R.string.app_name)
 
-        if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, PeersFragment())
-                .commit()
-        }
+        // The contact list and the clubs are created by the pager's adapter.
+        setupClubsTab(savedInstanceState)
 
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                // On the Clubs tab back closes its menu, then returns to the contacts.
+                if (clubsTabShown) {
+                    val clubs = clubsFragment()
+                    if (clubs != null && clubs.isFabMenuOpen()) {
+                        clubs.closeFabMenu()
+                    } else {
+                        tabPager().currentItem = PAGE_CONTACTS
+                    }
+                    return
+                }
                 // Like WhatsApp: back first drops a selection, only then leaves the app.
                 val fragment = peersFragment()
                 if (fragment != null && fragment.isFabMenuOpen()) {
@@ -377,7 +502,9 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
             // Read before maybeConsumePendingInvite clears it: that dialog opens asynchronously.
             // Both always run: a group invite and a friend invite can be waiting together.
             val groupInvitePending = consumePendingGroupInvite()
-            val invitePending = groupInvitePending ||
+            // A club link waits for the next resume while a group invite is on screen.
+            val clubInvitePending = !groupInvitePending && consumePendingClubInvite()
+            val invitePending = groupInvitePending || clubInvitePending ||
                     !getPreference(PREF_PENDING_INVITE_SEED, this).isNullOrEmpty()
             maybeConsumePendingInvite()
 
@@ -413,12 +540,14 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
      */
     private fun maybeShowTrialStartedDialog(): Boolean {
         if (!TrialManager.consumeStartNotice(this)) return false
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.trial_started_title)
-            .setMessage(SubscriptionCopy.trialStartedBody(this))
-            .setPositiveButton(R.string.close, null)
-            .setCancelable(true)
-            .show()
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.mtc_logo_icon,
+            tintIcon = false,
+            title = getString(R.string.trial_started_title),
+            message = SubscriptionCopy.trialStartedBody(this),
+            confirmText = R.string.close
+        )
         return true
     }
 
@@ -445,15 +574,15 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         // Marked before showing: whatever happens next, it never comes back.
         setPreference(FEEDBACK_PROMPT_SHOWN_KEY, "true", this)
         debugLine("AppTab", "Feedback prompt shown, installed $days days ago")
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.feedback_prompt_title)
-            .setMessage(R.string.feedback_prompt_body)
-            .setPositiveButton(R.string.feedback_prompt_yes) { _, _ ->
-                openWebsitePage(this, "contact.html")
-            }
-            .setNegativeButton(R.string.feedback_prompt_no, null)
-            .setCancelable(true)
-            .show()
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.ic_sms_outline,
+            title = getString(R.string.feedback_prompt_title),
+            message = getString(R.string.feedback_prompt_body),
+            confirmText = R.string.feedback_prompt_yes,
+            onConfirm = { openWebsitePage(this, "contact.html") },
+            cancelText = R.string.feedback_prompt_no
+        )
     }
 
     /**
@@ -473,11 +602,12 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
         noPushNoticeShown = true
         debugLine("AppTab", "No UnifiedPush distributor installed, showing notice")
-        MaterialAlertDialogBuilder(this)
-            .setMessage(R.string.no_push_distributor_body)
-            .setPositiveButton(R.string.close, null)
-            .setCancelable(true)
-            .show()
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.error,
+            message = getString(R.string.no_push_distributor_body),
+            confirmText = R.string.close
+        )
         return true
     }
 
@@ -596,6 +726,29 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
      *  - A link opened with the app installed: GroupInviteDialog asks.
      *  - A group a contact added this user to, not confirmed yet: GroupInviteDialog asks.
      */
+    /**
+     * A club link, once onboarding is complete. Returns true when one is being handled.
+     *
+     *  - It came with the install: the person accepted by installing, so the club is joined
+     *    without asking and the Clubs tab opens on it.
+     *  - Opened with the app installed: ClubInviteDialog asks.
+     */
+    private fun consumePendingClubInvite(): Boolean {
+        if (MySelf.name().isNullOrEmpty()) return false
+        val invite = takePendingClubInvite(this) ?: return false
+        if (!invite.fromInstall) {
+            ClubInviteDialog.show(this, invite)
+            return true
+        }
+        lifecycleScope.launch {
+            val result = joinClubByLink(invite.clubId)
+            // Offline or Firestore unreachable: kept, tried again at the next resume.
+            if (result == ClubJoinResult.FAILED) stashClubInvite(this@AppTab, invite)
+            else ClubInviteDialog.showJoinResult(this@AppTab, result)
+        }
+        return true
+    }
+
     private fun consumePendingGroupInvite(): Boolean {
         if (MySelf.name().isNullOrEmpty()) return false
 
@@ -619,11 +772,6 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
             }
             return true
         }
-
-        if (GroupInvitesToAccept.next(this) != null) {
-            GroupInviteDialog.askPendingIfAny(this)
-            return true
-        }
         return false
     }
 
@@ -632,6 +780,8 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         setIntent(intent)
 
         getParameters(intent)
+
+        if (intent.getBooleanExtra(EXTRA_OPEN_CLUBS, false)) openClubsTab()
 
         debugLine("AppTab", "onCreate new Intent")
 
@@ -692,9 +842,9 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
                 selectedGroup?.let { group ->
                     val admin = selectedGroupAdmin
                     if (admin) {
-                        showDeleteGroupDialog(this) { runGroupExit(group.userId, true) }
+                        showDeleteGroupDialog(this, group.userId) { runGroupExit(group.userId, true) }
                     } else {
-                        showLeaveGroupDialog(this) { runGroupExit(group.userId, false) }
+                        showLeaveGroupDialog(this, group.userId) { runGroupExit(group.userId, false) }
                     }
                 }
                 return true
@@ -748,8 +898,10 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
     @androidx.annotation.OptIn(ExperimentalBadgeUtils::class)
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        // Off every icon first: see detachNewContactBadge.
+        detachNewContactBadge()
+
         if (selectedGroup != null) {
-            newContactBadge?.let { BadgeUtils.detachBadgeDrawable(it, toolbar, R.id.action_new_contacts) }
             // Empty until the admin check answers, so an admin is never offered "leave".
             if (selectedGroupChecked) {
                 menuInflater.inflate(R.menu.main_group_selected, menu)
@@ -762,8 +914,6 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         }
 
         if (selectedContact != null) {
-            // The badge is drawn over the add contact icon, which this menu does not have.
-            newContactBadge?.let { BadgeUtils.detachBadgeDrawable(it, toolbar, R.id.action_new_contacts) }
             menuInflater.inflate(R.menu.main_contact_selected, menu)
             menu?.findItem(R.id.action_delete_contact)?.icon?.setTint(android.graphics.Color.WHITE)
             menu?.findItem(R.id.action_forward_contact)?.icon?.setTint(android.graphics.Color.WHITE)
@@ -773,6 +923,8 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         menuInflater.inflate(R.menu.main, menu)
 
         menu?.findItem(R.id.action_search)?.icon?.setTint(android.graphics.Color.WHITE)
+        // Search looks through contacts and chats: not offered on the Clubs tab.
+        menu?.findItem(R.id.action_search)?.isVisible = !clubsTabShown
         menu?.findItem(R.id.action_options)?.icon?.setTint(android.graphics.Color.WHITE)
 
         if (newContactBadge == null) {
@@ -784,6 +936,26 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         updateBadgeCount()
 
         return true
+    }
+
+    /**
+     * The toolbar reuses its icon views when the menu is rebuilt. With search hidden (Clubs tab)
+     * the add contact icon takes the first view, so after going back to Contacts the view that
+     * carried the badge is the search icon, and the badge showed twice. Detaching by item id
+     * cannot find that stale copy, so it comes off every action view. Posted: it runs after the
+     * menu views are rebuilt and before the attach, which BadgeUtils posts as well.
+     */
+    @androidx.annotation.OptIn(ExperimentalBadgeUtils::class)
+    private fun detachNewContactBadge() {
+        val badge = newContactBadge ?: return
+        toolbar.post {
+            for (i in 0 until toolbar.childCount) {
+                val menuView = toolbar.getChildAt(i) as? androidx.appcompat.widget.ActionMenuView ?: continue
+                for (j in 0 until menuView.childCount) {
+                    BadgeUtils.detachBadgeDrawable(badge, menuView.getChildAt(j))
+                }
+            }
+        }
     }
 
     private fun setupRequestsListener() {
@@ -808,14 +980,17 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
                 // Auto invite mode: silently accept every incoming request instead of
                 // surfacing it on the New contact requests screen. Accepted requests are
-                // removed from Firestore, so the badge goes to 0.
-                if (isAutoInviteEnabled(this@AppTab)) {
-                    isFirstLoad = false
-                    requests.forEach { autoAcceptRequestDocument(it, this@AppTab) }
-                    return@launch
+                // removed from Firestore, so the badge goes to 0. Club requests are the
+                // exception: they always wait for the user, so only they are counted.
+                val waiting = if (isAutoInviteEnabled(this@AppTab)) {
+                    requests.filterNot { isClubRequest(it) }
+                        .forEach { autoAcceptRequestDocument(it, this@AppTab) }
+                    requests.filter { isClubRequest(it) }
+                } else {
+                    requests
                 }
 
-                val newCount = requests.size
+                val newCount = waiting.size
 
                 if (!isFirstLoad && requestCount == 0 && newCount == 1) {
                     showNewRequestNotification()
@@ -890,95 +1065,38 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
     }
 
     private fun showNewRequestNotification() {
-        val context = App.context()
-        val notificationManager = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "NewRequestNotification_v2"
-
-        if (notificationManager.getNotificationChannel(channelId) == null) {
-            // Remove the old channel: it may hold a stale numeric-ID sound URI
-            notificationManager.deleteNotificationChannel("NewRequestNotification")
-
-            val audioAttributes = AudioAttributes.Builder()
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .build()
-
-            // Name based URI: numeric R.raw ids shift between builds, and the channel stores
-            // the URI permanently at creation time.
-            val soundUri = ("android.resource://" + context.packageName + "/raw/notification_sound").toUri()
-
-            val channel = NotificationChannel(channelId, "New Request Channel", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Channel for new requests"
-                setSound(soundUri, audioAttributes)
-                setShowBadge(true)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val backStackIntent = Intent(context, AppTab::class.java)
-        val newRequestsIntent = Intent(context, NewPeersActivity::class.java)
-
-        val pendingIntent = TaskStackBuilder.create(context)
-            .addNextIntentWithParentStack(backStackIntent)
-            .addNextIntent(newRequestsIntent)
-            .getPendingIntent(FLAG_ONE_SHOT, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-
-        val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.mtc_logo_small_icon)
-            .setContentTitle(context.getString(R.string.new_contact_request))
-            .setContentText(context.getString(R.string.contact_request))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-
-        builder.setContentIntent(pendingIntent)
-
-        notificationManager.notify(137, builder.build())
+        showNewContactRequestNotification(App.context())
     }
 
     private fun showSearchResults(query: String) {
         val fragment = searchResultsFragment
+            ?: (supportFragmentManager.findFragmentByTag("search_results") as? SearchResultsFragment)
+                ?.also { searchResultsFragment = it }
             ?: SearchResultsFragment().also {
                 searchResultsFragment = it
                 supportFragmentManager.beginTransaction()
-                    .add(R.id.fragmentContainer, it, "search_results")
+                    .add(R.id.searchContainer, it, "search_results")
                     .commit()
                 // La transaction va eseguita prima di updateQuery
                 supportFragmentManager.executePendingTransactions()
             }
 
-        // PeersFragment nascosto, SearchResultsFragment visibile
-        supportFragmentManager.fragments.forEach { f ->
-            if (f is PeersFragment && !f.isHidden) {
-                supportFragmentManager.beginTransaction().hide(f).commit()
-            }
-            if (f is SearchResultsFragment && f.isHidden) {
-                supportFragmentManager.beginTransaction().show(f).commit()
-            }
-        }
+        // The results take the place of the pages, which cannot be swiped meanwhile.
+        tabPager().visibility = View.GONE
+        findViewById<View>(R.id.searchContainer).visibility = View.VISIBLE
 
         fragment.updateQuery(query)
     }
 
     private fun hideSearchResults() {
+        tabPager().visibility = View.VISIBLE
+        findViewById<View>(R.id.searchContainer).visibility = View.GONE
+
         val searchFragment = searchResultsFragment ?: return
 
         supportFragmentManager.beginTransaction()
             .remove(searchFragment)
             .commit()
         searchResultsFragment = null
-
-        // Show PeersFragment again
-        supportFragmentManager.fragments.forEach { f ->
-            if (f is PeersFragment && f.isHidden) {
-                supportFragmentManager.beginTransaction().show(f).commit()
-            }
-        }
-
-        // If no PeersFragment exists (shouldn't happen), re-add it
-        if (supportFragmentManager.fragments.none { it is PeersFragment }) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, PeersFragment())
-                .commit()
-        }
     }
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding shared-axis slide, going back: the previous screen returns from the left. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/decelerate_cubic">
+    <translate
+        android:duration="380"
+        android:fromXDelta="-8%"
+        android:toXDelta="0%" />
+    <alpha
+        android:duration="300"
+        android:startOffset="80"
+        android:fromAlpha="0.0"
+        android:toAlpha="1.0" />
+</set>

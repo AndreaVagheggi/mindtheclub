@@ -1,17 +1,23 @@
 package com.bolimot.mindtheclub.views
 
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.dialogs.dialogInitialOf
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getPreference
 import com.bolimot.mindtheclub.functions.saveBitmapFromUri
@@ -40,10 +46,17 @@ class OnboardingProfileActivity : BaseActivity() {
     private lateinit var container: View
     private lateinit var profilePic: ShapeableImageView
     private lateinit var imageEditIcon: ImageView
+    private lateinit var profileInitial: TextView
+    private lateinit var profileRing: OnboardingRingView
     private lateinit var bioEditText: TextInputEditText
     private lateinit var nextButton: ExtendedFloatingActionButton
 
     private var keyboardOpen = false
+
+    // A picture was picked on this screen. Its save runs in the background, so the preference
+    // can still be empty when onResume runs right after the picker closes: this keeps the
+    // initial from covering the new picture meanwhile.
+    private var pictureChosen = false
 
     private val getImageResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -51,6 +64,8 @@ class OnboardingProfileActivity : BaseActivity() {
                 val imageUri: Uri? = result.data?.data
 
                 imageUri?.let { uri ->
+                    pictureChosen = true
+                    showInitial(false)
                     // Show the pick right away; Glide decodes off the main thread.
                     Glide.with(this)
                         .load(uri)
@@ -99,6 +114,17 @@ class OnboardingProfileActivity : BaseActivity() {
         imageEditIcon = findViewById(R.id.imageEditIcon)
         bioEditText = findViewById(R.id.bioEditText)
         nextButton = findViewById(R.id.nextButton)
+        profileInitial = findViewById(R.id.profileInitial)
+        profileRing = findViewById(R.id.profileRing)
+
+        // The name typed on screen 1 already shows here, as the avatar's initial.
+        profileInitial.text = dialogInitialOf(getPreference(MySelf.NAME_KEY, this).orEmpty())
+
+        OnboardingMotion.slideIn(this)
+        if (savedInstanceState == null) {
+            OnboardingMotion.stagger(OnboardingMotion.contentOf(container as ViewGroup))
+            playAvatarIntro()
+        }
 
         // Hide "Next" while the soft keyboard is open (same approach as screen 1).
         container.viewTreeObserver.addOnGlobalLayoutListener {
@@ -160,8 +186,38 @@ class OnboardingProfileActivity : BaseActivity() {
                 .signature(ObjectKey(System.currentTimeMillis()))
                 .into(profilePic)
         }
+        showInitial(!pictureChosen && getPreference(MySelf.PICTURE_KEY, this).isNullOrEmpty())
 
         imageEditIcon.isClickable = true
+    }
+
+    /** The initial covers the grey placeholder until a picture is chosen. */
+    private fun showInitial(show: Boolean) {
+        profileInitial.visibility =
+            if (show && profileInitial.text.isNotEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /** The initial pops in and the ring draws itself around the avatar, once. */
+    private fun playAvatarIntro() {
+        if (!OnboardingMotion.enabled()) return
+        profileInitial.scaleX = 0f
+        profileInitial.scaleY = 0f
+        profileInitial.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setStartDelay(350L)
+            .setDuration(550L)
+            .setInterpolator(OvershootInterpolator(1.6f))
+            .start()
+
+        profileRing.progress = 0f
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            startDelay = 450L
+            duration = 1000L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { profileRing.progress = it.animatedValue as Float }
+            start()
+        }
     }
 
     override fun onPause() {

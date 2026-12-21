@@ -28,6 +28,7 @@ import com.bolimot.mindtheclub.contactAcquisition.isAutoInviteEnabled
 import com.bolimot.mindtheclub.crypto.KeyManager
 import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
 import com.bolimot.mindtheclub.dialogs.popInOnShow
+import com.bolimot.mindtheclub.dialogs.showClubbyDisclosure
 import com.bolimot.mindtheclub.functions.AppUpdater
 import com.bolimot.mindtheclub.functions.NoteToSelf
 import com.bolimot.mindtheclub.functions.Support
@@ -40,7 +41,6 @@ import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.transport.BluetoothToggle
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.launch
 
@@ -78,6 +78,13 @@ class OptionsActivity : BaseActivity() {
             startActivity(Intent(this, BatteryHelpActivity::class.java))
         }
 
+        findViewById<TextView>(R.id.howToUseText).apply {
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+        }
+        findViewById<LinearLayout>(R.id.howToUseRow).setOnClickListener {
+            openWebsitePage("how-to-guide.html")
+        }
+
         val autoInviteModeSwitch: SwitchMaterial = findViewById(R.id.autoInviteModeSwitch)
         autoInviteModeSwitch.isChecked = isAutoInviteEnabled(this)
         autoInviteModeSwitch.setOnCheckedChangeListener { _, isChecked ->
@@ -90,18 +97,16 @@ class OptionsActivity : BaseActivity() {
             if (isChecked) {
                 // Turning Clubby on always goes through the disclosure; the switch stays on only
                 // if the user accepts. Accepting here also covers the chat-open disclosure.
-                AlertDialog.Builder(this)
-                    .setTitle(R.string.assistant_enable_title)
-                    .setMessage(R.string.assistant_disclosure_text)
-                    .setCancelable(false)
-                    .setPositiveButton(R.string.assistant_enable_accept) { _, _ ->
+                showClubbyDisclosure(
+                    this,
+                    titleRes = R.string.assistant_enable_title,
+                    acceptRes = R.string.assistant_enable_accept,
+                    onAccept = {
                         setPreference(AiAssistant.DISCLOSURE_ACCEPTED_KEY, "true", this)
                         setPreference(AiAssistant.SHOW_CLUBBY_KEY, "true", this)
-                    }
-                    .setNegativeButton(R.string.cancel) { _, _ ->
-                        showClubbySwitch.isChecked = false
-                    }
-                    .show()
+                    },
+                    onDecline = { showClubbySwitch.isChecked = false }
+                )
             } else {
                 setPreference(AiAssistant.SHOW_CLUBBY_KEY, "false", this)
             }
@@ -311,6 +316,28 @@ class OptionsActivity : BaseActivity() {
     }
 
     @SuppressLint("SetTextI18n")
+    /** Version, update check, user id (selectable, to be copied) and the feedback page. */
+    private fun showAboutDialog() {
+        val view = layoutInflater.inflate(R.layout.about_dialog, null, false)
+        val dialog = AlertDialog.Builder(this).setView(view).create()
+
+        view.findViewById<TextView>(R.id.aboutVersion).text =
+            "${getString(R.string.version)} ${BuildConfig.VERSION_NAME}"
+        view.findViewById<TextView>(R.id.aboutUserId).text = MySelf.userId()
+        view.findViewById<MaterialButton>(R.id.aboutUpdate).apply {
+            setOnClickListener {
+                isEnabled = false
+                appUpdater.check { isEnabled = true }
+            }
+        }
+        view.findViewById<View>(R.id.aboutFeedback).setOnClickListener { openWebsitePage("contact.html") }
+        view.findViewById<View>(R.id.dialogConfirm).setOnClickListener { dialog.dismiss() }
+
+        popInOnShow(dialog, view.findViewById(R.id.aboutHero))
+        dialog.show()
+        fitMtcDialogWindow(dialog)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> {
@@ -327,10 +354,6 @@ class OptionsActivity : BaseActivity() {
             }
             R.id.black_list -> {
                 startActivity(Intent(this, BlackListActivity::class.java))
-                return true
-            }
-            R.id.how_to_guide -> {
-                openWebsitePage("how-to-guide.html")
                 return true
             }
             R.id.how_mtc_works -> {
@@ -360,86 +383,7 @@ class OptionsActivity : BaseActivity() {
                 return true
             }
             R.id.about -> {
-                val layout = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(0, 64, 0, 0)
-                }
-
-                val appName = TextView(this).apply {
-                    text = getString(R.string.app_name)
-                    textSize = 20f
-                    gravity = android.view.Gravity.CENTER
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                }
-
-                val versionLabel = TextView(this).apply {
-                    text = getString(R.string.version)
-                    textSize = 16f
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(0, 16, 0, 0)
-                }
-
-                val versionValue = TextView(this).apply {
-                    text = BuildConfig.VERSION_NAME
-                    textSize = 16f
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(0, 8, 0, 0)
-                }
-
-                val updateButton = MaterialButton(
-                    this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
-                ).apply {
-                    text = getString(R.string.update_check)
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = 24 }
-                    setOnClickListener {
-                        isEnabled = false
-                        appUpdater.check { isEnabled = true }
-                    }
-                }
-
-                val userIdLabel = TextView(this).apply {
-                    text = "User ID"
-                    textSize = 16f
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(0, 32, 0, 0)
-                }
-
-                val userIdValue = TextView(this).apply {
-                    text = MySelf.userId()
-                    textSize = 14f
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(0, 8, 0, 0)
-                    setTextIsSelectable(true)
-                }
-
-                val feedbackLink = TextView(this).apply {
-                    text = getString(R.string.about_feedback_link)
-                    textSize = 15f
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(48, 48, 48, 0)
-                    setTextColor(ContextCompat.getColor(this@OptionsActivity, R.color.mtc_accent))
-                    paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
-                    setOnClickListener { openWebsitePage("contact.html") }
-                }
-
-                layout.addView(appName)
-                layout.addView(versionLabel)
-                layout.addView(versionValue)
-                layout.addView(updateButton)
-                layout.addView(userIdLabel)
-                layout.addView(userIdValue)
-                layout.addView(feedbackLink)
-
-                MaterialAlertDialogBuilder(this)
-                    .setView(layout)
-                    .setPositiveButton(R.string.close, null)
-                    .setCancelable(true)
-                    .show()
-
+                showAboutDialog()
                 return true
             }
         }

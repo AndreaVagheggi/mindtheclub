@@ -148,7 +148,7 @@
     <string name="reconnecting">Reconnecting…</string>
     <string name="contacts_header">Contacts</string>
     <string name="about">About</string>
-    <string name="menu_how_to_guide">How to Guide</string>
+    <string name="options_how_to_use">How to use MindTheClub</string>
     <string name="menu_how_mtc_works">How MTC works</string>
     <string name="menu_feedback">Give us your feedback!</string>
     <string name="about_feedback_link">Help us improve MindTheClub, send us your feedback</string>
@@ -160,9 +160,6 @@
     <string name="update_downloading">Downloading the update…</string>
     <string name="update_allow_install">To update, allow MindTheClub to install apps, then tap Check for updates again</string>
     <string name="update_failed">The update could not be installed, try again later</string>
-    <string name="member_card_asked">Request sent to %1$s, the group admin. The contact will arrive in your chat with %1$s: tap it there to add it.</string>
-    <string name="member_card_no_admin">For your security, a contact can only be added through someone who already has it. No admin of this group is among your contacts: ask a mutual contact to share it with you.</string>
-    <string name="member_card_failed">Could not send the request, try again later</string>
     <string name="not_a_contact_notice">%1$s no longer has you among their contacts: your messages are not delivered. Ask them to add you again.</string>
     <string name="not_a_contact_channel">Contacts</string>
     <string name="feedback_prompt_title">We value your opinion</string>
@@ -268,6 +265,9 @@
     <string name="onboarding_invite_title">Better with friends</string>
     <string name="onboarding_invite_subtitle">MindTheClub connects you directly with the people you invite, and no one else. Send your first invite to start chatting: it\'s the one step that gets the conversation going.</string>
     <string name="onboarding_invite_skip">Skip for now</string>
+    <string name="onboarding_member_since">Member since %1$s</string>
+    <string name="onboarding_member_key">Your key, made on this phone</string>
+    <string name="onboarding_member_card_desc">Your MindTheClub membership card</string>
 
     <!-- Onboarding: permission priming -->
     <string name="onboarding_perm_title">Before you start</string>
@@ -312,7 +312,12 @@
     <string name="assistant_bio">AI support for MindTheClub. Messages in this chat are processed by an AI model, not peer-to-peer.</string>
     <string name="assistant_welcome">Hi! I\'m Clubby, the AI support of MindTheClub. Ask me anything about using the app: adding contacts, groups, calls, backups and more. Unlike every other chat in this app, my replies come from an AI model in the cloud, so nothing here is peer-to-peer. Your other conversations stay fully private, as always.</string>
     <string name="assistant_disclosure_title">Before you chat with the Assistant</string>
-    <string name="assistant_disclosure_text">Clubby is the AI support of MindTheClub. Ask it how to use the app: adding contacts, groups, calls, backups, privacy and more. You can also chat with it about anything else.\n\nHow it works:\n• Clubby runs on Llama 3.1, an open AI model made by Meta, hosted by Cloudflare.\n• What you write to Clubby, together with your last few messages for context, is sent to Cloudflare to generate a reply. This chat is NOT peer-to-peer and NOT end-to-end encrypted.\n• Clubby does not know who you are. It never receives your name, your contacts or your MindTheClub ID, only a random code used to count the daily message limit.\n• Cloudflare does not keep your messages after replying and does not use them to train AI models. MindTheClub does not store or read them either.\n• Clubby cannot see your other chats, contacts or files. They stay private and peer-to-peer, as always.\n\nClubby is an AI and can make mistakes. Don\'t share sensitive personal information with it. You can turn Clubby off again at any time.</string>
+    <string name="assistant_disclosure_intro">The AI support of MindTheClub. Ask it how to use the app, or chat about anything else.</string>
+    <string name="assistant_disclosure_cloud">This chat is NOT peer-to-peer and NOT end-to-end encrypted. Your latest messages go to Cloudflare, which runs the AI (Llama 3.1 by Meta).</string>
+    <string name="assistant_disclosure_identity">It never gets your name, contacts or MindTheClub ID, only a random code for the daily limit.</string>
+    <string name="assistant_disclosure_training">Your messages are not kept after the reply, nor used to train AI.</string>
+    <string name="assistant_disclosure_other_chats">It cannot see your other chats, contacts or files.</string>
+    <string name="assistant_disclosure_care">Clubby can make mistakes. Don\'t share sensitive personal information. You can turn it off at any time.</string>
     <string name="assistant_disclosure_accept">I understand</string>
     <string name="assistant_enable_title">Turn on Clubby?</string>
     <string name="assistant_enable_accept">Turn on</string>
@@ -322,7 +327,11 @@
     <string name="show_support_help">Adds the MindTheClub team to your contacts, so you can ask us questions, report a problem or share ideas.</string>
     <string name="show_support_help_note">Turning it off hides the contact; your conversation is kept and comes back when you turn it on again.</string>
     <string name="support_dialog_title">Chat with the MTC team?</string>
-    <string name="support_dialog_text">This adds the MindTheClub team to your contacts, as a normal contact.\n\n• The chat is peer-to-peer and end-to-end encrypted, like all your other chats.\n• The team will see your profile name, bio and picture, as any contact does. Nothing else: not your other chats, not your contacts.\n• A real person answers, usually within 48 hours.\n\nYou can hide the contact again at any time by turning this option off.</string>
+    <string name="support_dialog_intro">This adds the MindTheClub team to your contacts, as a normal contact.</string>
+    <string name="support_dialog_chat">The chat is peer-to-peer and end-to-end encrypted, like all your other chats.</string>
+    <string name="support_dialog_profile">The team will see your profile name, bio and picture, as any contact does. Nothing else: not your other chats, not your contacts.</string>
+    <string name="support_dialog_person">A real person answers, usually within 48 hours.</string>
+    <string name="support_dialog_hide">You can hide the contact again at any time by turning this option off.</string>
     <string name="support_dialog_add">Add</string>
     <string name="support_welcome">Hi! This is the MindTheClub team. Write to us here for help, questions or ideas. A real person reads every message, and we usually answer within 48 hours.</string>
     <string name="support_connecting">Connecting to the MTC team. The chat will be available in a moment.</string>
@@ -419,6 +428,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Already an admin</string>
     <string name="founder_not_removable">The group founder cannot be removed</string>
+    <string name="group_admin_make">Make admin</string>
+    <string name="group_admin_remove">Remove admin</string>
+    <string name="group_admin_make_info">Admins can add and remove members, edit the group, share its invite link, make other admins and delete the group for everyone.</string>
+    <string name="group_admin_remove_info">They stay in the group as members but can no longer manage it. You can make them admins again at any time.</string>
+    <string name="group_admin_only_creator">Only the creator of the group can remove admin rights</string>
     <string name="delete_group_menu">Delete</string>
     <string name="leave">Leave</string>
     <string name="delete_group_confirm">This will permanently delete the group for all members. This action cannot be undone.</string>
@@ -475,4 +489,102 @@
         <item quantity="one">%d member</item>
         <item quantity="other">%d members</item>
     </plurals>
+
+    <!-- Clubs, reinstated 8 Dec 2026 -->
+    <string name="club_create_failed">The club could not be created. Check your connection and try again.</string>
+    <string name="club_save_failed">The changes could not be saved. Check your connection and try again.</string>
+    <string name="club_not_found">This club no longer exists.</string>
+    <string name="club_join_failed">Could not join the club. Check your connection and try again.</string>
+    <string name="club_member_not_ready">This member cannot be added yet, try again later.</string>
+    <string name="club_member_add">Send a contact request</string>
+    <string name="club_members_empty">No other members yet</string>
+    <string name="leave_club">Leave club</string>
+    <string name="leave_club_message">Do you want to leave this club?</string>
+    <string name="delete_club_confirm">This will permanently delete the club for all members. This action cannot be undone.</string>
+    <string name="leave_club_confirm">You will be removed from the member list. Contacts you added through the club stay in your contacts.</string>
+    <string name="club_invite_share_text">Join the club \"%1$s\" on MindTheClub, the private peer-to-peer messenger. Tap the link to join.</string>
+    <string name="club_invite_label">Club invite</string>
+    <string name="club_invite_join">Join club</string>
+    <string name="clubs_mine">My clubs</string>
+    <string name="clubs_discover">Discover</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">A club is not a group chat</string>
+    <string name="clubs_empty_body">It\'s a list of people who share an interest: a sport, a hobby, a place. No posts, no feed, no public chat.\n\nSee someone you\'d like to meet? Send a contact request. Only if they accept can you chat, privately, one to one.\n\nMembers see only your name, photo and bio, and nobody can write to you unless you accept their request.\n\nFind a club in Discover, or tap + to create one or scan a club\'s QR code.</string>
+    <string name="discover_explainer_title">Clubs open to everyone</string>
+    <string name="discover_explainer">Joining adds you to the member list, it doesn\'t open a chat.\n\nA club is listed here only if its creator turned on \"Show in Discover\".\n\nOther clubs can be joined only with their link or QR code.</string>
+    <string name="discover_search_hint">Search clubs</string>
+    <string name="discover_join">Join</string>
+    <string name="discover_joined">Joined</string>
+    <string name="discover_no_results">No clubs match your search</string>
+    <string name="discover_failed">Couldn\'t load clubs. Check your connection and try again.</string>
+    <string name="club_discover_title">Show in Discover</string>
+    <string name="club_discover_sub">On: anyone can find this club in Discover and join it. Off: people can join only with its link or QR code.</string>
+    <string name="club_discover_held">Hidden from Discover while it is reviewed</string>
+    <!-- Club topics (ClubTopics.kt): New Club, Edit Club, Discover. -->
+    <string name="club_topics_title">Topics</string>
+    <string name="club_topics_sub">Choose up to 3, so people can find your club.</string>
+    <string name="club_topics_count">%1$d of %2$d</string>
+    <string name="club_topic_all">All</string>
+    <string name="club_topic_sport">Sport</string>
+    <string name="club_topic_outdoors">Outdoors</string>
+    <string name="club_topic_music">Music</string>
+    <string name="club_topic_film">Film &amp; TV</string>
+    <string name="club_topic_books">Books</string>
+    <string name="club_topic_art">Art</string>
+    <string name="club_topic_photography">Photography</string>
+    <string name="club_topic_games">Games</string>
+    <string name="club_topic_food">Food &amp; drink</string>
+    <string name="club_topic_travel">Travel</string>
+    <string name="club_topic_animals">Animals</string>
+    <string name="club_topic_technology">Technology</string>
+    <string name="club_topic_science">Science</string>
+    <string name="club_topic_languages">Languages</string>
+    <string name="club_topic_work">Work</string>
+    <string name="club_topic_family">Family</string>
+    <string name="club_topic_wellbeing">Wellbeing</string>
+    <string name="club_topic_motors">Cars &amp; motorbikes</string>
+    <string name="club_topic_local">Local area</string>
+    <string name="club_topic_other">Other</string>
+    <string name="club_report">Report club</string>
+    <string name="club_reported">Club reported. Thank you.</string>
+    <string name="club_report_failed">Couldn\'t send the report. Try again.</string>
+    <string name="club_invite_privacy">Members will see your name and photo. Nobody is added to your contacts unless you accept their request.</string>
+    <string name="peer_calls">Audio and video calls</string>
+    <string name="peer_calls_help">Lets you and this contact call each other. When it is off, the call buttons disappear on both phones, and calls from this contact are refused without ringing.</string>
+    <string name="peer_calls_help_note">Calls need this switch on for both of you. Contacts added from a club start with calls off.</string>
+    <string name="peer_hide_ip">Hide my IP address</string>
+    <string name="peer_hide_ip_help">Your connections with this contact go through a relay server, so this contact never sees your IP address.</string>
+    <string name="peer_hide_ip_help_note">Test option. If the relay server cannot be reached, messages with this contact wait until it is back.</string>
+    <string name="club_owner">Owner</string>
+    <string name="club_share">Share</string>
+    <string name="club_share_with_contact">Share with a contact</string>
+    <string name="club_view_details">See club details</string>
+    <string name="club_more_options">More options</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Disappearing messages</string>
+    <string name="disappearing_dialog_intro">New messages in this chat will disappear after the selected time.</string>
+    <string name="disappearing_dialog_note">Anyone in the chat can still save or forward them before then.</string>
+    <string name="disappearing_admin_only">Only group admins can change this.</string>
+    <string name="disappearing_off">Off</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">You turned on disappearing messages. New messages will disappear from this chat %1$s after they are sent.</string>
+    <string name="disappearing_notice_on_other">%1$s turned on disappearing messages. New messages will disappear from this chat %2$s after they are sent.</string>
+    <string name="disappearing_notice_off_me">You turned off disappearing messages.</string>
+    <string name="disappearing_notice_off_other">%1$s turned off disappearing messages.</string>
+    <string name="disappearing_preview_on">Disappearing messages: %1$s</string>
+    <string name="disappearing_preview_off">Disappearing messages: off</string>
+    <string name="disappearing_legacy_on">I turned on disappearing messages in this chat: new messages will disappear %1$s after they are sent. Update MindTheClub to have them disappear on your phone too.</string>
+    <string name="disappearing_legacy_off">I turned off disappearing messages in this chat.</string>
 </resources>

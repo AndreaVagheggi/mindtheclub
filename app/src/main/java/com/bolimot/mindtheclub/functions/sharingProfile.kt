@@ -1,5 +1,7 @@
 package com.bolimot.mindtheclub.functions
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -152,14 +154,20 @@ fun shareMyQRCode(payload: String, context: Context) {
 
     val qrUri = saveBitmap(generateQRCode(inviteLink, context), "myQRCode.jpg", 100) ?: return
 
-    // Image-only share: attaching text alongside the picture makes several apps
-    // (Messenger, some SMS clients) drop one of the two, so the QR travels alone.
+    // The picture travels with the link as its caption: whoever receives it on the phone that
+    // must install the app cannot scan their own screen, so they tap the link instead. Some apps
+    // (Facebook, Messenger) drop the caption: the text is also on the clipboard, to paste.
+    val text = getString(context, R.string.share_message) + "\n\n" + inviteLink
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = "image/jpeg"
         putExtra(Intent.EXTRA_STREAM, qrUri)
+        putExtra(Intent.EXTRA_TEXT, text)
         putExtra(Intent.EXTRA_SUBJECT, "${getPreference("myName", context)} - ${getString(context, R.string.join_message)}")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("MindTheClub", text))
 
     val chooser = Intent.createChooser(shareIntent, getString(context, R.string.share_via))
     context.startActivity(chooser)

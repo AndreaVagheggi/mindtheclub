@@ -404,6 +404,73 @@
         <item name="backgroundTint">@color/dialog_danger</item>
     </style>
 
+    <!-- Group screen (members_fragment): name and description as icon rows like the contact
+         screen (peer_view), on the white page, no box and no floating label. The underline
+         is for the admin only: GroupMembersFragment sets the stroke to 0 for a member. The
+         counter is switched on in code only while the field is being edited. -->
+    <style name="GroupInfoField" parent="Widget.MaterialComponents.TextInputLayout.FilledBox.Dense">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="boxBackgroundColor">@android:color/transparent</item>
+        <item name="boxStrokeColor">@color/group_info_underline</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="hintEnabled">false</item>
+        <item name="counterEnabled">false</item>
+        <item name="startIconTint">@color/black</item>
+        <item name="android:textColorHint">@color/empty_state_supporting</item>
+    </style>
+
+    <!-- A plain colour, not a state list: a member who cannot edit still reads the text at
+         full strength instead of greyed out. Equal top and bottom padding: the filled box keeps
+         extra room on top for a floating label, which this field does not have, and that pushed
+         the text below the centre of its start icon. Same total height as before (32dp). -->
+    <style name="GroupInfoFieldText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+        <item name="android:importantForAutofill">noExcludeDescendants</item>
+        <item name="android:textColor">@color/empty_state_title</item>
+    </style>
+
+    <!-- Clubs tab: My clubs | Discover, a two segment button (MaterialButtonToggleGroup). The
+         group squares the inner corners; the outer ones keep the pill radius. -->
+    <style name="ClubsSegment" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="backgroundTint">@color/clubs_segment_bg</item>
+        <item name="android:textColor">@color/clubs_segment_text</item>
+        <item name="strokeColor">@color/clubs_segment_stroke</item>
+        <item name="rippleColor">@color/dialog_chip_bg</item>
+        <item name="shapeAppearance">@style/ClubsSegmentShape</item>
+    </style>
+
+    <!-- One club topic: New Club, Edit Club and the filter in Discover. -->
+    <style name="ClubTopicChip" parent="Widget.MaterialComponents.Chip.Filter">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/club_topic_text</item>
+        <item name="chipBackgroundColor">@color/club_topic_bg</item>
+        <item name="chipStrokeColor">@color/club_topic_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipMinHeight">32dp</item>
+        <item name="chipMinTouchTargetSize">40dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="rippleColor">@color/dialog_chip_bg</item>
+    </style>
+
+    <style name="ClubsSegmentShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
 
     <!-- Main screen FAB menu (Material 3 "FAB menu"): each action is ONE pill holding icon and
          label, medium button size, in the FAB's colour. The icon and label styles are named

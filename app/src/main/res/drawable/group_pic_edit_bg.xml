@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit badge on the group picture: app blue with a white ring that separates it from the photo. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/mtc_opaque" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/white" />
+</shape>

@@ -28,4 +28,8 @@ data class Outbox(
     val sent: Boolean,
     val chatGroupId: String? = null,
     val originalSenderId: String? = null,
+    // Disappearing messages: seconds, 0 = off. Null (the default) is never encoded, so a chunk
+    // with no timer goes on the wire byte for byte as before. Receivers of every version decode
+    // with ignoreUnknownKeys (receiveData.kt). Kept LAST: send.kt builds Outbox positionally.
+    val expireAfter: Long? = null,
 )

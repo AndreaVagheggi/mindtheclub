@@ -106,6 +106,113 @@
                 android:textColor="@color/black"
             />
 
+            <!-- "Audio and video calls" with this contact, same row as the switches in Options.
+                 Shown by PeerView for an active contact only (CallPermission). -->
+            <LinearLayout
+                android:id="@+id/callsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:minHeight="56dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/bio">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="20dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/phone"
+                    app:tint="@color/mtc_main"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/peer_calls"
+                    android:textSize="16sp"
+                    android:textColor="@color/primary_text" />
+
+                <ImageView
+                    android:id="@+id/callsHelpIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:padding="9dp"
+                    android:src="@drawable/help_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/peer_calls" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/callsSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/peer_calls" />
+
+            </LinearLayout>
+
+            <!-- "Hide my IP address" with this contact: TEST ONLY, shown in log builds only
+                 (IpPrivacy). Same row as above. -->
+            <LinearLayout
+                android:id="@+id/hideIpRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/callsRow">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="20dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_visibility_off"
+                    app:tint="@color/mtc_main"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/peer_hide_ip"
+                    android:textSize="16sp"
+                    android:textColor="@color/primary_text" />
+
+                <ImageView
+                    android:id="@+id/hideIpHelpIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:padding="9dp"
+                    android:src="@drawable/help_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/peer_hide_ip" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/hideIpSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/peer_hide_ip" />
+
+            </LinearLayout>
+
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
 

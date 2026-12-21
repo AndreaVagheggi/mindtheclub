@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Group screen toolbar: the invite link, for admins (GroupMembersActivity). -->
+<!-- Group screen toolbar: the invite as a QR code and as a link, for admins (GroupMembersActivity). -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/show_group_qr"
+        android:icon="@drawable/show_qr"
+        android:title="@string/show_qr_code"
+        android:visible="false"
+        app:iconTint="@color/white"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/share_invite_link"

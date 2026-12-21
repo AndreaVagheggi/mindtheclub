@@ -19,26 +19,156 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <ImageView
-                android:id="@+id/showcaseImage"
+            <!-- The membership card: the peak of the onboarding. Built from what the user just
+                 entered (name, picture), with the logo mark as its emblem. It flies in from
+                 OnboardingInviteActivity; a tap skips the animation. Card proportions. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/memberCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="40dp"
-                android:layout_marginTop="32dp"
-                android:layout_marginEnd="40dp"
-                android:adjustViewBounds="true"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/app_showcase3"
+                android:layout_height="0dp"
+                android:layout_marginStart="32dp"
+                android:layout_marginTop="48dp"
+                android:layout_marginEnd="32dp"
+                android:contentDescription="@string/onboarding_member_card_desc"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/member_card_bg"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="10dp"
+                app:layout_constraintDimensionRatio="1.586:1"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintTop_toTopOf="parent"
+                app:strokeWidth="0dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|start"
+                        android:layout_marginStart="20dp"
+                        android:layout_marginTop="18dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.06"
+                        android:text="@string/app_name"
+                        android:textColor="@color/member_card_accent"
+                        android:textSize="13sp" />
+
+                    <!-- The logo mark, light blue, like the emblem on a bank card. -->
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginEnd="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/mtc_logo_small_icon"
+                        app:tint="@color/member_card_accent" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical|start"
+                        android:layout_marginStart="20dp"
+                        android:layout_marginEnd="20dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="56dp"
+                            android:layout_height="56dp">
+
+                            <TextView
+                                android:id="@+id/memberCardInitial"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@drawable/member_card_initial_bg"
+                                android:fontFamily="sans-serif-medium"
+                                android:gravity="center"
+                                android:textColor="@color/white"
+                                android:textSize="22sp" />
+
+                            <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/memberCardPic"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:padding="1dp"
+                                android:scaleType="centerCrop"
+                                android:visibility="gone"
+                                app:shapeAppearance="@style/CircleShape"
+                                app:strokeColor="@color/member_card_accent"
+                                app:strokeWidth="2dp" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/memberCardName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1"
+                                android:textColor="@color/white"
+                                android:textSize="20sp" />
+
+                            <TextView
+                                android:id="@+id/memberCardSince"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:textColor="@color/member_card_muted"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom|start"
+                        android:layout_marginStart="20dp"
+                        android:layout_marginEnd="20dp"
+                        android:layout_marginBottom="16dp"
+                        android:drawablePadding="6dp"
+                        android:gravity="center_vertical"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:text="@string/onboarding_member_key"
+                        android:textColor="@color/member_card_muted"
+                        android:textSize="12sp"
+                        app:drawableStartCompat="@drawable/lock"
+                        app:drawableTint="@color/member_card_muted" />
+
+                    <!-- The light that sweeps across once the card lands. Taller than the card
+                         and tilted, so it covers it edge to edge. -->
+                    <View
+                        android:id="@+id/memberCardSheen"
+                        android:layout_width="64dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="-48dp"
+                        android:layout_marginBottom="-48dp"
+                        android:background="@color/member_card_sheen"
+                        android:rotation="18"
+                        android:visibility="invisible" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:id="@+id/inviteTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="32dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="40dp"
                 android:layout_marginEnd="32dp"
                 android:gravity="center"
                 android:fontFamily="sans-serif-medium"
@@ -48,7 +178,7 @@
                 android:textSize="26sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/showcaseImage" />
+                app:layout_constraintTop_toBottomOf="@id/memberCard" />
 
             <TextView
                 android:id="@+id/inviteSubtitle"

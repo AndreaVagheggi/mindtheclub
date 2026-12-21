@@ -149,7 +149,7 @@
     <string name="reconnecting">Menghubungkan ulang…</string>
     <string name="contacts_header">Kontak</string>
     <string name="about">Tentang</string>
-    <string name="menu_how_to_guide">Panduan</string>
+    <string name="options_how_to_use">Cara menggunakan MindTheClub</string>
     <string name="menu_how_mtc_works">Cara kerja MTC</string>
     <string name="menu_feedback">Beri kami masukan!</string>
     <string name="about_feedback_link">Bantu kami meningkatkan MindTheClub, kirimkan masukanmu</string>
@@ -161,9 +161,6 @@
     <string name="update_downloading">Mengunduh pembaruan…</string>
     <string name="update_allow_install">Untuk memperbarui, izinkan MindTheClub menginstal aplikasi, lalu ketuk lagi Periksa pembaruan</string>
     <string name="update_failed">Pembaruan tidak dapat dipasang, coba lagi nanti</string>
-    <string name="member_card_asked">Permintaan dikirim ke %1$s, admin grup. Kontak akan masuk ke chat kamu dengan %1$s: ketuk di sana untuk menambahkannya.</string>
-    <string name="member_card_no_admin">Demi keamananmu, kontak hanya bisa ditambahkan melalui orang yang sudah memilikinya. Tidak ada admin grup ini di kontakmu: minta teman bersama untuk membagikannya kepadamu.</string>
-    <string name="member_card_failed">Tidak dapat mengirim permintaan, coba lagi nanti</string>
     <string name="not_a_contact_notice">%1$s tidak lagi menyimpanmu di kontaknya: pesanmu tidak terkirim. Minta dia menambahkanmu lagi.</string>
     <string name="not_a_contact_channel">Kontak</string>
     <string name="feedback_prompt_title">Pendapatmu penting bagi kami</string>
@@ -268,6 +265,9 @@
     <string name="onboarding_invite_title">Lebih seru bersama teman</string>
     <string name="onboarding_invite_subtitle">MindTheClub menghubungkan Anda langsung dengan orang yang Anda undang, dan tidak dengan orang lain. Kirim undangan pertama Anda untuk mulai mengobrol: itulah satu langkah yang memulai percakapan.</string>
     <string name="onboarding_invite_skip">Lewati dulu</string>
+    <string name="onboarding_member_since">Anggota sejak %1$s</string>
+    <string name="onboarding_member_key">Kunci Anda, dibuat di ponsel ini</string>
+    <string name="onboarding_member_card_desc">Kartu anggota MindTheClub Anda</string>
 
     <!-- Onboarding: permission priming -->
     <string name="onboarding_perm_title">Sebelum memulai</string>
@@ -312,7 +312,12 @@
     <string name="assistant_bio">Dukungan AI untuk MindTheClub. Pesan di chat ini diproses oleh model AI, bukan peer-to-peer.</string>
     <string name="assistant_welcome">Hai! Saya Clubby, dukungan AI dari MindTheClub. Tanyakan apa saja tentang cara memakai aplikasi ini: menambah kontak, grup, panggilan, cadangan, dan lainnya. Berbeda dengan semua chat lain di aplikasi ini, jawaban saya berasal dari model AI di cloud, jadi tidak ada yang peer-to-peer di sini. Percakapanmu yang lain tetap sepenuhnya privat, seperti biasa.</string>
     <string name="assistant_disclosure_title">Sebelum mengobrol dengan Asisten</string>
-    <string name="assistant_disclosure_text">Clubby adalah dukungan AI dari MindTheClub. Tanyakan cara memakai aplikasi: menambah kontak, grup, panggilan, cadangan, privasi, dan lainnya. Kamu juga bisa mengobrol dengan Clubby tentang hal lain.\n\nCara kerjanya:\n• Clubby menggunakan Llama 3.1, model AI terbuka buatan Meta yang di-host oleh Cloudflare.\n• Apa yang kamu tulis ke Clubby, bersama beberapa pesan terakhirmu sebagai konteks, dikirim ke Cloudflare untuk menghasilkan balasan. Chat ini BUKAN peer-to-peer dan TIDAK terenkripsi end-to-end.\n• Clubby tidak tahu siapa kamu. Clubby tidak pernah menerima namamu, kontakmu, atau ID MindTheClub-mu, hanya kode acak yang dipakai untuk menghitung batas pesan harian.\n• Cloudflare tidak menyimpan pesanmu setelah membalas dan tidak menggunakannya untuk melatih model AI. MindTheClub juga tidak menyimpan atau membacanya.\n• Clubby tidak bisa melihat chat, kontak, atau filemu yang lain. Semuanya tetap privat dan peer-to-peer, seperti biasa.\n\nClubby adalah AI dan bisa membuat kesalahan. Jangan bagikan informasi pribadi yang sensitif dengan Clubby. Kamu bisa menonaktifkan Clubby kapan saja.</string>
+    <string name="assistant_disclosure_intro">Dukungan AI dari MindTheClub. Tanyakan cara memakai aplikasi, atau mengobrol tentang hal lain.</string>
+    <string name="assistant_disclosure_cloud">Chat ini BUKAN peer-to-peer dan TIDAK terenkripsi end-to-end. Pesan terakhirmu dikirim ke Cloudflare, tempat AI berjalan (Llama 3.1 dari Meta).</string>
+    <string name="assistant_disclosure_identity">Clubby tidak pernah menerima nama, kontak, atau ID MindTheClub-mu, hanya kode acak untuk batas harian.</string>
+    <string name="assistant_disclosure_training">Pesanmu tidak disimpan setelah dibalas dan tidak dipakai untuk melatih AI.</string>
+    <string name="assistant_disclosure_other_chats">Clubby tidak bisa melihat chat, kontak, atau filemu yang lain.</string>
+    <string name="assistant_disclosure_care">Clubby bisa membuat kesalahan. Jangan bagikan informasi pribadi yang sensitif. Kamu bisa menonaktifkannya kapan saja.</string>
     <string name="assistant_disclosure_accept">Saya mengerti</string>
     <string name="assistant_enable_title">Aktifkan Clubby?</string>
     <string name="assistant_enable_accept">Aktifkan</string>
@@ -322,7 +327,11 @@
     <string name="show_support_help">Menambahkan tim MindTheClub ke kontakmu, supaya kamu bisa bertanya, melaporkan masalah, atau berbagi ide.</string>
     <string name="show_support_help_note">Jika dinonaktifkan, kontak ini disembunyikan; percakapanmu tetap tersimpan dan muncul lagi saat kamu mengaktifkannya kembali.</string>
     <string name="support_dialog_title">Chat dengan tim MTC?</string>
-    <string name="support_dialog_text">Ini menambahkan tim MindTheClub ke kontakmu, sebagai kontak biasa.\n\n• Chat ini peer-to-peer dan terenkripsi end-to-end, seperti semua chatmu yang lain.\n• Tim akan melihat nama profil, bio, dan fotomu, seperti kontak lainnya. Tidak lebih: bukan chatmu yang lain, bukan kontakmu.\n• Yang menjawab adalah orang sungguhan, biasanya dalam 48 jam.\n\nKamu bisa menyembunyikan kontak ini lagi kapan saja dengan menonaktifkan opsi ini.</string>
+    <string name="support_dialog_intro">Ini menambahkan tim MindTheClub ke kontakmu, sebagai kontak biasa.</string>
+    <string name="support_dialog_chat">Chat ini peer-to-peer dan terenkripsi end-to-end, seperti semua chatmu yang lain.</string>
+    <string name="support_dialog_profile">Tim akan melihat nama profil, bio, dan fotomu, seperti kontak lainnya. Tidak lebih: bukan chatmu yang lain, bukan kontakmu.</string>
+    <string name="support_dialog_person">Yang menjawab adalah orang sungguhan, biasanya dalam 48 jam.</string>
+    <string name="support_dialog_hide">Kamu bisa menyembunyikan kontak ini lagi kapan saja dengan menonaktifkan opsi ini.</string>
     <string name="support_dialog_add">Tambahkan</string>
     <string name="support_welcome">Hai! Ini tim MindTheClub. Tulis ke kami di sini untuk bantuan, pertanyaan, atau ide. Setiap pesan dibaca oleh orang sungguhan, dan kami biasanya membalas dalam 48 jam.</string>
     <string name="support_connecting">Menghubungkan ke tim MTC. Chat akan tersedia sebentar lagi.</string>
@@ -421,6 +430,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Sudah menjadi admin</string>
     <string name="founder_not_removable">Pendiri grup tidak dapat dihapus</string>
+    <string name="group_admin_make">Jadikan admin</string>
+    <string name="group_admin_remove">Hapus admin</string>
+    <string name="group_admin_make_info">Admin dapat menambah dan menghapus anggota, mengubah grup, membagikan tautan undangannya, menjadikan anggota lain admin, dan menghapus grup untuk semua orang.</string>
+    <string name="group_admin_remove_info">Mereka tetap di grup sebagai anggota, tetapi tidak dapat lagi mengelolanya. Anda dapat menjadikan mereka admin lagi kapan saja.</string>
+    <string name="group_admin_only_creator">Hanya pembuat grup yang dapat menghapus hak admin</string>
     <string name="delete_group_menu">Hapus</string>
     <string name="leave">Keluar</string>
     <string name="delete_group_confirm">Grup akan dihapus secara permanen untuk semua anggota. Tindakan ini tidak dapat dibatalkan.</string>
@@ -476,4 +490,98 @@
     <plurals name="group_invite_member_count">
         <item quantity="other">%d anggota</item>
     </plurals>
+
+    <!-- Clubs, reinstated 8 Dec 2026 -->
+    <string name="club_create_failed">Klub tidak dapat dibuat. Periksa koneksi lalu coba lagi.</string>
+    <string name="club_save_failed">Perubahan tidak dapat disimpan. Periksa koneksi lalu coba lagi.</string>
+    <string name="club_not_found">Klub ini sudah tidak ada.</string>
+    <string name="club_join_failed">Tidak dapat bergabung ke klub. Periksa koneksi lalu coba lagi.</string>
+    <string name="club_member_not_ready">Anggota ini belum dapat ditambahkan, coba lagi nanti.</string>
+    <string name="club_member_add">Kirim permintaan kontak</string>
+    <string name="club_members_empty">Belum ada anggota lain</string>
+    <string name="leave_club">Keluar dari klub</string>
+    <string name="leave_club_message">Keluar dari klub ini?</string>
+    <string name="delete_club_confirm">Klub akan dihapus secara permanen untuk semua anggota. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="leave_club_confirm">Anda akan dihapus dari daftar anggota. Kontak yang Anda tambahkan melalui klub tetap tersimpan.</string>
+    <string name="club_invite_share_text">Gabung ke klub \"%1$s\" di MindTheClub, aplikasi pesan pribadi peer-to-peer. Ketuk tautan untuk bergabung.</string>
+    <string name="club_invite_label">Undangan klub</string>
+    <string name="club_invite_join">Gabung ke klub</string>
+    <string name="clubs_mine">Klub saya</string>
+    <string name="clubs_discover">Jelajahi</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">Klub bukan obrolan grup</string>
+    <string name="clubs_empty_body">Klub adalah daftar orang dengan minat yang sama: olahraga, hobi, atau tempat. Tanpa postingan, tanpa linimasa, tanpa obrolan publik.\n\nAda yang ingin kamu kenal? Kirim permintaan kontak. Kalian baru bisa mengobrol, secara pribadi dan empat mata, jika permintaan itu diterima.\n\nAnggota hanya melihat nama, foto, dan biomu, dan tidak ada yang bisa mengirim pesan kepadamu kecuali kamu menerima permintaannya.\n\nTemukan klub di Jelajahi, atau ketuk + untuk membuat klub atau memindai kode QR klub.</string>
+    <string name="discover_explainer_title">Klub yang terbuka untuk semua orang</string>
+    <string name="discover_explainer">Bergabung berarti masuk ke daftar anggota, bukan membuka obrolan.\n\nKlub muncul di sini hanya jika pembuatnya mengaktifkan \"Tampilkan di Jelajahi\".\n\nKlub lain hanya bisa diikuti lewat tautan atau kode QR-nya.</string>
+    <string name="discover_search_hint">Cari klub</string>
+    <string name="discover_join">Gabung</string>
+    <string name="discover_joined">Sudah bergabung</string>
+    <string name="discover_no_results">Tidak ada klub yang cocok dengan pencarian Anda</string>
+    <string name="discover_failed">Tidak dapat memuat klub. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="club_discover_title">Tampilkan di Jelajahi</string>
+    <string name="club_discover_sub">Aktif: siapa pun dapat menemukan klub ini di Jelajahi dan bergabung. Nonaktif: orang hanya bisa bergabung lewat tautan atau kode QR-nya.</string>
+    <string name="club_discover_held">Disembunyikan dari Jelajahi selama ditinjau</string>
+    <string name="club_topics_title">Topik</string>
+    <string name="club_topics_sub">Pilih hingga 3 agar orang dapat menemukan klubmu.</string>
+    <string name="club_topics_count">%1$d dari %2$d</string>
+    <string name="club_topic_all">Semua</string>
+    <string name="club_topic_sport">Olahraga</string>
+    <string name="club_topic_outdoors">Alam terbuka</string>
+    <string name="club_topic_music">Musik</string>
+    <string name="club_topic_film">Film &amp; TV</string>
+    <string name="club_topic_books">Buku</string>
+    <string name="club_topic_art">Seni</string>
+    <string name="club_topic_photography">Fotografi</string>
+    <string name="club_topic_games">Permainan</string>
+    <string name="club_topic_food">Makanan &amp; minuman</string>
+    <string name="club_topic_travel">Perjalanan</string>
+    <string name="club_topic_animals">Hewan</string>
+    <string name="club_topic_technology">Teknologi</string>
+    <string name="club_topic_science">Sains</string>
+    <string name="club_topic_languages">Bahasa</string>
+    <string name="club_topic_work">Pekerjaan</string>
+    <string name="club_topic_family">Keluarga</string>
+    <string name="club_topic_wellbeing">Hidup sehat</string>
+    <string name="club_topic_motors">Mobil &amp; motor</string>
+    <string name="club_topic_local">Lingkungan sekitar</string>
+    <string name="club_topic_other">Lainnya</string>
+    <string name="club_report">Laporkan klub</string>
+    <string name="club_reported">Klub dilaporkan. Terima kasih.</string>
+    <string name="club_report_failed">Laporan tidak dapat dikirim. Coba lagi.</string>
+    <string name="club_invite_privacy">Anggota akan melihat nama dan fotomu. Tidak ada yang ditambahkan ke kontakmu kecuali kamu menerima permintaannya.</string>
+    <string name="peer_calls">Panggilan suara dan video</string>
+    <string name="peer_calls_help">Memungkinkan kamu dan kontak ini saling menelepon. Jika nonaktif, tombol panggilan hilang di kedua ponsel, dan panggilan dari kontak ini ditolak tanpa berdering.</string>
+    <string name="peer_calls_help_note">Panggilan hanya bisa jika aktif untuk kalian berdua. Kontak yang ditambahkan dari klub dimulai dengan panggilan nonaktif.</string>
+    <string name="peer_hide_ip">Sembunyikan alamat IP saya</string>
+    <string name="peer_hide_ip_help">Koneksimu dengan kontak ini melewati server relay, jadi kontak ini tidak pernah melihat alamat IP-mu.</string>
+    <string name="peer_hide_ip_help_note">Opsi uji coba. Jika server relay tidak bisa dijangkau, pesan dengan kontak ini menunggu sampai server kembali.</string>
+    <string name="club_owner">Pemilik</string>
+    <string name="club_share">Bagikan</string>
+    <string name="club_share_with_contact">Bagikan ke kontak</string>
+    <string name="club_view_details">Lihat detail klub</string>
+    <string name="club_more_options">Opsi lainnya</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Pesan sementara</string>
+    <string name="disappearing_dialog_intro">Pesan baru di obrolan ini akan hilang setelah waktu yang dipilih.</string>
+    <string name="disappearing_dialog_note">Siapa pun di obrolan tetap bisa menyimpan atau meneruskannya sebelum itu.</string>
+    <string name="disappearing_admin_only">Hanya admin grup yang bisa mengubah ini.</string>
+    <string name="disappearing_off">Nonaktif</string>
+    <plurals name="disappearing_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="other">%1$d menit</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Kamu mengaktifkan pesan sementara. Pesan baru akan hilang dari obrolan ini %1$s setelah dikirim.</string>
+    <string name="disappearing_notice_on_other">%1$s mengaktifkan pesan sementara. Pesan baru akan hilang dari obrolan ini %2$s setelah dikirim.</string>
+    <string name="disappearing_notice_off_me">Kamu menonaktifkan pesan sementara.</string>
+    <string name="disappearing_notice_off_other">%1$s menonaktifkan pesan sementara.</string>
+    <string name="disappearing_preview_on">Pesan sementara: %1$s</string>
+    <string name="disappearing_preview_off">Pesan sementara: nonaktif</string>
+    <string name="disappearing_legacy_on">Saya mengaktifkan pesan sementara di obrolan ini: pesan baru akan hilang %1$s setelah dikirim. Perbarui MindTheClub agar pesan juga hilang di ponselmu.</string>
+    <string name="disappearing_legacy_off">Saya menonaktifkan pesan sementara di obrolan ini.</string>
 </resources>

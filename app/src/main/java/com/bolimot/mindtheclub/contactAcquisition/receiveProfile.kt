@@ -4,6 +4,7 @@ import androidx.core.net.toUri
 import com.bolimot.mindtheclub.database.inbox.Inbox
 import com.bolimot.mindtheclub.database.peer.Peer
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.functions.getPeerViewModel
 import com.bolimot.mindtheclub.functions.loadBitmap
 import com.bolimot.mindtheclub.functions.saveBitmap
@@ -89,6 +90,11 @@ suspend fun receiveProfile(text: String, content: String, message: Inbox) {
             debugLine("receiveProfile", "No local peer for ${profileData.userId}, request was likely cancelled. Ignoring.")
             return
         }
+
+        // The contact's "Audio and video calls" switch for us; absent from older versions,
+        // which have no switch and so allow calls. Only hides our call buttons: the contact's
+        // own phone is what refuses a call (CallPermission).
+        CallPermission.setAllowedByRemote(profileData.userId, CallPermission.readFromProfile(text))
 
         if (existingPeer.status == Contact.ACTIVE) {
             debugLine("receiveProfile", "Profile update for active peer ${profileData.userId}")

@@ -7,6 +7,7 @@ import com.bolimot.mindtheclub.contactAcquisition.setAcquisitionStatus
 import com.bolimot.mindtheclub.contactAcquisition.writeMySelfOnRemotePeerFirestore
 import com.bolimot.mindtheclub.database.peer.Peer
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.functions.getPeerDao
 import com.bolimot.mindtheclub.functions.hasNetworkAvailable
 import com.bolimot.mindtheclub.sending.notifyRemotePeer
@@ -28,6 +29,8 @@ class AcquireContactWorker(
         val name = inputData.getString("name") ?: ""
         val bio = inputData.getString("bio") ?: ""
         val expectedFingerprint = inputData.getString("fingerprint")
+        // Request sent from a club member list: the recipient never auto-accepts it.
+        val club = inputData.getBoolean("club", false)
 
         val tag = "AcquireContactWorker"
         debugLine(tag, "Starting background work for: $name")
@@ -55,6 +58,9 @@ class AcquireContactWorker(
                 try {
                     getPeerDao(applicationContext).insert(peer)
                     debugLine(tag, "Local peer ensured in database.")
+                    // A new row only (the insert throws on an existing contact): a club contact
+                    // starts with calls off, any other with calls allowed.
+                    CallPermission.initForNewContact(userId, club)
                 } catch (e: Exception) {
                     debugLine(tag, "Peer insert skipped (likely already exists): ${e.message}")
                 }
@@ -78,7 +84,7 @@ class AcquireContactWorker(
                 return Result.retry()
             }
 
-            val remoteSuccess = writeMySelfOnRemotePeerFirestore(userId)
+            val remoteSuccess = writeMySelfOnRemotePeerFirestore(userId, club)
 
             if (remoteSuccess) {
                 debugLine(tag, "Remote write successful. Worker finished.")

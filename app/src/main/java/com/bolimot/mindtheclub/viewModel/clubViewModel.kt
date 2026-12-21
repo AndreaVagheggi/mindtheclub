@@ -22,6 +22,9 @@ import java.io.File
 
 class ClubViewModel(application: Application, private val repository: ClubRepository) : AndroidViewModel(application) {
     val localClubIds = repository.getLocalClubIds()
+    val localClubs = repository.getLocalClubs()
+
+    suspend fun countMembers(clubId: String): Int? = repository.countMembers(clubId)
 
     suspend fun addClub(club: Club) {
         if(repository.addNewClub(club)) {
@@ -37,7 +40,18 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
     }
 
 
-    suspend fun addNewClub(club: Club, name: String, description: String?, picture: String?): Boolean = withContext(Dispatchers.IO) {
+    /**
+     * [discover]: "Show in Discover", the creator's choice (Cloud Function syncClubDirectory).
+     * [topics]: ids of ClubTopics, for a club shown in Discover.
+     */
+    suspend fun addNewClub(
+        club: Club,
+        name: String,
+        description: String?,
+        picture: String?,
+        discover: Boolean = false,
+        topics: List<String> = emptyList()
+    ): Boolean = withContext(Dispatchers.IO) {
         val myUserId = MySelf.userId()
         if(myUserId == null) {
             debugLine("addNewClub", "MySelf.userId() is null")
@@ -106,11 +120,15 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
             val clubRef = db.collection("clubs").document(club.clubId)
             val memberRef = clubRef.collection("members").document(myUserId)
 
-            val clubData = hashMapOf(
+            // "discover" only when switched on: a club without it is written exactly as before,
+            // so creating one never depends on the Discover rules being published.
+            val clubData = hashMapOf<String, Any?>(
                 "name" to name,
                 "description" to description,
                 "picture" to finalClubPictureUrl
             )
+            if (discover) clubData["discover"] = true
+            if (discover && topics.isNotEmpty()) clubData["topics"] = topics
 
             val memberData = hashMapOf(
                 "name" to myName,
@@ -149,7 +167,15 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
             return@withContext false
         }
     }
-    suspend fun modifyClub(clubId: String, name: String, description: String?, picture: String?): Boolean = withContext(Dispatchers.IO) {
+    /** [discover], [topics]: null leaves them as they are (unchanged, or not read yet). */
+    suspend fun modifyClub(
+        clubId: String,
+        name: String,
+        description: String?,
+        picture: String?,
+        discover: Boolean? = null,
+        topics: List<String>? = null
+    ): Boolean = withContext(Dispatchers.IO) {
         var newPictureUrl: String? = null
 
         if (!picture.isNullOrBlank()) {
@@ -186,6 +212,12 @@ class ClubViewModel(application: Application, private val repository: ClubReposi
 
         if (newPictureUrl != null) {
             updates["picture"] = newPictureUrl
+        }
+        if (discover != null) {
+            updates["discover"] = discover
+        }
+        if (topics != null) {
+            updates["topics"] = topics
         }
 
         try {

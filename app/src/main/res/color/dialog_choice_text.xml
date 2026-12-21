@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Label of a choice row (dialog_disappearing_choice.xml): blue when chosen, also when the rows
+     are read only (group member who is not an admin); the other rows greyed out then. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/dialog_chip_fg" android:state_checked="true" />
+    <item android:color="@color/empty_state_supporting" android:state_enabled="false" />
+    <item android:color="@color/empty_state_title" />
+</selector>

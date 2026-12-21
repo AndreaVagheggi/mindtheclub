@@ -11,11 +11,17 @@
             android:id="@+id/dialogHero"
             style="@style/MtcDialog.Hero">
 
-            <!-- The peer's picture is not known yet (it arrives with the profile
-                 exchange after acceptance), so the initial stands in for it. -->
+            <!-- By invite link, QR or share the peer's picture is not known yet (it
+                 arrives with the profile exchange after acceptance), so the initial
+                 stands in for it. -->
             <TextView
                 android:id="@+id/dialogInitial"
                 style="@style/MtcDialog.Initial" />
+
+            <!-- A fellow group member's picture, already on this phone (member profile). -->
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/peerPic"
+                style="@style/MtcDialog.Photo" />
 
             <FrameLayout style="@style/MtcDialog.BadgeRing">
 

@@ -7,6 +7,8 @@ import com.bolimot.mindtheclub.billing.TrialManager
 import com.bolimot.mindtheclub.crypto.KeyManager
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.functions.InstallationIdentity
+import com.bolimot.mindtheclub.functions.CallPermission
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.displayNameOfMediaUri
 import com.bolimot.mindtheclub.functions.findPublicMediaByName
@@ -59,8 +61,16 @@ object BackupManager {
             val db = DatabaseProvider.provideDatabase(context)
 
             val peers = db.peerDao().getAllPeers()
-            val messages = if (includeMessages) db.messageDao().getAllMessages() else emptyList()
-            val reactions = if (includeMessages) db.reactionDao().getAllReactions() else emptyList()
+            // Disappearing messages never go into a backup, nor their tombstones and reactions
+            // (owner's decision, 20 Dec 2026). A message without a timer is kept exactly as before.
+            val allMessages = if (includeMessages) db.messageDao().getAllMessages() else emptyList()
+            val timedIds = allMessages.filter { DisappearingTimer.isTimed(it) }.map { it.messageId }.toHashSet()
+            val messages = allMessages.filter { it.messageId !in timedIds }
+            val reactions = if (includeMessages) {
+                db.reactionDao().getAllReactions().filter { it.messageId !in timedIds }
+            } else emptyList()
+            // The chats' timer settings travel with the backup, messages included or not.
+            val chatTimers = db.chatTimerDao().getAll()
             val blockedUsers = db.blockedUserDao().getAll()
             val clubs = db.clubDao().getAllClubs()
 
@@ -110,6 +120,9 @@ object BackupManager {
                 mediaFileNames = mediaNames,
                 trialStartedAt = TrialManager.startedAt(context),
                 licenseCode = LicenseManager.code(context),
+                callsOffMine = CallPermission.exportMineOff(),
+                callsOffRemote = CallPermission.exportRemoteOff(),
+                chatTimers = chatTimers,
             )
 
             val jsonBytes = json.encodeToString(BackupData.serializer(), backupData)
@@ -298,6 +311,13 @@ object BackupManager {
                 }
             }
 
+            // Disappearing messages: the chats' timer settings. Applied with the same rule as a
+            // change received from a peer, so a newer setting already on this phone wins.
+            // Empty in backups made before this field existed.
+            for (timer in backupData.chatTimers) {
+                DisappearingTimer.applyRemote(context, timer.chatId, timer.seconds, timer.since, timer.changedBy)
+            }
+
             for (blocked in backupData.blockedUsers) {
                 try {
                     db.blockedUserDao().insert(blocked.copy(uid = 0))
@@ -315,6 +335,8 @@ object BackupManager {
                     debugLine(TAG, "Club restore skip: ${e.message}")
                 }
             }
+
+            CallPermission.adoptRestored(backupData.callsOffMine, backupData.callsOffRemote)
 
             // The identity outcome is spelled out, not implied: a restore that silently
             // kept the phone's own identity is the failure that breaks every contact, and it

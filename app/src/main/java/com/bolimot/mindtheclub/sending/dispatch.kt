@@ -213,6 +213,12 @@ private fun getOutboxRecord(cur: Cursor): Outbox {
     val date = cur.getLong(cur.getColumnIndexOrThrow("date"))
     val chatGroupId= cur.getString(cur.getColumnIndexOrThrow("chatGroupId"))
     val originalSenderId= cur.getString(cur.getColumnIndexOrThrow("originalSenderId"))
+    // Disappearing messages. NOT getColumnIndexOrThrow: batch tables built by the previous
+    // version are still on disk after an update, mid transfer, without this column. -1 there,
+    // and a NULL value anywhere, both mean "no timer".
+    val expireAfterIndex = cur.getColumnIndex("expireAfter")
+    val expireAfter: Long? =
+        if (expireAfterIndex < 0 || cur.isNull(expireAfterIndex)) null else cur.getLong(expireAfterIndex)
 
     return Outbox(
         uid = uid,
@@ -233,7 +239,8 @@ private fun getOutboxRecord(cur: Cursor): Outbox {
         date = date,
         sent = sent,
         chatGroupId = chatGroupId,
-        originalSenderId = originalSenderId
+        originalSenderId = originalSenderId,
+        expireAfter = expireAfter
     )
 }
 
@@ -288,7 +295,8 @@ fun createBatch(tableName: String, context: Context): Boolean {
             date LONG,
             sent BOOLEAN,
             chatGroupId TEXT,
-            originalSenderId TEXT
+            originalSenderId TEXT,
+            expireAfter INTEGER
         )
     """.trimIndent()
 
@@ -310,8 +318,8 @@ fun insertBatch(context: Context, tableName: String, outboxItems: List<Outbox>) 
         val sql = """
             INSERT INTO $tableName (toUserId, messageId, replyId,groupId, 
             groupSize, chunkId, sequenceNo, totalNo, text, textAttached, 
-            nameAttached, content, type, subType, date, sent, chatGroupId, originalSenderId)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            nameAttached, content, type, subType, date, sent, chatGroupId, originalSenderId, expireAfter)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """.trimIndent()
         val bindArgs = arrayOf<Any?>(
             item.toUserId,
@@ -331,7 +339,8 @@ fun insertBatch(context: Context, tableName: String, outboxItems: List<Outbox>) 
             item.date,
             if (item.sent) "1" else "0",
             item.chatGroupId,
-            item.originalSenderId
+            item.originalSenderId,
+            item.expireAfter
         )
 
         try {

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.bolimot.mindtheclub.R
@@ -43,6 +44,10 @@ class OnboardingPermissionsActivity : BaseActivity() {
         }
 
         setContentView(R.layout.activity_onboarding_permissions)
+        OnboardingMotion.slideIn(this)
+        if (savedInstanceState == null) {
+            OnboardingMotion.stagger(OnboardingMotion.contentOf(findViewById<ViewGroup>(R.id.container)))
+        }
 
         findViewById<View>(R.id.allowAccess).setOnClickListener {
             val toRequest = missingPermissions()

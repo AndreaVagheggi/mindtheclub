@@ -8,6 +8,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.Support
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
 import com.bolimot.mindtheclub.database.peer.PeerRepository
@@ -283,7 +284,9 @@ class PeerViewModel(application: Application, private val repository: PeerReposi
                         bluetoothMac = myMac
                     )
 
-                    val myProfileString = Json.encodeToString(peerObject)
+                    // Plus this phone's "Audio and video calls" switch for this contact, so it can
+                    // hide its call buttons too (CallPermission). Older versions ignore the field.
+                    val myProfileString = CallPermission.withMySetting(Json.encodeToString(peerObject), remoteUserId)
                     val messageId = guid()
                     val fileName = "myProfilePicToSend.jpg"
                     val myProfilePicUri = saveBitmapFromUri(MySelf.pictureUri()?.toUri(), fileName, 85, 1024)

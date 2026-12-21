@@ -2,13 +2,15 @@ package com.bolimot.mindtheclub.contactAcquisition
 
 import android.content.Context
 import androidx.core.content.edit
+import androidx.fragment.app.FragmentActivity
+import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.crypto.KeyManager
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getPeerDao
 import com.bolimot.mindtheclub.functions.sendContactCard
-import com.bolimot.mindtheclub.sending.notifyRemotePeer
+import com.bolimot.mindtheclub.functions.showToast
 import com.bolimot.mindtheclub.tools.Contact
 import com.bolimot.mindtheclub.tools.MySelf
-import com.bolimot.mindtheclub.tools.Notify
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
@@ -16,16 +18,15 @@ import kotlinx.coroutines.tasks.await
 /**
  * "Request contact" on a group member who is not one of my contacts.
  *
- * A contact can only be added with a key confirmed by a trusted source (QR, invite link, or a
- * contact card from a mutual contact): Firestore is never trusted for keys, see
- * docs/arch/identity.md section 2. A fellow group member comes with none of these, so the old
- * direct request was refused by KeyManager on every attempt and never reached the other side
- * (Noemi e Gio, 4 Dec 2026).
+ * Since 20 Dec 2026 a direct contact request, exactly as from a club member list: the key is
+ * taken from users/{id}, which since open item 2 step 3a nobody can replace without proving they
+ * hold the old one, and the request carries `club: true`, so the member's phone never accepts it
+ * on its own: it waits on New contact requests for the member's decision (see isClubRequest).
  *
- * The trusted source is the group admin: they added the member from their own contacts, so
- * they hold the member's verified key. The requester asks an admin who is THEIR contact; the
- * admin's phone answers by sending the member's contact card with the ordinary contact
- * sharing, and the requester accepts it from the admin's chat as with any shared contact.
+ * Until then (4 Dec 2026, before step 3a) Firestore was not trusted for keys, and the requester
+ * asked a group admin who was their contact to send the member's card instead. That could never
+ * work for a member who joined by invite link, whose key no admin holds, nor for an admin asking
+ * for a member. [serve] is kept so requests from phones still on that version are answered.
  *
  * The admin's phone serves a card only to its own active contact, only for its own active
  * contact, and only when both are members of the same group: a member can obtain the card of
@@ -37,49 +38,45 @@ object MemberCard {
     private const val SERVED_PREFS = "MemberCardServed"
     private const val SERVE_COOLDOWN_MS = 10 * 60 * 1000L
 
-    sealed class Outcome {
-        /** The request went to this admin. */
-        data class Asked(val adminName: String) : Outcome()
-        /** No admin of the group is among my contacts: nobody can vouch for the key. */
-        object NoAdminContact : Outcome()
-        object Failed : Outcome()
-    }
-
-    /** Requester side: asks an admin of [groupId] who is my contact for [memberId]'s card. */
-    suspend fun request(context: Context, groupId: String, memberId: String): Outcome {
-        val myUserId = MySelf.userId() ?: return Outcome.Failed
-        return try {
-            val doc = Firebase.firestore.collection("groups").document(groupId).get().await()
-            if (!doc.exists()) {
-                debugLine(TAG, "Group $groupId not found")
-                return Outcome.Failed
-            }
-            val members = doc.get("members") as? Map<*, *> ?: return Outcome.Failed
-            if (!members.containsKey(memberId)) {
-                debugLine(TAG, "$memberId is no longer in $groupId")
-                return Outcome.Failed
-            }
-
-            val admins = members.filter { it.value == "admin" }
-                .keys.filterIsInstance<String>()
-                .filter { it != myUserId && it != memberId }
-                .sorted()
-
-            val peerDao = getPeerDao(context)
-            for (adminId in admins) {
-                val admin = peerDao.getPeer(adminId) ?: continue
-                if (admin.status != Contact.ACTIVE || admin.publicKey.isNullOrEmpty()) continue
-                notifyRemotePeer(adminId, memberId, Notify.MEMBER_CARD_REQUEST, groupId)
-                debugLine(TAG, "Asked admin $adminId for the card of $memberId ($groupId)")
-                return Outcome.Asked(admin.name)
-            }
-
-            debugLine(TAG, "No admin of $groupId is my contact, cannot ask for $memberId")
-            Outcome.NoAdminContact
-        } catch (e: Exception) {
-            debugLine(TAG, "request failed: ${e.message}")
-            Outcome.Failed
+    /**
+     * Requester side: asks to add [memberId] with the usual "Add to your contacts" dialog. [name],
+     * [bio] and [picture] (the member profile already on this phone) are only what the dialog and
+     * the pending contact show until the member's own profile arrives with the acceptance.
+     */
+    suspend fun request(
+        activity: FragmentActivity, memberId: String, name: String, bio: String?, picture: String?
+    ) {
+        val context = activity.applicationContext
+        if (memberId == MySelf.userId()) return
+        if (getPeerDao(context).exist(memberId)) {
+            showToast(activity.getString(R.string.existing_contact), context)
+            return
         }
+
+        val publicKey = try {
+            Firebase.firestore.collection("users").document(memberId).get().await().getString("publicKey")
+        } catch (e: Exception) {
+            debugLine(TAG, "Cannot read the key of $memberId: ${e.message}")
+            null
+        }
+        if (publicKey.isNullOrEmpty()) {
+            showToast(activity.getString(R.string.club_member_not_ready), context)
+            return
+        }
+
+        if (activity.isFinishing || activity.isDestroyed || activity.supportFragmentManager.isStateSaved) return
+        debugLine(TAG, "Direct request to group member $memberId")
+        acquiringNewContact(
+            userId = memberId,
+            name = name,
+            bio = bio,
+            fingerprint = KeyManager.fingerprintOf(publicKey),
+            context = context,
+            supportFragmentManager = activity.supportFragmentManager,
+            finishOnAccept = false,
+            club = true,
+            picture = picture
+        )
     }
 
     /** Admin side: [requesterId] asked for a card, content "memberUserId#groupId". */

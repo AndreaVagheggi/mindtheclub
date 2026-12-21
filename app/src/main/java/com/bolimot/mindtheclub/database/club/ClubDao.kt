@@ -16,6 +16,10 @@ interface ClubDao {
     @Query("SELECT clubId FROM Club")
     fun getLocalClubIds(): Flow<List<String>>
 
+    /** The clubs list: ids in table order, plus which ones this phone created. */
+    @Query("SELECT * FROM Club")
+    fun getLocalClubs(): Flow<List<Club>>
+
     @Insert
     suspend fun insert(club: Club): Long
     @Update

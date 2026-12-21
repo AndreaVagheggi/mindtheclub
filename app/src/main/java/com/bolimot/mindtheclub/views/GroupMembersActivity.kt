@@ -13,10 +13,13 @@ import com.bolimot.mindtheclub.chat.ChatScreen
 import com.bolimot.mindtheclub.chat.SelectPeersForGroup
 import com.bolimot.mindtheclub.dialogs.DeletePeerDialog
 import com.bolimot.mindtheclub.fragments.GroupMembersFragment
+import com.bolimot.mindtheclub.functions.buildGroupInviteLink
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.deleteGroupNow
+import com.bolimot.mindtheclub.functions.generateQRCode
 import com.bolimot.mindtheclub.functions.isGroupAdmin
 import com.bolimot.mindtheclub.functions.leaveGroupNow
+import com.bolimot.mindtheclub.functions.saveBitmap
 import com.bolimot.mindtheclub.functions.shareGroupInvite
 import com.bolimot.mindtheclub.functions.showDeleteGroupDialog
 import com.bolimot.mindtheclub.functions.showLeaveGroupDialog
@@ -130,7 +133,7 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
     }
 
     private fun confirmLeaveGroup() {
-        showLeaveGroupDialog(this) { leaveGroup() }
+        showLeaveGroupDialog(this, groupId) { leaveGroup() }
     }
 
     private fun leaveGroup() {
@@ -175,11 +178,11 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
             debugLine("GroupMembersActivity", "No members selected for promotion")
             return
         }
-        groupMembersFragment?.promoteMembers(selectedIds)
+        groupMembersFragment?.changeAdminRights(selectedIds)
     }
 
     private fun confirmDeleteGroup() {
-        showDeleteGroupDialog(this) { deleteGroup() }
+        showDeleteGroupDialog(this, groupId) { deleteGroup() }
     }
 
     private fun deleteGroup() {
@@ -220,8 +223,9 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        // Admins hand out the invite link, as in the other messengers.
+        // Admins hand out the invite link, as in the other messengers, and its QR code.
         menu.findItem(R.id.share_invite_link)?.isVisible = canShareLink
+        menu.findItem(R.id.show_group_qr)?.isVisible = canShareLink
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -235,7 +239,29 @@ class GroupMembersActivity : BaseActivity(), DeletePeerDialog.DeletePeerListener
             shareGroupInvite(this, groupId, name)
             return true
         }
+        if (item.itemId == R.id.show_group_qr) {
+            showGroupQrCode(liveGroupName ?: supportActionBar?.title?.toString().orEmpty())
+            return true
+        }
         return super.onOptionsItemSelected(item)
+    }
+
+    /**
+     * The invite as a QR code, for showing face to face. It holds the same link the share button
+     * sends, so a phone camera opens the app or the Play Store, and the MindTheClub scanners join
+     * the group straight away (parseScannedInvite).
+     */
+    private fun showGroupQrCode(name: String) {
+        lifecycleScope.launch {
+            val link = buildGroupInviteLink(groupId, name, MySelf.name()?.trim().orEmpty())
+            val qrCode = withContext(Dispatchers.Default) {
+                saveBitmap(generateQRCode(link, applicationContext), "groupQRCode.jpg", 100)
+            } ?: return@launch
+            startActivity(Intent(this@GroupMembersActivity, ShowQRCode::class.java).apply {
+                putExtra("qrCode", qrCode.toString())
+                putExtra("title", name)
+            })
+        }
     }
 
     fun updateToolbarTitle(newTitle: String) {

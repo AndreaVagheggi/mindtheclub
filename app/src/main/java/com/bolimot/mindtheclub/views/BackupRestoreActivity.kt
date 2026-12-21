@@ -5,6 +5,7 @@ package com.bolimot.mindtheclub.views
 import android.content.Intent
 import android.os.Bundle
 import android.view.MenuItem
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.TextView
@@ -14,6 +15,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.backup.BackupManager
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.functions.BackupHealth
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.showToast
@@ -79,54 +83,59 @@ class BackupRestoreActivity : BaseActivity() {
         })
     }
 
+    /** A password that is refused leaves the dialog open, so it can be corrected on the spot. */
     private fun showPasswordDialog(
         isBackup: Boolean,
         onConfirm: (password: String, includeMessages: Boolean) -> Unit
     ) {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_backup_password, null)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_backup_password, null, false)
         val passwordInput = dialogView.findViewById<TextInputEditText>(R.id.passwordInput)
         val confirmInput = dialogView.findViewById<TextInputEditText>(R.id.confirmPasswordInput)
         val includeMessagesCheck = dialogView.findViewById<CheckBox>(R.id.checkIncludeMessages)
 
         // For restore: hide confirm field and messages checkbox
         if (!isBackup) {
-            confirmInput.visibility = android.view.View.GONE
-            includeMessagesCheck.visibility = android.view.View.GONE
+            dialogView.findViewById<View>(R.id.confirmPasswordLayout).visibility = View.GONE
+            includeMessagesCheck.visibility = View.GONE
         }
 
-        val title = if (isBackup) getString(R.string.set_backup_password)
-        else getString(R.string.enter_backup_password)
+        dialogView.findViewById<TextView>(R.id.passwordTitle).setText(
+            if (isBackup) R.string.set_backup_password else R.string.enter_backup_password
+        )
 
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(dialogView)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val password = passwordInput.text?.toString() ?: ""
-                val confirm = confirmInput.text?.toString() ?: ""
-                val includeMessages = includeMessagesCheck.isChecked
+        val dialog = AlertDialog.Builder(this).setView(dialogView).create()
 
-                if (password.isEmpty()) {
-                    showToast(getString(R.string.password_required), this)
-                    return@setPositiveButton
-                }
+        dialogView.findViewById<View>(R.id.dialogConfirm).setOnClickListener {
+            val password = passwordInput.text?.toString() ?: ""
+            val confirm = confirmInput.text?.toString() ?: ""
+            val includeMessages = includeMessagesCheck.isChecked
 
-                // The backup now carries the identity private key: a weak password would make
-                // the file the easiest way to steal an identity. Enforced on creation only,
-                // restore accepts any.
-                if (isBackup && password.length < 8) {
-                    showToast(getString(R.string.backup_password_short), this)
-                    return@setPositiveButton
-                }
-
-                if (isBackup && password != confirm) {
-                    showToast(getString(R.string.passwords_do_not_match), this)
-                    return@setPositiveButton
-                }
-
-                onConfirm(password, includeMessages)
+            if (password.isEmpty()) {
+                showToast(getString(R.string.password_required), this)
+                return@setOnClickListener
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+
+            // The backup now carries the identity private key: a weak password would make
+            // the file the easiest way to steal an identity. Enforced on creation only,
+            // restore accepts any.
+            if (isBackup && password.length < 8) {
+                showToast(getString(R.string.backup_password_short), this)
+                return@setOnClickListener
+            }
+
+            if (isBackup && password != confirm) {
+                showToast(getString(R.string.passwords_do_not_match), this)
+                return@setOnClickListener
+            }
+
+            dialog.dismiss()
+            onConfirm(password, includeMessages)
+        }
+        dialogView.findViewById<View>(R.id.dialogCancel).setOnClickListener { dialog.dismiss() }
+
+        popInOnShow(dialog, dialogView.findViewById(R.id.passwordHero))
+        dialog.show()
+        fitMtcDialogWindow(dialog)
     }
 
     private fun performBackup(
@@ -164,10 +173,13 @@ class BackupRestoreActivity : BaseActivity() {
      * gets a URI it has no right to open, and the attachment silently arrives empty.
      */
     private fun offerToShare(uri: android.net.Uri) {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.backup_completed)
-            .setMessage(R.string.backup_share_question)
-            .setPositiveButton(R.string.backup_share_now) { _, _ ->
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.backup,
+            title = getString(R.string.backup_completed),
+            message = getString(R.string.backup_share_question),
+            confirmText = R.string.backup_share_now,
+            onConfirm = {
                 val share = Intent(Intent.ACTION_SEND).apply {
                     type = "application/octet-stream"
                     putExtra(Intent.EXTRA_STREAM, uri)
@@ -179,9 +191,9 @@ class BackupRestoreActivity : BaseActivity() {
                     debugLine("BackupRestoreActivity", "Share failed: ${e.message}")
                     showToast(getString(R.string.backup_completed), this)
                 }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            },
+            cancelText = R.string.cancel
+        )
     }
 
     private fun performRestore(password: String, uri: android.net.Uri) {
@@ -197,11 +209,13 @@ class BackupRestoreActivity : BaseActivity() {
                 // preferences and the database.
                 statusText.text = getString(R.string.restore_identity_conflict_title)
                 debugLine("BackupRestoreActivity", "Restore refused: another identity is installed")
-                AlertDialog.Builder(this@BackupRestoreActivity)
-                    .setTitle(R.string.restore_identity_conflict_title)
-                    .setMessage(R.string.restore_identity_conflict_message)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
+                showMtcMessageDialog(
+                    this@BackupRestoreActivity,
+                    icon = R.drawable.error,
+                    title = getString(R.string.restore_identity_conflict_title),
+                    message = getString(R.string.restore_identity_conflict_message),
+                    confirmText = android.R.string.ok
+                )
             } else if (summary != null) {
                 statusText.text = summary
                 showToast(getString(R.string.restore_completed), this@BackupRestoreActivity)

@@ -27,6 +27,8 @@ import com.bolimot.mindtheclub.database.groupMessageStatus.GroupMessageStatus
 import com.bolimot.mindtheclub.database.groupMessageStatus.GroupMessageStatusDao
 import com.bolimot.mindtheclub.database.memberProfile.MemberProfile
 import com.bolimot.mindtheclub.database.memberProfile.MemberProfileDao
+import com.bolimot.mindtheclub.database.chatTimer.ChatTimer
+import com.bolimot.mindtheclub.database.chatTimer.ChatTimerDao
 
 @Database(entities = [
     Reaction::class,
@@ -39,8 +41,9 @@ import com.bolimot.mindtheclub.database.memberProfile.MemberProfileDao
     BlockedUser::class,
     Message::class,
     GroupMessageStatus::class,
-    MemberProfile::class],
-    version = 1067)
+    MemberProfile::class,
+    ChatTimer::class],
+    version = 1068)
 
 abstract class AppDatabase : RoomDatabase() {
     abstract fun peerDao(): PeerDao
@@ -53,6 +56,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun blockedUserDao(): BlockedUserDao
     abstract fun groupMessageStatusDao(): GroupMessageStatusDao
     abstract fun memberProfileDao(): MemberProfileDao
+    abstract fun chatTimerDao(): ChatTimerDao
 
     companion object {
         @Volatile
@@ -185,6 +189,33 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Disappearing messages (docs/disappearing-messages.md). Additive only: new nullable or
+        // defaulted columns, one index, one new table. Every existing row keeps its values and
+        // reads back as "no timer", so nothing behaves differently until a chat timer is set.
+        //
+        // ONE WAY, like every migration here: once a phone has run it, a build with an older
+        // database version is a DOWNGRADE, and DatabaseProvider's downgrade fallback is
+        // destructive. Rolling back must never mean putting the old version number back.
+        private val MIGRATION_1067_1068 = object : Migration(1067, 1068) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Message ADD COLUMN expireAfter INTEGER")
+                db.execSQL("ALTER TABLE Message ADD COLUMN expiresAt INTEGER")
+                db.execSQL("ALTER TABLE Message ADD COLUMN expired INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_Message_expiresAt ON Message (expiresAt)")
+                db.execSQL("ALTER TABLE Inbox ADD COLUMN expireAfter INTEGER")
+                db.execSQL("ALTER TABLE Outbox ADD COLUMN expireAfter INTEGER")
+                db.execSQL("""
+            CREATE TABLE IF NOT EXISTS ChatTimer (
+                chatId TEXT NOT NULL,
+                seconds INTEGER NOT NULL,
+                since INTEGER NOT NULL,
+                changedBy TEXT NOT NULL,
+                PRIMARY KEY(chatId)
+            )
+        """.trimIndent())
+            }
+        }
+
         /**
          * The single source of truth for the migration chain. EVERY builder that opens a database
          * with this class MUST use this array.
@@ -206,6 +237,7 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_1064_1065,
             MIGRATION_1065_1066,
             MIGRATION_1066_1067,
+            MIGRATION_1067_1068,
         )
 
         private fun buildDatabase(context: Context): AppDatabase {

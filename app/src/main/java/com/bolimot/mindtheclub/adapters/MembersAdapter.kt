@@ -63,7 +63,7 @@ class MembersAdapter(private val listener: OnItemClickListener,
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val layoutInflater = LayoutInflater.from(parent.context)
-        val view = layoutInflater.inflate(R.layout.peer_item, parent, false)
+        val view = layoutInflater.inflate(R.layout.member_item, parent, false)
 
         return MembersViewHolder(view, listener, forwardScreen)
     }

@@ -18,7 +18,7 @@ import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.bolimot.mindtheclub.R
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 
 /**
  * Recovery helpers for runtime permissions denied during or after onboarding.
@@ -192,15 +192,16 @@ fun ensureCallPermissions(activity: Activity, isVideo: Boolean): Boolean {
     if (canStillAsk) {
         ActivityCompat.requestPermissions(activity, missing.toTypedArray(), REQ_FIX_PERMISSIONS)
     } else {
-        MaterialAlertDialogBuilder(activity)
-            .setMessage(
-                activity.getString(
-                    if (isVideo) R.string.perm_call_needs_camera else R.string.perm_call_needs_mic
-                )
-            )
-            .setPositiveButton(R.string.open_settings) { _, _ -> openAppSettings(activity) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showMtcMessageDialog(
+            activity,
+            icon = if (isVideo) R.drawable.video else R.drawable.microphone,
+            message = activity.getString(
+                if (isVideo) R.string.perm_call_needs_camera else R.string.perm_call_needs_mic
+            ),
+            confirmText = R.string.open_settings,
+            onConfirm = { openAppSettings(activity) },
+            cancelText = R.string.cancel
+        )
     }
     return false
 }

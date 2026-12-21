@@ -1,7 +1,6 @@
 package com.bolimot.mindtheclub.views
 
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.MenuItem
 import androidx.activity.OnBackPressedCallback
@@ -15,10 +14,11 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.functions.actOnScannedInvite
 import com.bolimot.mindtheclub.functions.debugLine
-import com.bolimot.mindtheclub.functions.parseQRCode
+import com.bolimot.mindtheclub.functions.describeScannedCode
+import com.bolimot.mindtheclub.functions.parseScannedInvite
 import com.bolimot.mindtheclub.start.BaseActivity
-import com.bolimot.mindtheclub.tools.Share
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -26,12 +26,19 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
+/** Reads any MindTheClub code, contact, group or club (parseScannedInvite), from the profile. */
 class ScanQRCode : BaseActivity(), ImageAnalysis.Analyzer {
     private lateinit var cameraPreview: PreviewView
     private lateinit var cameraProvider: ProcessCameraProvider
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private lateinit var cameraSelector: CameraSelector
+
+    /** Several frames carry the same code, and a join takes a moment: only the first one acts. */
+    private val handled = AtomicBoolean(false)
+    /** A code that is not ours is logged once per screen, never its content. */
+    private val unknownCodeLogged = AtomicBoolean(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,7 +109,7 @@ class ScanQRCode : BaseActivity(), ImageAnalysis.Analyzer {
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(imageProxy: ImageProxy) {
         val mediaImage = imageProxy.image
-        if (mediaImage != null) {
+        if (mediaImage != null && !handled.get()) {
             val rotation = imageProxy.imageInfo.rotationDegrees
             val image = InputImage.fromMediaImage(mediaImage, rotation)
             val options = BarcodeScannerOptions.Builder()
@@ -111,35 +118,16 @@ class ScanQRCode : BaseActivity(), ImageAnalysis.Analyzer {
             val scanner = BarcodeScanning.getClient(options)
             scanner.process(image)
             .addOnSuccessListener { barcodes ->
-                if (barcodes.isNotEmpty()) {
-                    val qrCode = barcodes[0].rawValue
-
-                    if(qrCode != null) {
-                        val qrCodeData = parseQRCode(qrCode)
-
-                        qrCodeData?.let { qr ->
-                            listOf(qr.name,qr.userId).takeIf { it.none { part -> part.isEmpty() } }?.let {
-                                val startAppIntent = Intent(this, AppTab::class.java).apply {
-                                    putExtra("sharing", Share.PROFILE)
-                                    putExtra("name", qr.name)
-                                    putExtra("userId", qr.userId)
-                                    putExtra("bio", qr.bio)
-                                    putExtra("fingerprint", qr.fingerprint)
-                                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                                }
-                                
-                                debugLine("ScanQRCode", "QR code scanned: $qrCode")
-
-                                imageProxy.close()
-                                cameraExecutor.shutdown()
-
-                                startActivity(startAppIntent)
-                                finish()
-
-                            }
-                        }
+                val raw = barcodes.firstOrNull()?.rawValue
+                val invite = parseScannedInvite(raw)
+                if (invite == null) {
+                    if (raw != null && unknownCodeLogged.compareAndSet(false, true)) {
+                        debugLine("ScanQRCode", "Code read, not a MindTheClub invite: ${describeScannedCode(raw)}")
                     }
+                    return@addOnSuccessListener
                 }
+                if (!handled.compareAndSet(false, true)) return@addOnSuccessListener
+                actOnScannedInvite(this, invite)
             }
             .addOnFailureListener { e ->
                 debugLine("ScanQRCode", "Cannot scan QR code: ${e.message}")

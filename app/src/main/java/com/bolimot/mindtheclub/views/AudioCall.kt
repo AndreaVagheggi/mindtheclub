@@ -24,6 +24,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.bolimot.mindtheclub.functions.applyImmersiveFullScreen
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.chat.ChatScreen
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.describePipAvailability
@@ -39,7 +40,6 @@ import com.bolimot.mindtheclub.voip.sendCallEventToPeer
 import com.bolimot.mindtheclub.webrtc.ConnectionManager
 import com.bolimot.mindtheclub.webrtc.RTCClient
 import com.bumptech.glide.Glide
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.imageview.ShapeableImageView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -510,16 +510,21 @@ class AudioCall : BaseActivity() {
 
         cancelHideToolbarTimer()
 
-        upgradeDialog = MaterialAlertDialogBuilder(this)
-            .setMessage(message)
-            .setCancelable(false)
-            .setPositiveButton(positiveText) { _, _ -> onPositive() }
-            .setNegativeButton(negativeText) { _, _ -> onNegative() }
-            .setOnDismissListener {
+        upgradeDialog = showMtcMessageDialog(
+            this,
+            icon = R.drawable.video,
+            message = message,
+            cancelable = false,
+            confirmText = positiveText,
+            onConfirm = onPositive,
+            cancelText = negativeText,
+            onCancel = onNegative
+        ).apply {
+            setOnDismissListener {
                 upgradeDialog = null
                 if (audioCallScreenActive) startHideToolbarTimer()
             }
-            .show()
+        }
     }
 
     private fun setFullScreen(){

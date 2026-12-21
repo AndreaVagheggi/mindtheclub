@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disappearing messages of a chat. Shared look: MtcDialog styles in themes.xml, in the neutral
+     colours of group_admin_dialog since the choice can be changed back. The choices are rows of
+     dialog_disappearing_choice.xml, added in code (ChatScreen.showDisappearingDialog). -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/MtcDialog.Card">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout style="@style/MtcDialog.Content">
+
+            <FrameLayout
+                android:id="@+id/dialogHero"
+                style="@style/MtcDialog.Hero">
+
+                <!-- The chat's initial, under the picture; covered once the picture loads. -->
+                <TextView
+                    android:id="@+id/dialogInitial"
+                    style="@style/MtcDialog.Initial" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/disappearingPic"
+                    style="@style/MtcDialog.Photo" />
+
+                <FrameLayout style="@style/MtcDialog.BadgeRing">
+
+                    <ImageView
+                        style="@style/MtcDialog.Badge"
+                        android:backgroundTint="@color/dialog_chip_bg"
+                        android:src="@drawable/ic_timer"
+                        app:tint="@color/dialog_chip_fg" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <TextView
+                style="@style/MtcDialog.Chip"
+                android:backgroundTint="@color/dialog_chip_bg"
+                android:text="@string/disappearing_menu"
+                android:textColor="@color/dialog_chip_fg" />
+
+            <TextView
+                android:id="@+id/disappearingName"
+                style="@style/MtcDialog.Title" />
+
+            <TextView
+                style="@style/MtcDialog.Body"
+                android:layout_marginTop="8dp"
+                android:text="@string/disappearing_dialog_intro" />
+
+            <RadioGroup
+                android:id="@+id/disappearing_choices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/dialog_info_bg"
+                android:backgroundTint="@color/empty_state_page"
+                android:orientation="vertical"
+                android:padding="4dp" />
+
+            <LinearLayout
+                style="@style/MtcDialog.InfoBox"
+                android:backgroundTint="@color/empty_state_page">
+
+                <ImageView
+                    style="@style/MtcDialog.InfoIcon"
+                    android:src="@drawable/info"
+                    app:tint="@color/empty_state_primary" />
+
+                <!-- A group member who is not an admin reads disappearing_admin_only here instead. -->
+                <TextView
+                    android:id="@+id/disappearingNote"
+                    style="@style/MtcDialog.InfoText"
+                    android:text="@string/disappearing_dialog_note" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/MtcDialog.Actions">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dialogCancel"
+                    style="@style/MtcDialog.TextButton"
+                    android:text="@string/cancel" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dialogConfirm"
+                    style="@style/MtcDialog.FilledButton"
+                    android:text="@string/save" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</com.google.android.material.card.MaterialCardView>

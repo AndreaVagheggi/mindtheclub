@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.message.MessageRepository
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getMessageDao
 import com.bolimot.mindtheclub.functions.isDifferentDay
@@ -24,8 +25,10 @@ import com.bolimot.mindtheclub.functions.isFileType
 import com.bolimot.mindtheclub.functions.isGroupChat
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Status
+import com.bolimot.mindtheclub.tools.SubType
 import com.bolimot.mindtheclub.tools.Type
 import com.bolimot.mindtheclub.viewHolders.chat.AudioViewHolder
+import com.bolimot.mindtheclub.viewHolders.chat.ClubCardViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.DoublePictureViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.FileViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.MissedCallViewHolder
@@ -36,6 +39,7 @@ import com.bolimot.mindtheclub.viewHolders.chat.ReceivingViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.StickerViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.TextImageViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.TextViewHolder
+import com.bolimot.mindtheclub.viewHolders.chat.TimerNoticeViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.VideoViewHolder
 import com.bolimot.mindtheclub.viewHolders.chat.WebViewHolder
 import com.bolimot.mindtheclub.viewHolders.groupChat.GroupAudioViewHolder
@@ -65,6 +69,9 @@ class MessagesAdapter(private val listener: OnItemClickListener,
         fun onSwipeToCancelSend(message: Message)
         fun onViewProfileClick(message: Message)
         fun onAddContactClick(message: Message)
+        /** The club card (SubType.CLUB): "See club details" and "Join club". */
+        fun onViewClubClick(message: Message) {}
+        fun onJoinClubClick(message: Message) {}
     }
 
     private var selectedMessages = mutableListOf<Array<String>>()
@@ -76,6 +83,9 @@ class MessagesAdapter(private val listener: OnItemClickListener,
             if (message.status == Status.RECEIVING) {
                 return if (!isGroupChat(message)) TYPE_RECEIVING_IN else TYPE_RECEIVING_GROUP
             }
+
+            // A disappearing messages change line, sent or received, 1:1 or group: one centred line.
+            if (DisappearingTimer.isNotice(message)) return TYPE_TIMER_NOTICE
 
             val incomingMessage = message.toUserId == MySelf.userId()
 
@@ -108,7 +118,11 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                     if(!isGroupChat(message)) TYPE_GIF_IN else TYPE_GIF_GROUP
                 } else TYPE_GIF_OUT
 
-                Type.WEB -> if (incomingMessage) {
+                // A club shared with a contact: the club card. Shared only one to one; anywhere
+                // else it stays the ordinary link preview it also is.
+                Type.WEB -> if (message.subType == SubType.CLUB && !isGroupChat(message)) {
+                    if (incomingMessage) TYPE_CLUB_IN else TYPE_CLUB_OUT
+                } else if (incomingMessage) {
                     if(!isGroupChat(message)) TYPE_WEB_IN else TYPE_WEB_GROUP
                 } else TYPE_WEB_OUT
 
@@ -193,6 +207,8 @@ class MessagesAdapter(private val listener: OnItemClickListener,
             TYPE_FILE_IN -> FileViewHolder(inflateView(parent, R.layout.chat_file_in), listener)
             TYPE_CONTACT_OUT -> ProfileViewHolder(inflateView(parent, R.layout.chat_profile_out), listener)
             TYPE_CONTACT_IN -> ProfileViewHolder(inflateView(parent, R.layout.chat_profile_in), listener)
+            TYPE_CLUB_OUT -> ClubCardViewHolder(inflateView(parent, R.layout.chat_club_out), listener)
+            TYPE_CLUB_IN -> ClubCardViewHolder(inflateView(parent, R.layout.chat_club_in), listener)
             TYPE_MISSED_CALL -> MissedCallViewHolder(inflateView(parent, R.layout.missed_call), listener)
             TYPE_VIDEO_GROUP -> GroupVideoViewHolder(inflateView(parent, R.layout.group_video_in), listener)
             TYPE_TEXT_GROUP -> GroupTextViewHolder(inflateView(parent, R.layout.group_text_in), listener)
@@ -208,6 +224,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
             TYPE_CONTACT_GROUP -> GroupProfileViewHolder(inflateView(parent, R.layout.group_profile_in), listener)
             TYPE_RECEIVING_IN -> ReceivingViewHolder(inflateView(parent, R.layout.chat_receiving_in))
             TYPE_RECEIVING_GROUP -> ReceivingViewHolder(inflateView(parent, R.layout.chat_receiving_in))
+            TYPE_TIMER_NOTICE -> TimerNoticeViewHolder(inflateView(parent, R.layout.timer_notice), listener)
 
             else -> return EmptyViewHolder(View(parent.context))
         }
@@ -237,6 +254,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                             is AudioViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is FileViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is ProfileViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
+                            is ClubCardViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is GroupVideoViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is GroupTextViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
                             is GroupTextImageViewHolder -> holder.updateStatus(getItem(position)?.status ?: "")
@@ -263,6 +281,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                             is AudioViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is FileViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is ProfileViewHolder -> holder.updateReaction(getItem(position)?.reaction)
+                            is ClubCardViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is GroupVideoViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is GroupTextViewHolder -> holder.updateReaction(getItem(position)?.reaction)
                             is GroupTextImageViewHolder -> holder.updateReaction(getItem(position)?.reaction)
@@ -324,7 +343,20 @@ class MessagesAdapter(private val listener: OnItemClickListener,
                         is WebViewHolder -> holder.bind(message, displayDateHeader, isSelected, message.subType)
                         is MissedCallViewHolder -> holder.bind(message, displayDateHeader, isSelected)
                         is ProfileViewHolder -> holder.bind(message, displayDateHeader, isSelected, message.subType)
+                        is ClubCardViewHolder -> holder.bind(message, displayDateHeader, isSelected)
                         is ReceivingViewHolder -> holder.bind(message, displayDateHeader)
+
+                        is TimerNoticeViewHolder -> {
+                            if (message.fromUserId == MySelf.userId()) {
+                                holder.bind(message, displayDateHeader, isSelected, null)
+                            } else {
+                                lifecycleOwner.lifecycleScope.launch {
+                                    val senderName = repository.getPeerName(message.messageId)
+                                        ?: holder.itemView.context.getString(R.string.member)
+                                    holder.bind(message, displayDateHeader, isSelected, senderName)
+                                }
+                            }
+                        }
 
                         is GroupTextViewHolder -> {
                             lifecycleOwner.lifecycleScope.launch {
@@ -505,7 +537,9 @@ class MessagesAdapter(private val listener: OnItemClickListener,
         if (position != -1) {
             val message = getItem(position)
             if (message != null) {
-                val selectedMessage = arrayOf(messageId, message.type, message.uri)
+                // A change line selects as its own kind, so the selection menu offers delete only.
+                val kind = if (DisappearingTimer.isNotice(message)) DisappearingTimer.SELECTION_KIND else message.type
+                val selectedMessage = arrayOf(messageId, kind, message.uri)
                 val existingIndex = selectedMessages.indexOfFirst { it[0] == messageId }
                 if (existingIndex != -1) {
                     selectedMessages.removeAt(existingIndex)
@@ -595,6 +629,9 @@ class MessagesAdapter(private val listener: OnItemClickListener,
         private const val PAYLOAD_SELECTION = "payload_selection"
         private const val TYPE_RECEIVING_IN = 38
         private const val TYPE_RECEIVING_GROUP = 39
+        private const val TYPE_CLUB_IN = 40
+        private const val TYPE_CLUB_OUT = 41
+        private const val TYPE_TIMER_NOTICE = 42
 
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Message>() {
             // Identity is the logical message, not the DB row. messageId carries a unique index,
@@ -653,7 +690,7 @@ class MessagesAdapter(private val listener: OnItemClickListener,
 
                 val message = getItem(position)
 
-                return if (message?.type == Type.MISSED_CALL) {
+                return if (message?.type == Type.MISSED_CALL || (message != null && DisappearingTimer.isNotice(message))) {
                     makeMovementFlags(0, 0)
                 } else {
                     val swipeFlags = ItemTouchHelper.RIGHT

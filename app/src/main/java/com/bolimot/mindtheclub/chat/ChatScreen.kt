@@ -43,6 +43,8 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -59,8 +61,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.emoji2.bundled.BundledEmojiCompatConfig
 import androidx.emoji2.text.EmojiCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -81,21 +85,36 @@ import com.bolimot.mindtheclub.customViews.RichEditText
 import com.bolimot.mindtheclub.customViews.SlideUpItemAnimator
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
+import com.bolimot.mindtheclub.dialogs.ClubInviteDialog
+import com.bolimot.mindtheclub.functions.ClubInvite
+import com.bolimot.mindtheclub.functions.ClubJoinResult
+import com.bolimot.mindtheclub.functions.getClubViewModel
+import com.bolimot.mindtheclub.functions.joinClubByLink
+import com.bolimot.mindtheclub.functions.parseClubInvite
 import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
+import com.bolimot.mindtheclub.dialogs.dialogInitialOf
+import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
+import com.bolimot.mindtheclub.dialogs.popInOnShow
+import com.bolimot.mindtheclub.dialogs.showClubbyDisclosure
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
 import com.bolimot.mindtheclub.functions.copyUri
 import com.bolimot.mindtheclub.functions.debugLine
+import com.bolimot.mindtheclub.functions.DisappearingSweep
+import com.bolimot.mindtheclub.functions.DisappearingTimer
 import com.bolimot.mindtheclub.functions.emptyString
 import com.bolimot.mindtheclub.functions.ensureCallPermissions
 import com.bolimot.mindtheclub.functions.extractUrl
 import com.bolimot.mindtheclub.functions.fetchWebsiteInfo
 import com.bolimot.mindtheclub.functions.getFileDetailFromType
 import com.bolimot.mindtheclub.functions.NoteToSelf
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.functions.Support
 import com.bolimot.mindtheclub.functions.PeerIdentityChange
 import com.bolimot.mindtheclub.functions.getMessageRepository
 import com.bolimot.mindtheclub.functions.getPeerViewModel
+import com.bolimot.mindtheclub.functions.isGroupAdmin
 import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bolimot.mindtheclub.functions.getPreference
 import com.bolimot.mindtheclub.database.reaction.ReactionManager
@@ -143,6 +162,7 @@ import com.bolimot.mindtheclub.viewModel.MessageViewModel
 import com.bolimot.mindtheclub.viewModel.MessageViewModelFactory
 import com.bolimot.mindtheclub.viewModel.ViewModelProviderHolder
 import com.bolimot.mindtheclub.views.AppTab
+import com.bolimot.mindtheclub.views.EditClub
 import com.bolimot.mindtheclub.views.ImagesTab
 import com.bolimot.mindtheclub.views.PeerView
 import com.bolimot.mindtheclub.views.VideoTab
@@ -163,6 +183,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -406,6 +427,16 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
 
         isAssistantChat = AiAssistant.isAssistant(remoteUserId)
 
+        // The call buttons follow the "Audio and video calls" switch of both sides: rebuilt on
+        // every change, and each time the chat comes back (from the contact screen, say).
+        if (!remoteUserId.startsWith("group")) {
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    CallPermission.changes.collect { invalidateOptionsMenu() }
+                }
+            }
+        }
+
         text = intent?.getStringExtra("text") ?: emptyString()
         val bio = intent?.getStringExtra("bio")
 
@@ -440,6 +471,22 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         messageViewModel = ViewModelProvider(this, factory)[MessageViewModel::class.java]
 
         ViewModelProviderHolder.messageViewModel = messageViewModel
+
+        // Disappearing messages: while this chat is on screen, a message goes the moment its
+        // deadline passes, whatever WorkManager does in the background. Waits for the next
+        // deadline of this chat, sweeps, and waits again (the sweep changes the table, the query
+        // emits the following deadline). A chat with no deadline only listens.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                DisappearingSweep.observeNextExpiryForChat(applicationContext, remoteUserId)
+                    .collectLatest { next ->
+                        if (next == null) return@collectLatest
+                        val wait = next - System.currentTimeMillis()
+                        if (wait > 0) delay(wait)
+                        DisappearingSweep.sweep(applicationContext)
+                    }
+            }
+        }
 
         setContentView(R.layout.screen_chat)
 
@@ -1057,17 +1104,13 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     private fun showAssistantDisclosureIfNeeded() {
         if (getPreference(AiAssistant.DISCLOSURE_ACCEPTED_KEY, this) == "true") return
 
-        AlertDialog.Builder(this)
-            .setTitle(R.string.assistant_disclosure_title)
-            .setMessage(R.string.assistant_disclosure_text)
-            .setCancelable(false)
-            .setPositiveButton(R.string.assistant_disclosure_accept) { _, _ ->
-                setPreference(AiAssistant.DISCLOSURE_ACCEPTED_KEY, "true", this)
-            }
-            .setNegativeButton(R.string.cancel) { _, _ ->
-                finish()
-            }
-            .show()
+        showClubbyDisclosure(
+            this,
+            titleRes = R.string.assistant_disclosure_title,
+            acceptRes = R.string.assistant_disclosure_accept,
+            onAccept = { setPreference(AiAssistant.DISCLOSURE_ACCEPTED_KEY, "true", this) },
+            onDecline = { finish() }
+        )
     }
 
     override fun onDestroy() {
@@ -1087,11 +1130,6 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             shouldFinish = false
             finish()
             return
-        }
-
-        // Added to this group by a contact and not confirmed yet (opened from the notification).
-        if (remoteUserId.startsWith("group")) {
-            GroupInviteDialog.askPendingIfAny(this, remoteUserId)
         }
 
         listenToRemoteCallEvents()
@@ -1133,10 +1171,13 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         if (PeerIdentityChange.pending(this, remoteUserId) == null) return
 
         keyChangeDialogShowing = true
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.key_change_title))
-            .setMessage(getString(R.string.key_change_message, name))
-            .setPositiveButton(getString(R.string.key_change_accept)) { _, _ ->
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.lock,
+            title = getString(R.string.key_change_title),
+            message = getString(R.string.key_change_message, name),
+            confirmText = R.string.key_change_accept,
+            onConfirm = {
                 lifecycleScope.launch {
                     val ok = PeerIdentityChange.acceptNewIdentity(this@ChatScreen, remoteUserId)
                     keyChangeDialogShowing = false
@@ -1149,13 +1190,10 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                         showToast(getString(R.string.key_change_failed), this@ChatScreen)
                     }
                 }
-            }
-            .setNegativeButton(getString(R.string.key_change_later)) { dialog, _ ->
-                keyChangeDialogShowing = false
-                dialog.dismiss()
-            }
-            .setOnCancelListener { keyChangeDialogShowing = false }
-            .show()
+            },
+            cancelText = R.string.key_change_later,
+            onCancel = { keyChangeDialogShowing = false }
+        ).setOnCancelListener { keyChangeDialogShowing = false }
     }
 
     override fun onPostResume() {
@@ -1169,11 +1207,35 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     private fun loadGroupPicture() {
         lifecycleScope.launch {
             try {
-                val pictureUrl = withContext(Dispatchers.IO) {
-                    val snapshot = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                val snapshot = withContext(Dispatchers.IO) {
+                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
                         .collection("groups").document(remoteUserId)
                         .get().await()
-                    snapshot.getString("picture")
+                }
+                val pictureUrl = snapshot.getString("picture")
+
+                // The name too: a rename by the admin reaches nobody else, so this read (the
+                // one the picture already needed) is where a member picks it up ("Cass" stayed
+                // on Gio's phone after Romy renamed the group "Casa", Dec 2026).
+                val groupName = snapshot.getString("name")?.trim()
+                if (!groupName.isNullOrEmpty() && groupName != name) {
+                    name = groupName
+                    if (!isToggledMenu) findViewById<TextView>(R.id.name).text = groupName
+                    withContext(Dispatchers.IO) {
+                        getPeerViewModel().updatePeerName(remoteUserId, groupName)
+                    }
+                    debugLine("ChatScreen", "Group renamed, local name updated")
+                }
+
+                // And the description, which Notify.GROUP does not carry: a member added by a
+                // contact gets it here, the first time the group chat opens.
+                val description = snapshot.getString("description")?.trim().orEmpty()
+                withContext(Dispatchers.IO) {
+                    val peers = getPeerViewModel()
+                    peers.getPeer(remoteUserId)?.takeIf { it.bio.orEmpty() != description }?.let {
+                        peers.updatePeerProfile(remoteUserId, it.name, description, it.picture)
+                        debugLine("ChatScreen", "Group description updated")
+                    }
                 }
 
                 if (!pictureUrl.isNullOrEmpty()) {
@@ -1403,9 +1465,107 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             menu?.findItem(R.id.video_call)?.isVisible = false
         }
 
+        // Calls switched off with this contact, on this phone or on theirs (contact screen).
+        if (!remoteUserId.startsWith("group") && !CallPermission.canCall(remoteUserId)) {
+            menu?.findItem(R.id.phone_call)?.isVisible = false
+            menu?.findItem(R.id.video_call)?.isVisible = false
+        }
+
         menu?.findItem(R.id.action_search)?.isVisible = !isToggledMenu
 
+        // Disappearing messages: not in the selection menus, nor for Clubby, Note to self and
+        // the MTC team chat.
+        menu?.findItem(R.id.disappearing)?.isVisible =
+            !isToggledMenu && DisappearingTimer.isAvailableFor(remoteUserId)
+
         return true
+    }
+
+    /**
+     * Disappearing messages for this chat: Off, 24 hours, 7 days, 90 days (docs/disappearing-messages.md).
+     * The current value is read first; choosing it again changes nothing and announces nothing.
+     *
+     * The shared MtcDialog look (dialog_disappearing.xml), in the neutral colours of the admin
+     * dialog since the choice can be changed back: the chat's picture or initial with a timer
+     * badge, its name, one row per choice, Cancel and Save. Picture as the other MtcDialogs take
+     * it: the local row, shown only when it decodes, otherwise the initial stays.
+     *
+     * In a group only an admin changes it (one or more, roles from groups/{id}.members through
+     * isGroupAdmin). Anyone else, or anyone whose role cannot be read (offline with no cache),
+     * sees the current setting read only: rows disabled, the admin only line in the info box,
+     * Close instead of Cancel and no Save. This is the only gate: receiving phones accept a
+     * change from any member, because a phone that cannot read the roles would otherwise refuse
+     * an admin's change and the group would split on two timers.
+     */
+    private fun showDisappearingDialog() {
+        val chatId = remoteUserId
+        lifecycleScope.launch {
+            val current = DisappearingTimer.current(applicationContext, chatId)
+            val choices = DisappearingTimer.choices()
+            val canChange = !chatId.startsWith("group") || isGroupAdmin(chatId)
+            val picture = try {
+                getPeerViewModel().getPeer(chatId)?.picture
+            } catch (e: Exception) {
+                debugLine("ChatScreen", "Peer lookup for the disappearing dialog failed: ${e.message}")
+                null
+            }
+            if (isFinishing || isDestroyed) return@launch
+
+            val view = layoutInflater.inflate(R.layout.dialog_disappearing, null, false)
+            val dialog = AlertDialog.Builder(this@ChatScreen).setView(view).create()
+
+            view.findViewById<TextView>(R.id.disappearingName).text = name
+            view.findViewById<TextView>(R.id.dialogInitial).text = dialogInitialOf(name)
+            if (!picture.isNullOrBlank() && picture != NO_PICTURE) {
+                val pictureView = view.findViewById<ImageView>(R.id.disappearingPic)
+                try {
+                    pictureView.setImageURI(picture.toUri())
+                } catch (e: Exception) {
+                    debugLine("ChatScreen", "Disappearing dialog picture not readable: ${e.message}")
+                }
+                if (pictureView.drawable != null) pictureView.visibility = View.VISIBLE
+            }
+
+            val group = view.findViewById<RadioGroup>(R.id.disappearing_choices)
+            choices.forEachIndexed { index, seconds ->
+                val row = layoutInflater.inflate(
+                    R.layout.dialog_disappearing_choice, group, false
+                ) as RadioButton
+                row.id = View.generateViewId()
+                row.tag = index
+                row.text = DisappearingTimer.choiceLabel(this@ChatScreen, seconds)
+                row.isChecked = seconds == current
+                row.isEnabled = canChange
+                group.addView(row)
+            }
+
+            if (!canChange) {
+                view.findViewById<TextView>(R.id.disappearingNote).setText(R.string.disappearing_admin_only)
+                view.findViewById<TextView>(R.id.dialogCancel).setText(R.string.close)
+                view.findViewById<View>(R.id.dialogConfirm).visibility = View.GONE
+            }
+
+            view.findViewById<View>(R.id.dialogConfirm).setOnClickListener {
+                val checked = group.findViewById<RadioButton>(group.checkedRadioButtonId)
+                val chosen = (checked?.tag as? Int)?.let { choices.getOrNull(it) }
+                dialog.dismiss()
+                if (chosen == null || chosen == current) return@setOnClickListener
+                lifecycleScope.launch {
+                    try {
+                        DisappearingTimer.setByMe(applicationContext, chatId, chosen) { line ->
+                            messageViewModel.insert(line)
+                        }
+                    } catch (e: Exception) {
+                        debugLine("ChatScreen", "Disappearing timer change failed: ${e.message}")
+                    }
+                }
+            }
+            view.findViewById<View>(R.id.dialogCancel).setOnClickListener { dialog.dismiss() }
+
+            popInOnShow(dialog, view.findViewById(R.id.dialogHero))
+            dialog.show()
+            fitMtcDialogWindow(dialog)
+        }
     }
 
     /**
@@ -1572,6 +1732,8 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 true
             }
             R.id.phone_call -> {
+                // The button is hidden then, this only covers a menu not yet refreshed.
+                if (!CallPermission.canCall(remoteUserId)) return true
                 debugLine("ChatScreen", "Initiating Audio call")
 
                 // With the microphone denied the call would start "deaf".
@@ -1589,13 +1751,18 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 true
             }
 
+            R.id.disappearing -> {
+                showDisappearingDialog()
+                true
+            }
+
             R.id.video_call -> {
                 debugLine("ChatScreen", "Initiating Video call")
 
                 if (ensureCallPermissions(this, isVideo = true)) {
                     if (remoteUserId.startsWith("group")) {
                         startGroupVideoCall()
-                    } else {
+                    } else if (CallPermission.canCall(remoteUserId)) {
                         startCall(this, remoteUserId, true)
                     }
                 }
@@ -2046,9 +2213,13 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     override fun onSwipeToDismissPlaceholder(message: Message) {
         val isGroup = message.chatGroupId != null
 
-        AlertDialog.Builder(this)
-            .setMessage(R.string.cancel_transfer_confirm)
-            .setPositiveButton(R.string.yes) { _, _ ->
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.cancel,
+            danger = true,
+            message = getString(R.string.cancel_transfer_confirm),
+            confirmText = R.string.yes,
+            onConfirm = {
                 lifecycleScope.launch {
                     val current = messageViewModel.getMessage(message.messageId)
                     if (current == null || current.status != Status.RECEIVING) {
@@ -2065,15 +2236,19 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                         cancelIncomingTransfer(current, this@ChatScreen)
                     }
                 }
-            }
-            .setNegativeButton(R.string.no, null)
-            .show()
+            },
+            cancelText = R.string.no
+        )
     }
 
     override fun onSwipeToCancelSend(message: Message) {
-        AlertDialog.Builder(this)
-            .setMessage(R.string.cancel_send_confirm)
-            .setPositiveButton(R.string.yes) { _, _ ->
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.cancel,
+            danger = true,
+            message = getString(R.string.cancel_send_confirm),
+            confirmText = R.string.yes,
+            onConfirm = {
                 lifecycleScope.launch {
                     val current = messageViewModel.getMessage(message.messageId) ?: return@launch
                     if (current.status != getString(R.string.sending)
@@ -2086,9 +2261,9 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                     }
                     cancelOutgoingSend(current, this@ChatScreen)
                 }
-            }
-            .setNegativeButton(R.string.no, null)
-            .show()
+            },
+            cancelText = R.string.no
+        )
     }
 
     override fun onViewProfileClick(message: Message) {
@@ -2129,6 +2304,38 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         }
     }
 
+    /** The club of a club card: its link carries the id (sendClubCard). */
+    private fun clubInviteOf(message: Message): ClubInvite? =
+        parseClubInvite(message.text.toUri(), fromInstall = false)
+            ?.let { if (it.clubName.isEmpty()) it.copy(clubName = message.nameAttached.orEmpty()) else it }
+
+    /** "See club details": the club page for a member, the club invite for anyone else. */
+    override fun onViewClubClick(message: Message) {
+        val invite = clubInviteOf(message) ?: return
+        lifecycleScope.launch {
+            if (getClubViewModel().getClub(invite.clubId) != null) {
+                startActivity(Intent(this@ChatScreen, EditClub::class.java).apply {
+                    putExtra("clubId", invite.clubId)
+                })
+            } else {
+                ClubInviteDialog.show(this@ChatScreen, invite)
+            }
+        }
+    }
+
+    /** "Join club": joins at once, as the invite's Join does, and shows the Clubs tab. */
+    override fun onJoinClubClick(message: Message) {
+        val invite = clubInviteOf(message) ?: return
+        lifecycleScope.launch {
+            val result = if (getClubViewModel().getClub(invite.clubId) != null) {
+                ClubJoinResult.JOINED
+            } else {
+                withContext(NonCancellable) { joinClubByLink(invite.clubId) }
+            }
+            ClubInviteDialog.showJoinResult(this@ChatScreen, result)
+        }
+    }
+
     override fun onItemLongClick(
         message: Message,
         anchorView: View,
@@ -2139,7 +2346,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         messagesAdapter.toggleSelection(message.messageId)
         if (messagesAdapter.isAnyMessageSelected()) {
             toggleMenu(true)
-            if (isFirstClick && message.type != Type.MISSED_CALL) {
+            if (isFirstClick && message.type != Type.MISSED_CALL && !DisappearingTimer.isNotice(message)) {
                 lifecycleScope.launch {
                     val showRequestContact = if (message.chatGroupId != null) {
                         val senderId = message.originalSenderId ?: message.fromUserId
@@ -2177,6 +2384,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         }
         menu?.findItem(R.id.action_search)?.icon?.setTint(android.graphics.Color.BLACK)
         menu?.findItem(R.id.calendar)?.icon?.setTint(android.graphics.Color.BLACK)
+        menu?.findItem(R.id.disappearing)?.icon?.setTint(android.graphics.Color.BLACK)
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -2218,6 +2426,8 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             Type.WEB -> R.menu.chat_drfsc
             Type.AUDIO -> R.menu.chat_drfsx
             Type.MISSED_CALL -> R.menu.chat_dxxxx
+            // A disappearing messages change line: delete only, like a missed call.
+            DisappearingTimer.SELECTION_KIND -> R.menu.chat_dxxxx
 
             else -> {
                 if(isFileType(types.first())){
@@ -2761,22 +2971,16 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 messagesAdapter.removeSelection()
                 toggleMenu(false)
 
-                // A group member comes with no key we can trust, so a direct request could only
-                // ever be refused (see MemberCard): ask a group admin who is our contact to send
-                // us the member's card instead.
+                // A direct request, as from a club member list (see MemberCard): the member
+                // decides on their New contact requests.
                 val senderId = message.originalSenderId ?: message.fromUserId
                 val groupId = message.chatGroupId ?: return@setOnClickListener
                 lifecycleScope.launch {
-                    val text = when (val outcome = MemberCard.request(applicationContext, groupId, senderId)) {
-                        is MemberCard.Outcome.Asked -> getString(R.string.member_card_asked, outcome.adminName)
-                        MemberCard.Outcome.NoAdminContact -> getString(R.string.member_card_no_admin)
-                        MemberCard.Outcome.Failed -> getString(R.string.member_card_failed)
-                    }
-                    if (isFinishing || isDestroyed) return@launch
-                    AlertDialog.Builder(this@ChatScreen)
-                        .setMessage(text)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                    val identity = MemberProfileExchange.resolve(applicationContext, senderId, groupId)
+                    MemberCard.request(
+                        this@ChatScreen, senderId,
+                        identity.name ?: getString(R.string.member), identity.bio, identity.picture
+                    )
                 }
             }
             wrapperLayout.addView(requestContactView)

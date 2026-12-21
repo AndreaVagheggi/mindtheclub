@@ -1,128 +1,152 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Group screen, same look as the contact screen (peer_view): white page, picture, then name
+     and description as icon rows. The header stays put; only the members list scrolls.
+     Name and description stay editable for the admin: an underline marks them as fields,
+     and a member sees plain text with no underline (GroupMembersFragment, showHeader). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/constraintLayout"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/membersContent"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="@color/white"
     android:clickable="true"
-    android:focusableInTouchMode="true">
+    android:focusableInTouchMode="true"
+    android:orientation="vertical">
 
-    <FrameLayout
-        android:id="@+id/groupPicContainer"
-        android:layout_width="wrap_content"
+    <!-- Shown once the group document has loaded (showHeader). -->
+    <LinearLayout
+        android:id="@+id/groupHeaderPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="24dp"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/groupPicContainer"
+            android:layout_width="146dp"
+            android:layout_height="146dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/groupPic"
+                android:layout_width="140dp"
+                android:layout_height="140dp"
+                android:layout_gravity="top|start"
+                android:contentDescription="@string/app_name"
+                android:scaleType="centerCrop"
+                android:src="@drawable/group_placeholder"
+                app:shapeAppearance="@style/CircleShape" />
+
+            <ImageView
+                android:id="@+id/groupPicEditIcon"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="bottom|end"
+                android:background="@drawable/group_pic_edit_bg"
+                android:contentDescription="@string/app_name"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_edit"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/groupNameInputLayout"
+            style="@style/GroupInfoField"
+            android:layout_marginTop="20dp"
+            app:counterMaxLength="30"
+            app:startIconDrawable="@drawable/ic_groups">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/groupNameEditText"
+                style="@style/GroupInfoFieldText"
+                android:hint="@string/group_name"
+                android:inputType="textCapSentences"
+                android:maxLength="30"
+                android:scrollHorizontally="false"
+                android:textSize="16sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Optional; members see it read only, and not at all when it is empty. -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/groupDescriptionInputLayout"
+            style="@style/GroupInfoField"
+            android:layout_marginTop="6dp"
+            android:visibility="gone"
+            app:counterMaxLength="110"
+            app:startIconDrawable="@drawable/bio">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/groupDescriptionEditText"
+                style="@style/GroupInfoFieldText"
+                android:hint="@string/create_group_description_hint"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLength="110"
+                android:textSize="15sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <!-- Members title with the head count, everyone included. Plain text, no chip. -->
+    <LinearLayout
+        android:id="@+id/membersLabel"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
-        android:visibility="gone"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
 
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/groupPic"
-            android:contentDescription="@string/app_name"
-            android:scaleType="centerCrop"
-            android:layout_width="160dp"
-            android:layout_height="160dp"
-            android:src="@drawable/group_placeholder"
-            app:shapeAppearance="@style/CircleShape"/>
-
-        <ImageView
-            android:id="@+id/groupPicEditIcon"
-            android:contentDescription="@string/app_name"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="10dp"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_edit_icon"
-            android:src="@drawable/ic_edit"
-            android:scaleType="centerInside"
-            android:layout_gravity="bottom|end"/>
-
-    </FrameLayout>
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/groupNameInputLayout"
-        android:layout_width="280dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:padding="4dp"
-        android:background="@color/white"
-        android:visibility="gone"
-        app:counterEnabled="true"
-        app:counterMaxLength="30"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/groupPicContainer"
-        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/groupNameEditText"
-            android:maxLength="30"
-            android:scrollHorizontally="false"
-            android:layout_width="match_parent"
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:inputType="textCapSentences"
-            android:importantForAutofill="noExcludeDescendants"
-            android:background="@android:color/transparent"
-            android:hint="@string/group_name" />
+            android:accessibilityHeading="true"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/members"
+            android:textColor="@color/empty_state_header_end"
+            android:textSize="15sp"
+            tools:targetApi="p" />
 
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Optional; members see it read only, and not at all when it is empty. -->
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/groupDescriptionInputLayout"
-        android:layout_width="280dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:padding="4dp"
-        android:background="@color/white"
-        android:visibility="gone"
-        app:counterEnabled="true"
-        app:counterMaxLength="110"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/groupNameInputLayout"
-        style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/groupDescriptionEditText"
-            android:maxLength="110"
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/membersCount"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:inputType="textCapSentences|textMultiLine"
-            android:importantForAutofill="noExcludeDescendants"
-            android:background="@android:color/transparent"
-            android:hint="@string/create_group_description_hint" />
+            android:layout_marginStart="8dp"
+            android:textColor="@color/empty_state_supporting"
+            android:textSize="15sp" />
+    </LinearLayout>
 
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <TextView
-        android:id="@+id/membersLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="20dp"
-        android:text="@string/members"
-        android:textStyle="bold"
-        android:textSize="14sp"
-        android:visibility="gone"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/groupDescriptionInputLayout" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/contactList"
-        android:layout_width="0dp"
+    <!-- The only part that scrolls: it takes whatever height the header leaves. -->
+    <FrameLayout
+        android:id="@+id/membersCard"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:clipToPadding="false"
-        android:fitsSystemWindows="false"
-        android:paddingStart="8dp"
-        android:paddingTop="12dp"
-        android:scrollbars="vertical"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/membersLabel" />
+        android:layout_weight="1"
+        android:background="@color/white"
+        android:visibility="gone">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/dialog_chip_off_bg" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/contactList"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="1dp"
+            android:clipToPadding="false"
+            android:overScrollMode="ifContentScrolls"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="16dp"
+            android:scrollbars="vertical" />
+    </FrameLayout>
+</LinearLayout>

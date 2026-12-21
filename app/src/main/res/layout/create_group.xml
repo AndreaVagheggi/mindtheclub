@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- New group: picture, name and description (the My profile look), then the contacts to invite.
-     With contacts the form scrolls away with the list and the selection strip stays pinned.
+<!-- New group: picture, name and description (the group screen look), then the contacts to invite.
+     With contacts the form, the invite title and the selection strip stay put and only the list
+     scrolls, like the members list on the group screen.
      Without contacts the full form sits in a plain scroll view, which keeps the focused field in
      sight when the keyboard opens. The button bar is in the flow, never over the content, and
      hides while the keyboard is open. -->
@@ -31,25 +32,36 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <androidx.coordinatorlayout.widget.CoordinatorLayout
+        <LinearLayout
             android:id="@+id/createGroupListMode"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:orientation="vertical"
             android:visibility="gone">
 
-            <com.google.android.material.appbar.AppBarLayout
-                android:id="@+id/createGroupHeader"
+            <!-- create_group_form_compact, when there are contacts. It stays put; it scrolls only
+                 when the keyboard leaves it less room than it needs (the contacts section is
+                 hidden then, see hideButtonBarWithKeyboard), so the field being typed in stays
+                 in sight. -->
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/createGroupFormScroll"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@color/white"
-                app:elevation="0dp">
+                android:layout_height="wrap_content">
 
-                <!-- create_group_form_compact, when there are contacts. -->
                 <FrameLayout
                     android:id="@+id/createGroupForm"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:layout_scrollFlags="scroll" />
+                    android:layout_height="wrap_content" />
+            </androidx.core.widget.NestedScrollView>
+
+            <!-- Invite title, the selected strip and the list. Title and strip stay put; only the
+                 list scrolls, in whatever height the form leaves. -->
+            <LinearLayout
+                android:id="@+id/createGroupContactsSection"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <LinearLayout
                     android:id="@+id/createGroupContactsHeader"
@@ -59,34 +71,34 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
+                    <!-- Same look as the Members title on the group screen. -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:paddingStart="20dp"
-                        android:paddingTop="16dp"
-                        android:paddingEnd="20dp"
-                        android:paddingBottom="4dp"
-                        android:baselineAligned="true"
-                        android:orientation="horizontal">
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="24dp"
+                        android:paddingBottom="8dp">
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:accessibilityHeading="true"
+                            android:fontFamily="sans-serif-medium"
                             android:text="@string/create_group_invite_contacts"
-                            android:textColor="@color/empty_state_title"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
+                            android:textColor="@color/empty_state_header_end"
+                            android:textSize="15sp"
                             tools:targetApi="p" />
 
                         <TextView
                             android:id="@+id/createGroupSelectedCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/empty_state_primary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/empty_state_supporting"
+                            android:textSize="15sp" />
                     </LinearLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
@@ -96,25 +108,30 @@
                         android:clipToPadding="false"
                         android:orientation="horizontal"
                         android:paddingStart="12dp"
-                        android:paddingTop="6dp"
+                        android:paddingTop="2dp"
                         android:paddingEnd="12dp"
-                        android:paddingBottom="6dp"
+                        android:paddingBottom="8dp"
                         android:visibility="gone"
                         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/dialog_chip_off_bg" />
                 </LinearLayout>
-            </com.google.android.material.appbar.AppBarLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/createGroupContacts"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingTop="4dp"
-                android:paddingBottom="8dp"
-                app:layout_behavior="@string/appbar_scrolling_view_behavior"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/createGroupContacts"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:overScrollMode="ifContentScrolls"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="8dp"
+                    android:scrollbars="vertical"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+            </LinearLayout>
+        </LinearLayout>
 
         <!-- create_group_form_full, when there are no contacts. -->
         <androidx.core.widget.NestedScrollView

@@ -200,6 +200,18 @@ object SubType {
     // contact acquisition. receiveProfile hands it to MemberProfileExchange before any contact
     // logic runs.
     const val MEMBER_PROFILE = "memberProfile"
+
+    // On a Type.WEB message: a club shared with a contact from the Clubs tab (sendClubCard).
+    // Drawn as a club card with "See club details" and "Join club". A Type.WEB on purpose: an
+    // older version shows an ordinary link preview, its link opens the club invite, and it still
+    // acknowledges the message, where an unknown type would never be acknowledged.
+    const val CLUB = "club"
+
+    // On a Type.TEXT message: a change of the chat's disappearing messages timer (see
+    // functions/DisappearingTimer). textAttached carries the new value in seconds, text a sentence
+    // in the sender's language. A Type.TEXT on purpose, like CLUB: an older version shows the
+    // sentence as an ordinary text and acknowledges it, where an unknown type never would be.
+    const val TIMER = "timer"
 }
 
 object Type {

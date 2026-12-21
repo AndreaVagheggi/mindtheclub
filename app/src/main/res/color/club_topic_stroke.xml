@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A club topic (ClubTopicChip): chosen, not choosable once 3 are chosen, or free. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#8FA6BF" android:state_checked="true" />
+    <item android:color="@color/dialog_chip_off_bg" android:state_enabled="false" />
+    <item android:color="@color/club_outline" />
+</selector>

@@ -147,7 +147,7 @@
     <string name="reconnecting">Reconnexion…</string>
     <string name="contacts_header">Contacts</string>
     <string name="about">À propos</string>
-    <string name="menu_how_to_guide">Guide d\'utilisation</string>
+    <string name="options_how_to_use">Comment utiliser MindTheClub</string>
     <string name="menu_how_mtc_works">Comment fonctionne MTC</string>
     <string name="menu_feedback">Donne-nous ton avis !</string>
     <string name="about_feedback_link">Aide-nous à améliorer MindTheClub, envoie-nous ton avis</string>
@@ -159,9 +159,6 @@
     <string name="update_downloading">Téléchargement de la mise à jour…</string>
     <string name="update_allow_install">Pour mettre à jour, autorise MindTheClub à installer des applis, puis touche à nouveau Rechercher des mises à jour</string>
     <string name="update_failed">La mise à jour n\'a pas pu être installée, réessaie plus tard</string>
-    <string name="member_card_asked">Demande envoyée à %1$s, administrateur du groupe. Le contact arrivera dans ta discussion avec %1$s : touche-le pour l\'ajouter.</string>
-    <string name="member_card_no_admin">Pour ta sécurité, un contact ne peut être ajouté que par quelqu\'un qui l\'a déjà. Aucun administrateur de ce groupe n\'est dans tes contacts : demande à un contact commun de te le partager.</string>
-    <string name="member_card_failed">Impossible d\'envoyer la demande, réessaie plus tard</string>
     <string name="not_a_contact_notice">%1$s ne t\'a plus dans ses contacts : tes messages ne sont pas distribués. Demande-lui de t\'ajouter à nouveau.</string>
     <string name="not_a_contact_channel">Contacts</string>
     <string name="feedback_prompt_title">Ton avis compte pour nous</string>
@@ -266,6 +263,9 @@
     <string name="onboarding_invite_title">Mieux à plusieurs</string>
     <string name="onboarding_invite_subtitle">MindTheClub vous connecte directement aux personnes que vous invitez, et à personne d\'autre. Envoyez votre première invitation pour commencer à discuter : c\'est l\'étape qui lance la conversation.</string>
     <string name="onboarding_invite_skip">Passer pour l\'instant</string>
+    <string name="onboarding_member_since">Membre depuis %1$s</string>
+    <string name="onboarding_member_key">Votre clé, créée sur ce téléphone</string>
+    <string name="onboarding_member_card_desc">Votre carte de membre MindTheClub</string>
 
     <!-- Onboarding: permission priming -->
     <string name="onboarding_perm_title">Avant de commencer</string>
@@ -310,7 +310,12 @@
     <string name="assistant_bio">Assistance IA de MindTheClub. Les messages de cette discussion sont traités par un modèle d\'IA, pas en pair-à-pair.</string>
     <string name="assistant_welcome">Bonjour ! Je suis Clubby, l\'assistance IA de MindTheClub. Demande-moi tout ce que tu veux sur l\'utilisation de l\'appli : ajouter des contacts, les groupes, les appels, les sauvegardes et plus encore. Contrairement à toutes les autres discussions de cette appli, mes réponses viennent d\'un modèle d\'IA dans le cloud, donc rien ici n\'est en pair-à-pair. Tes autres conversations restent totalement privées, comme toujours.</string>
     <string name="assistant_disclosure_title">Avant de discuter avec l\'Assistant</string>
-    <string name="assistant_disclosure_text">Clubby est l\'assistance IA de MindTheClub. Demande-lui comment utiliser l\'appli : ajouter des contacts, les groupes, les appels, les sauvegardes, la confidentialité et plus encore. Tu peux aussi discuter avec Clubby de tout autre sujet.\n\nComment ça marche :\n• Clubby fonctionne avec Llama 3.1, un modèle d\'IA ouvert créé par Meta et hébergé par Cloudflare.\n• Ce que tu écris à Clubby, avec tes derniers messages pour le contexte, est envoyé à Cloudflare pour générer une réponse. Cette discussion n\'est PAS en pair-à-pair et n\'est PAS chiffrée de bout en bout.\n• Clubby ne sait pas qui tu es. Il ne reçoit jamais ton nom, tes contacts ni ton identifiant MindTheClub, seulement un code aléatoire qui sert à compter la limite quotidienne de messages.\n• Cloudflare ne conserve pas tes messages après avoir répondu et ne les utilise pas pour entraîner des modèles d\'IA. MindTheClub ne les conserve pas et ne les lit pas non plus.\n• Clubby ne peut pas voir tes autres discussions, contacts ou fichiers. Ils restent privés et en pair-à-pair, comme toujours.\n\nClubby est une IA et peut se tromper. Ne partage pas d\'informations personnelles sensibles avec Clubby. Tu peux désactiver Clubby à tout moment.</string>
+    <string name="assistant_disclosure_intro">L\'assistance IA de MindTheClub. Demande-lui comment utiliser l\'appli, ou discute de tout autre sujet.</string>
+    <string name="assistant_disclosure_cloud">Cette discussion n\'est PAS en pair-à-pair et n\'est PAS chiffrée de bout en bout. Tes derniers messages sont envoyés à Cloudflare, qui fait tourner l\'IA (Llama 3.1 de Meta).</string>
+    <string name="assistant_disclosure_identity">Il ne reçoit jamais ton nom, tes contacts ni ton identifiant MindTheClub, seulement un code aléatoire pour la limite quotidienne.</string>
+    <string name="assistant_disclosure_training">Tes messages ne sont pas conservés après la réponse, ni utilisés pour entraîner une IA.</string>
+    <string name="assistant_disclosure_other_chats">Il ne peut pas voir tes autres discussions, contacts ou fichiers.</string>
+    <string name="assistant_disclosure_care">Clubby peut se tromper. Ne partage pas d\'informations personnelles sensibles. Tu peux le désactiver à tout moment.</string>
     <string name="assistant_disclosure_accept">J\'ai compris</string>
     <string name="assistant_enable_title">Activer Clubby ?</string>
     <string name="assistant_enable_accept">Activer</string>
@@ -320,7 +325,11 @@
     <string name="show_support_help">Ajoute l\'équipe MindTheClub à tes contacts, pour que tu puisses nous poser des questions, signaler un problème ou partager des idées.</string>
     <string name="show_support_help_note">Si tu désactives l\'option, le contact est masqué ; la conversation est conservée et revient dès que tu la réactives.</string>
     <string name="support_dialog_title">Discuter avec l\'équipe MTC ?</string>
-    <string name="support_dialog_text">Cela ajoute l\'équipe MindTheClub à tes contacts, comme un contact normal.\n\n• La discussion est en pair-à-pair et chiffrée de bout en bout, comme toutes tes autres discussions.\n• L\'équipe verra ton nom de profil, ta bio et ta photo, comme n\'importe quel contact. Rien d\'autre : ni tes autres discussions, ni tes contacts.\n• Une vraie personne te répond, généralement sous 48 heures.\n\nTu peux masquer à nouveau le contact à tout moment en désactivant cette option.</string>
+    <string name="support_dialog_intro">Cela ajoute l\'équipe MindTheClub à tes contacts, comme un contact normal.</string>
+    <string name="support_dialog_chat">La discussion est en pair-à-pair et chiffrée de bout en bout, comme toutes tes autres discussions.</string>
+    <string name="support_dialog_profile">L\'équipe verra ton nom de profil, ta bio et ta photo, comme n\'importe quel contact. Rien d\'autre : ni tes autres discussions, ni tes contacts.</string>
+    <string name="support_dialog_person">Une vraie personne te répond, généralement sous 48 heures.</string>
+    <string name="support_dialog_hide">Tu peux masquer à nouveau le contact à tout moment en désactivant cette option.</string>
     <string name="support_dialog_add">Ajouter</string>
     <string name="support_welcome">Salut ! Ici l\'équipe MindTheClub. Écris-nous ici pour de l\'aide, des questions ou des idées. Une vraie personne lit chaque message, et nous répondons généralement sous 48 heures.</string>
     <string name="support_connecting">Connexion à l\'équipe MTC. La discussion sera disponible dans un instant.</string>
@@ -420,6 +429,11 @@
     <string name="admin_label">Admin</string>
     <string name="already_admin">Deja administrateur</string>
     <string name="founder_not_removable">Le fondateur du groupe ne peut pas etre retire</string>
+    <string name="group_admin_make">Nommer admin</string>
+    <string name="group_admin_remove">Retirer les droits admin</string>
+    <string name="group_admin_make_info">Les administrateurs peuvent ajouter et retirer des membres, modifier le groupe, partager son lien d\'invitation, nommer d\'autres administrateurs et supprimer le groupe pour tout le monde.</string>
+    <string name="group_admin_remove_info">Ils restent dans le groupe en tant que membres, mais ne peuvent plus le gérer. Vous pouvez les nommer à nouveau administrateurs à tout moment.</string>
+    <string name="group_admin_only_creator">Seul le créateur du groupe peut retirer les droits d\'administrateur</string>
     <string name="delete_group_menu">Supprimer</string>
     <string name="leave">Quitter</string>
     <string name="delete_group_confirm">Le groupe sera définitivement supprimé pour tous les membres. Cette action est irréversible.</string>
@@ -476,4 +490,101 @@
         <item quantity="one">%d membre</item>
         <item quantity="other">%d membres</item>
     </plurals>
+
+    <!-- Clubs, reinstated 8 Dec 2026 -->
+    <string name="club_create_failed">Impossible de créer le club. Vérifiez votre connexion et réessayez.</string>
+    <string name="club_save_failed">Impossible d\'enregistrer les modifications. Vérifiez votre connexion et réessayez.</string>
+    <string name="club_not_found">Ce club n\'existe plus.</string>
+    <string name="club_join_failed">Impossible de rejoindre le club. Vérifiez votre connexion et réessayez.</string>
+    <string name="club_member_not_ready">Ce membre ne peut pas encore être ajouté, réessayez plus tard.</string>
+    <string name="club_member_add">Envoyer une demande de contact</string>
+    <string name="club_members_empty">Pas encore d\'autres membres</string>
+    <string name="leave_club">Quitter le club</string>
+    <string name="leave_club_message">Voulez-vous quitter ce club ?</string>
+    <string name="delete_club_confirm">Le club sera définitivement supprimé pour tous les membres. Cette action est irréversible.</string>
+    <string name="leave_club_confirm">Vous serez retiré de la liste des membres. Les contacts ajoutés via le club restent dans vos contacts.</string>
+    <string name="club_invite_share_text">Rejoins le club \"%1$s\" sur MindTheClub, la messagerie privée peer-to-peer. Touche le lien pour rejoindre.</string>
+    <string name="club_invite_label">Invitation à un club</string>
+    <string name="club_invite_join">Rejoindre le club</string>
+    <string name="clubs_mine">Mes clubs</string>
+    <string name="clubs_discover">Découvrir</string>
+    <!-- What a club is, while My clubs is empty; what is listed in Discover, above its list -->
+    <string name="clubs_empty_title">Un club n\'est pas une discussion de groupe</string>
+    <string name="clubs_empty_body">C\'est une liste de personnes qui partagent un intérêt\u00A0: un sport, un loisir, un lieu. Pas de publications, pas de fil d\'actualité, pas de discussion publique.\n\nVous voyez quelqu\'un que vous aimeriez connaître\u00A0? Envoyez une demande de contact. Vous ne pourrez discuter, en privé et en tête-à-tête, que si elle est acceptée.\n\nLes membres voient seulement votre nom, votre photo et votre bio, et personne ne peut vous écrire sans que vous acceptiez sa demande.\n\nTrouvez un club dans Découvrir, ou touchez + pour en créer un ou scanner le QR code d\'un club.</string>
+    <string name="discover_explainer_title">Des clubs ouverts à tous</string>
+    <string name="discover_explainer">Rejoindre un club vous ajoute à la liste des membres, cela n\'ouvre pas de discussion.\n\nUn club apparaît ici seulement si son créateur a activé \"Afficher dans Découvrir\".\n\nLes autres clubs ne se rejoignent qu\'avec leur lien ou leur QR code.</string>
+    <string name="discover_search_hint">Rechercher des clubs</string>
+    <string name="discover_join">Rejoindre</string>
+    <string name="discover_joined">Membre</string>
+    <string name="discover_no_results">Aucun club ne correspond à votre recherche</string>
+    <string name="discover_failed">Impossible de charger les clubs. Vérifiez votre connexion et réessayez.</string>
+    <string name="club_discover_title">Afficher dans Découvrir</string>
+    <string name="club_discover_sub">Activé\u00A0: tout le monde peut trouver ce club dans Découvrir et le rejoindre. Désactivé\u00A0: on ne peut le rejoindre qu\'avec son lien ou son QR code.</string>
+    <string name="club_discover_held">Masqué dans Découvrir pendant la vérification</string>
+    <string name="club_topics_title">Thèmes</string>
+    <string name="club_topics_sub">Choisissez-en jusqu\'à 3 pour que l\'on trouve votre club.</string>
+    <string name="club_topics_count">%1$d sur %2$d</string>
+    <string name="club_topic_all">Tous</string>
+    <string name="club_topic_sport">Sport</string>
+    <string name="club_topic_outdoors">Plein air</string>
+    <string name="club_topic_music">Musique</string>
+    <string name="club_topic_film">Cinéma et TV</string>
+    <string name="club_topic_books">Livres</string>
+    <string name="club_topic_art">Art</string>
+    <string name="club_topic_photography">Photographie</string>
+    <string name="club_topic_games">Jeux</string>
+    <string name="club_topic_food">Cuisine et boissons</string>
+    <string name="club_topic_travel">Voyages</string>
+    <string name="club_topic_animals">Animaux</string>
+    <string name="club_topic_technology">Technologie</string>
+    <string name="club_topic_science">Sciences</string>
+    <string name="club_topic_languages">Langues</string>
+    <string name="club_topic_work">Travail</string>
+    <string name="club_topic_family">Famille</string>
+    <string name="club_topic_wellbeing">Bien-être</string>
+    <string name="club_topic_motors">Autos et motos</string>
+    <string name="club_topic_local">Quartier et ville</string>
+    <string name="club_topic_other">Autres</string>
+    <string name="club_report">Signaler le club</string>
+    <string name="club_reported">Club signalé. Merci.</string>
+    <string name="club_report_failed">Impossible d\'envoyer le signalement. Réessayez.</string>
+    <string name="club_invite_privacy">Les membres verront votre nom et votre photo. Personne n\'est ajouté à vos contacts sans que vous acceptiez sa demande.</string>
+    <string name="peer_calls">Appels audio et vidéo</string>
+    <string name="peer_calls_help">Permet à vous et à ce contact de vous appeler. Désactivé, les boutons pour appeler disparaissent sur les deux téléphones et les appels de ce contact sont refusés sans sonner.</string>
+    <string name="peer_calls_help_note">Les appels exigent que ce réglage soit activé pour vous deux. Les contacts ajoutés depuis un club commencent avec les appels désactivés.</string>
+    <string name="peer_hide_ip">Masquer mon adresse IP</string>
+    <string name="peer_hide_ip_help">Vos connexions avec ce contact passent par un serveur relais, ainsi ce contact ne voit jamais votre adresse IP.</string>
+    <string name="peer_hide_ip_help_note">Option de test. Si le serveur relais est injoignable, les messages avec ce contact attendent son retour.</string>
+    <string name="club_owner">Propriétaire</string>
+    <string name="club_share">Partager</string>
+    <string name="club_share_with_contact">Partager avec un contact</string>
+    <string name="club_view_details">Voir les détails du club</string>
+    <string name="club_more_options">Plus d\'options</string>
+
+    <!-- Disappearing messages (functions/DisappearingTimer, docs/disappearing-messages.md) -->
+    <string name="disappearing_menu">Messages éphémères</string>
+    <string name="disappearing_dialog_intro">Les nouveaux messages de cette discussion disparaîtront après la durée choisie.</string>
+    <string name="disappearing_dialog_note">Les participants peuvent tout de même les enregistrer ou les transférer avant.</string>
+    <string name="disappearing_admin_only">Seuls les administrateurs du groupe peuvent modifier ce réglage.</string>
+    <string name="disappearing_off">Désactivés</string>
+    <plurals name="disappearing_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="disappearing_hours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="disappearing_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="disappearing_notice_on_me">Tu as activé les messages éphémères. Les nouveaux messages disparaîtront de cette discussion %1$s après leur envoi.</string>
+    <string name="disappearing_notice_on_other">%1$s a activé les messages éphémères. Les nouveaux messages disparaîtront de cette discussion %2$s après leur envoi.</string>
+    <string name="disappearing_notice_off_me">Tu as désactivé les messages éphémères.</string>
+    <string name="disappearing_notice_off_other">%1$s a désactivé les messages éphémères.</string>
+    <string name="disappearing_preview_on">Messages éphémères : %1$s</string>
+    <string name="disappearing_preview_off">Messages éphémères : désactivés</string>
+    <string name="disappearing_legacy_on">J\'ai activé les messages éphémères dans cette discussion : les nouveaux messages disparaîtront %1$s après leur envoi. Mets à jour MindTheClub pour qu\'ils disparaissent aussi sur ton téléphone.</string>
+    <string name="disappearing_legacy_off">J\'ai désactivé les messages éphémères dans cette discussion.</string>
 </resources>

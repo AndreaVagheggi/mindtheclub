@@ -19,6 +19,20 @@
             android:theme="@style/CustomToolbarTheme"
             android:layout_height="?attr/actionBarSize"/>
 
+        <!-- Contacts | Clubs (AppTab.setupClubsTab). -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/primary_opaque"
+            app:tabIndicatorHeight="2dp"
+            app:tabTextAppearance="@style/TabTextAppearance.NoCaps"
+            app:tabGravity="fill"
+            app:tabMode="fixed"
+            app:tabTextColor="@color/icons"
+            app:tabIndicatorColor="@color/icons"
+            app:tabSelectedTextColor="@color/icons" />
+
         <EditText
             android:id="@+id/searchEditText"
             android:layout_width="match_parent"
@@ -190,10 +204,20 @@
 
     </LinearLayout>
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/fragmentContainer"
+    <!-- Contacts | Clubs, swiped or picked from tabLayout (AppTab.setupClubsTab). -->
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/tabPager"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        app:layout_constraintTop_toBottomOf="@+id/backupBanner"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- Contact search results, shown instead of the pages while a search has text. -->
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/searchContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:visibility="gone"
         app:layout_constraintTop_toBottomOf="@+id/backupBanner"
         app:layout_constraintBottom_toBottomOf="parent" />
 

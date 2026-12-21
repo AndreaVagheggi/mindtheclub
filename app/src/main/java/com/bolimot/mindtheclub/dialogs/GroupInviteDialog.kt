@@ -14,7 +14,6 @@ import androidx.lifecycle.lifecycleScope
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.chat.ChatScreen
 import com.bolimot.mindtheclub.functions.GroupInvite
-import com.bolimot.mindtheclub.functions.GroupInvitesToAccept
 import com.bolimot.mindtheclub.functions.GroupJoinResult
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getPeerDao
@@ -30,45 +29,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * "Join this group?", in two cases:
- *
- *  - LINK: a group invite link opened with the app already installed. Join writes this user
- *    into the group (joinGroupByInvite) and opens its chat; Not now does nothing.
- *  - ADDED: a contact put this user in a group (Notify.GROUP). The group is already on this
- *    phone; Join only confirms it, Not now leaves it.
+ * "Join this group?": a group invite link opened with the app already installed. Join writes
+ * this user into the group (joinGroupByInvite) and opens its chat; Not now does nothing.
  *
  * Whoever installed the app through a link is not asked: see AppTab.consumePendingGroupInvite.
+ * Nor is a user a contact adds to a group (Notify.GROUP): they are in at once, as originally
+ * designed, and can leave from the group screen.
  */
 class GroupInviteDialog : DialogFragment() {
 
     companion object {
         const val TAG = "GroupInviteDialog"
 
-        private const val ARG_MODE = "mode"
         private const val ARG_GROUP_ID = "groupId"
         private const val ARG_GROUP_NAME = "groupName"
         private const val ARG_INVITER = "inviter"
-        private const val MODE_LINK = "link"
-        private const val MODE_ADDED = "added"
 
         /** ChatScreen extra: the group was joined just now through an install link, by this inviter. */
         const val EXTRA_JOINED_BY_INVITE = "joinedByInvite"
 
-        fun forLink(invite: GroupInvite) = create(
-            MODE_LINK, invite.groupId, invite.groupName, invite.inviterName
-        )
-
-        fun forAddedBy(groupId: String, groupName: String, inviterName: String) = create(
-            MODE_ADDED, groupId, groupName, inviterName
-        )
-
-        private fun create(mode: String, groupId: String, name: String, inviter: String) =
+        fun forLink(invite: GroupInvite) =
             GroupInviteDialog().apply {
                 arguments = Bundle().apply {
-                    putString(ARG_MODE, mode)
-                    putString(ARG_GROUP_ID, groupId)
-                    putString(ARG_GROUP_NAME, name)
-                    putString(ARG_INVITER, inviter)
+                    putString(ARG_GROUP_ID, invite.groupId)
+                    putString(ARG_GROUP_NAME, invite.groupName)
+                    putString(ARG_INVITER, invite.inviterName)
                 }
             }
 
@@ -77,31 +62,6 @@ class GroupInviteDialog : DialogFragment() {
             val fm = activity.supportFragmentManager
             if (fm.isStateSaved || fm.findFragmentByTag(TAG) != null) return
             dialog.show(fm, TAG)
-        }
-
-        /**
-         * Asks about the first group this user was added to and has not confirmed yet, if any.
-         * [onlyGroupId] limits it to that group (the open chat).
-         */
-        fun askPendingIfAny(activity: FragmentActivity, onlyGroupId: String? = null) {
-            val (groupId, fromUserId) = if (onlyGroupId != null) {
-                val from = GroupInvitesToAccept.inviterOf(activity, onlyGroupId) ?: return
-                onlyGroupId to from
-            } else {
-                GroupInvitesToAccept.next(activity) ?: return
-            }
-            activity.lifecycleScope.launch {
-                val dao = getPeerDao(activity.applicationContext)
-                val (group, inviter) = withContext(Dispatchers.IO) {
-                    dao.getPeer(groupId) to dao.getPeer(fromUserId)
-                }
-                if (group == null) {
-                    // Left or deleted meanwhile: nothing to confirm.
-                    GroupInvitesToAccept.remove(activity, groupId)
-                    return@launch
-                }
-                show(activity, forAddedBy(groupId, group.name, inviter?.name.orEmpty()))
-            }
         }
 
         /** Opens the chat of [groupId], which must already be saved on this phone. */
@@ -140,7 +100,6 @@ class GroupInviteDialog : DialogFragment() {
 
         private fun leaveAndClose(activity: Activity, groupId: String) {
             val context = activity.applicationContext
-            GroupInvitesToAccept.remove(context, groupId)
             if (activity is ChatScreen) activity.finish()
             App.instance!!.applicationScope.launch(Dispatchers.IO) {
                 try {
@@ -152,11 +111,8 @@ class GroupInviteDialog : DialogFragment() {
         }
     }
 
-    private val mode by lazy { arguments?.getString(ARG_MODE) ?: MODE_LINK }
     private val groupId by lazy { arguments?.getString(ARG_GROUP_ID).orEmpty() }
     private val inviterName by lazy { arguments?.getString(ARG_INVITER).orEmpty() }
-
-    private var description: String = ""
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val activity = requireActivity()
@@ -180,7 +136,6 @@ class GroupInviteDialog : DialogFragment() {
                 null
             } ?: return@launch
             if (info.name.isNotEmpty()) nameView.text = info.name
-            description = info.description
             descriptionView.text = info.description
             descriptionView.visibility = if (info.description.isEmpty()) View.GONE else View.VISIBLE
             showMeta(metaView, info.memberCount)
@@ -196,19 +151,11 @@ class GroupInviteDialog : DialogFragment() {
         val cancel = view.findViewById<View>(R.id.dialogCancel)
 
         confirm.setOnClickListener {
-            if (mode == MODE_ADDED) {
-                confirmAdded(activity)
-                dialog.dismiss()
-            } else {
-                confirm.isEnabled = false
-                cancel.isEnabled = false
-                joinByLink(activity, dialog)
-            }
+            confirm.isEnabled = false
+            cancel.isEnabled = false
+            joinByLink(activity, dialog)
         }
-        cancel.setOnClickListener {
-            if (mode == MODE_ADDED) leaveAndClose(activity, groupId)
-            dialog.dismiss()
-        }
+        cancel.setOnClickListener { dialog.dismiss() }
 
         popInOnShow(dialog, view.findViewById(R.id.dialogHero))
         return dialog
@@ -228,22 +175,6 @@ class GroupInviteDialog : DialogFragment() {
         }
         view.text = parts.joinToString(" · ")
         view.visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
-    }
-
-    private fun confirmAdded(activity: FragmentActivity) {
-        val context = activity.applicationContext
-        GroupInvitesToAccept.remove(context, groupId)
-        val text = description
-        if (text.isNotEmpty()) {
-            // The description is not part of Notify.GROUP: keep the one just read.
-            App.instance!!.applicationScope.launch(Dispatchers.IO) {
-                val dao = getPeerDao(context)
-                dao.getPeer(groupId)?.let { dao.updatePeerProfile(groupId, it.name, text, it.picture) }
-            }
-        }
-        if (activity !is ChatScreen) {
-            activity.lifecycleScope.launch { openGroupChat(activity, groupId) }
-        }
     }
 
     private fun joinByLink(activity: FragmentActivity, dialog: Dialog) {

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round mark of a choice row (dialog_disappearing_choice.xml): a ring, with a dot when chosen. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_checked="true">
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <size
+                        android:width="20dp"
+                        android:height="20dp" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/empty_state_primary" />
+                </shape>
+            </item>
+            <item
+                android:width="10dp"
+                android:height="10dp"
+                android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="@color/empty_state_primary" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item>
+        <shape android:shape="oval">
+            <size
+                android:width="20dp"
+                android:height="20dp" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/empty_state_supporting" />
+        </shape>
+    </item>
+</selector>

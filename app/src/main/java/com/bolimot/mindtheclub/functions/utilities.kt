@@ -125,6 +125,10 @@ fun keypadIsOpen(rootView: View): Boolean{
     return keypadHeight < 500
 }
 
+// True while the soft keyboard is shown, whatever the height of the screen's content.
+fun imeIsVisible(view: View): Boolean =
+    ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+
 fun closeKeyboard(activity: Activity) {
     val currentFocusView = activity.currentFocus ?: View(activity)
     val inputMethodManager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager

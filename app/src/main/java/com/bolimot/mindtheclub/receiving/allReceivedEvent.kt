@@ -7,6 +7,7 @@ import com.bolimot.mindtheclub.contactAcquisition.receiveProfile
 import com.bolimot.mindtheclub.database.inbox.Inbox
 import com.bolimot.mindtheclub.database.inbox.InboxDao
 import com.bolimot.mindtheclub.database.peer.Peer
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getFileDetailFromType
 import com.bolimot.mindtheclub.functions.getInboxDao
@@ -103,6 +104,15 @@ try {
         // A completed FCM for this echo may still arrive: answer it from the cache, not with an
         // allMissing that would make the relayer resend the echo.
         ProcessedMessageCache.markProcessed(messageId)
+        return false
+    }
+
+    // Disappearing messages: content past its deadline (the timer its sender attached, or the
+    // chat's for a sender that attached none), or already expired on this phone. Acknowledged
+    // and discarded before anything is written, shown, notified or relayed. Content without a
+    // timer passes straight through. See DisappearingSweep.
+    if (DisappearingSweep.isExpiredAtAssembly(App.context(), message)) {
+        DisappearingSweep.acceptExpiredOnArrival(App.context(), message)
         return false
     }
 

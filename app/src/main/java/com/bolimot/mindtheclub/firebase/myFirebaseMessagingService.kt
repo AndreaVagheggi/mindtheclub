@@ -20,12 +20,15 @@ import org.json.JSONObject
 import com.bolimot.mindtheclub.contactAcquisition.autoAcceptRequestDocument
 import com.bolimot.mindtheclub.contactAcquisition.getAcquisitionStatus
 import com.bolimot.mindtheclub.contactAcquisition.isAutoInviteEnabled
+import com.bolimot.mindtheclub.contactAcquisition.isClubRequest
+import com.bolimot.mindtheclub.contactAcquisition.notifyNewClubRequests
 import com.bolimot.mindtheclub.contactAcquisition.setAcquisitionStatus
 import com.bolimot.mindtheclub.dataModels.MessageData
 import com.bolimot.mindtheclub.database.database.DatabaseProvider
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.functions.CancelledTransferRegistry
 import com.bolimot.mindtheclub.functions.ContentServeQueue
+import com.bolimot.mindtheclub.functions.DisappearingSweep
 import com.bolimot.mindtheclub.functions.GroupSeenTracker
 import com.bolimot.mindtheclub.functions.IncomingPendingTracker
 import com.bolimot.mindtheclub.functions.PeerProbe
@@ -49,7 +52,6 @@ import com.bolimot.mindtheclub.functions.pickRecoverySource
 import com.bolimot.mindtheclub.functions.groupHopId
 import com.bolimot.mindtheclub.functions.resolveContentKey
 import com.bolimot.mindtheclub.functions.saveNewGroupAsPeer
-import com.bolimot.mindtheclub.functions.GroupInvitesToAccept
 import com.bolimot.mindtheclub.functions.stringToListInt
 import com.bolimot.mindtheclub.functions.timer
 import com.bolimot.mindtheclub.notifications.MessageReceivedNotification
@@ -84,6 +86,8 @@ import com.bolimot.mindtheclub.tools.Type
 import com.bolimot.mindtheclub.voip.CallService
 import com.bolimot.mindtheclub.voip.GroupCallService
 import com.bolimot.mindtheclub.voip.receiveCallEventFromPeer
+import com.bolimot.mindtheclub.voip.sendCallEventToPeer
+import com.bolimot.mindtheclub.functions.CallPermission
 import com.bolimot.mindtheclub.voip.ringGroupCall
 import com.bolimot.mindtheclub.webrtc.group.GroupCallManager
 import com.bolimot.mindtheclub.webrtc.ConnectionManager
@@ -93,6 +97,7 @@ import com.bolimot.mindtheclub.works.contentTag
 import com.bolimot.mindtheclub.works.submitDispatchWorker
 import com.bolimot.mindtheclub.works.submitSendMessageWorker
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import com.bolimot.mindtheclub.push.PushEndpointData
 import com.bolimot.mindtheclub.push.PushEndpointStore
@@ -285,8 +290,16 @@ class MyFirebaseMessagingService : PushService() {
                 // the handler only acts on a request doc in OUR own Firestore, with
                 // fingerprint check. A spoofed nudge with no matching request is a no-op.
                 if (type != Notify.CONTACT_REQUEST && !isRecognisedPeer(remoteUserId)) {
-                    debugLine(tag, "Ignoring FCM from unrecognised peer: $remoteUserId")
-                    return@launch
+                    // A group invite from someone who has us as a contact while we do not have
+                    // them: the group document decides, see isGroupInviteFromMember.
+                    if (type == Notify.GROUP && isGroupInviteFromMember(content, remoteUserId)) {
+                        debugLine(tag, "Group invite from non-contact $remoteUserId, listed in the group")
+                    } else if (type == Notify.GROUP_REMOVED && isGroupGoneForMe(content)) {
+                        debugLine(tag, "Group removal from non-contact $remoteUserId, the group no longer lists me")
+                    } else {
+                        debugLine(tag, "Ignoring FCM from unrecognised peer: $remoteUserId")
+                        return@launch
+                    }
                 }
 
                 val incomingContentKey = data["contentKey"]
@@ -352,6 +365,8 @@ class MyFirebaseMessagingService : PushService() {
                         return@launch
                     }
 
+                    if (refuseCallIfSwitchedOff(fromUserId, callId)) return@launch
+
                     val terminateOnEnd = !appIsForeground()
                     debugLine(tag, "VIDEO_CALL notify received, terminateOnEnd=$terminateOnEnd")
 
@@ -416,6 +431,8 @@ class MyFirebaseMessagingService : PushService() {
                         debugLine(tag, "CallId is NULL, cannot accept the video call")
                         return@launch
                     }
+
+                    if (refuseCallIfSwitchedOff(fromUserId, callId)) return@launch
 
                     val terminateOnEnd = !appIsForeground()
 
@@ -647,6 +664,13 @@ class MyFirebaseMessagingService : PushService() {
                             debugLine(tag, "Transfer $msgId was cancelled, ignoring sendMe")
                             return@launch
                         }
+                        // Disappearing messages: content past its deadline is served to nobody.
+                        // Read from the batch rows; never true for content without a timer.
+                        if (DisappearingSweep.batchIsPastDeadline(msgId)) {
+                            debugLine(tag, "$msgId is past its disappearing deadline, sendMe not served")
+                            deleteBatchTables(msgId)
+                            return@launch
+                        }
                         if (batchTablesExists(msgId)) {
                             // Same content guard the relay branch below has always had.
                             // It was missing exactly here, on the ORIGINAL sender's path,
@@ -728,6 +752,12 @@ class MyFirebaseMessagingService : PushService() {
                             }
                         } else {
                             val message = getMessageRepository(App.context()).getMessage(msgId)
+                            // Disappearing messages: an expired row is an empty tombstone, and
+                            // rebuilding from it would send an EMPTY message. Served to nobody.
+                            if (DisappearingSweep.isGone(message)) {
+                                debugLine(tag, "$msgId has disappeared, sendMe not served")
+                                return@launch
+                            }
                             if (message != null) {
                                 val isReceivedMessage = message.toUserId == MySelf.userId()
                                 val isGroupMessage = !message.chatGroupId.isNullOrEmpty()
@@ -850,6 +880,11 @@ class MyFirebaseMessagingService : PushService() {
                             val message = repo.getGroupMessage(chatGroupId, originalSenderId, date)
                             if (message == null) {
                                 debugLine(tag, "Failed to retrieve group message")
+                                return@launch
+                            }
+                            // Disappearing messages: never rebuilt from a tombstone.
+                            if (DisappearingSweep.isGone(message)) {
+                                debugLine(tag, "Group message has disappeared, not re-sent")
                                 return@launch
                             }
 
@@ -1208,11 +1243,6 @@ class MyFirebaseMessagingService : PushService() {
                 debugLine(tag, "Contact request nudge from $fromUserId")
                 appScope.launch {
                     try {
-                        if (!isAutoInviteEnabled(applicationContext)) {
-                            debugLine(tag, "Auto-invite disabled; request will surface on next app open")
-                            return@launch
-                        }
-
                         val doc = Firebase.firestore
                             .collection("users").document(myUserId)
                             .collection("requests").document(fromUserId)
@@ -1221,6 +1251,19 @@ class MyFirebaseMessagingService : PushService() {
 
                         if (!doc.exists()) {
                             debugLine(tag, "No pending request doc from $fromUserId (already processed?)")
+                            return@launch
+                        }
+
+                        // A club request is never auto-accepted: tell the user it is waiting,
+                        // whatever the auto-invite option says.
+                        if (isClubRequest(doc)) {
+                            debugLine(tag, "Club request from $fromUserId")
+                            notifyNewClubRequests(listOf(doc), applicationContext)
+                            return@launch
+                        }
+
+                        if (!isAutoInviteEnabled(applicationContext)) {
+                            debugLine(tag, "Auto-invite disabled; request will surface on next app open")
                             return@launch
                         }
 
@@ -1356,12 +1399,12 @@ class MyFirebaseMessagingService : PushService() {
                 if (gId == null || groupName == null) return
 
                 debugLine(tag, "GroupId = $gId, groupName = $groupName")
-                // Saved at once, so messages arriving meanwhile are kept, but the user still
-                // confirms (GroupInviteDialog): "Not now" leaves the group. Marked after the
-                // save, so the dialog always finds the group.
+                // Joined at once, as originally designed: no confirmation, the user can leave
+                // the group from its screen whenever they like. (A "Join this group?" dialog
+                // was asked here from 7 to 13 Dec 2026 and removed: the group was already
+                // visible and receiving, and "Not now" made it vanish.)
                 appScope.launch {
                     saveNewGroupAsPeer(gId, groupName)
-                    GroupInvitesToAccept.add(applicationContext, gId, fromUserId)
                 }
 
                 val message = Message(
@@ -1520,6 +1563,61 @@ fun showIncomingDataNotification(remoteUserId: String) {
         } catch (e: Exception) {
             debugLine(tag, "SecurityException on showIncomingDataNotification: ${e.message}")
         }
+    }
+}
+
+/**
+ * A 1:1 audio or video call from a contact with whom this user switched calls off (contact
+ * screen, CallPermission). Refused before anything rings or starts, with the same REJECT a
+ * declined call sends, which every version of the caller already understands. Only this phone's
+ * own switch counts here: the caller's phone enforces the caller's. Returns true when refused.
+ */
+private suspend fun refuseCallIfSwitchedOff(fromUserId: String, callId: String): Boolean {
+    if (CallPermission.isAllowedByMe(fromUserId)) return false
+    debugLine("CallPermission", "Calls with $fromUserId are switched off here, refusing call $callId")
+    sendCallEventToPeer(fromUserId, CallEvent.REJECT, callId)
+    return true
+}
+
+/**
+ * Notify.GROUP from a sender who is not a contact: the inviter has us as a contact, we do not
+ * have them (deleted on this side, or a one-way contact). Let through only when the group
+ * document already lists both of us, as createGroupNow writes it before notifying: a forged
+ * push names a group that does not exist or does not list us, and goes nowhere. The user still
+ * decides in GroupInviteDialog. A failed read refuses, like any unrecognised sender.
+ */
+private suspend fun isGroupInviteFromMember(content: String?, fromUserId: String): Boolean {
+    val groupId = content?.substringBefore("#")?.takeIf { it.startsWith("group") } ?: return false
+    val me = MySelf.userId() ?: return false
+    return try {
+        val doc = Firebase.firestore.collection("groups").document(groupId).get().await()
+        @Suppress("UNCHECKED_CAST")
+        val members = doc.get("members") as? Map<String, Any>
+        members != null && members.containsKey(fromUserId) && members.containsKey(me)
+    } catch (e: Exception) {
+        debugLine("isGroupInviteFromMember", "Check of $groupId failed: ${e.message}")
+        false
+    }
+}
+
+/**
+ * Notify.GROUP_REMOVED from a sender who is not a contact (a member who joined by link). Let
+ * through only when the group document is gone or no longer lists me: deleteGroupNow deletes it
+ * before notifying, a removal by an admin takes me out before notifying. A forged push naming a
+ * live group I am in goes nowhere. A failed read refuses, like any unrecognised sender.
+ */
+private suspend fun isGroupGoneForMe(content: String?): Boolean {
+    val groupId = content?.substringBefore("#")?.takeIf { it.startsWith("group") } ?: return false
+    val me = MySelf.userId() ?: return false
+    return try {
+        val doc = Firebase.firestore.collection("groups").document(groupId).get(Source.SERVER).await()
+        if (!doc.exists()) return true
+        @Suppress("UNCHECKED_CAST")
+        val members = doc.get("members") as? Map<String, Any>
+        members == null || !members.containsKey(me)
+    } catch (e: Exception) {
+        debugLine("isGroupGoneForMe", "Check of $groupId failed: ${e.message}")
+        false
     }
 }
 
