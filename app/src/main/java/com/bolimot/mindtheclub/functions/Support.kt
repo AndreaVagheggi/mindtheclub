@@ -2,7 +2,6 @@ package com.bolimot.mindtheclub.functions
 
 import android.app.Activity
 import android.content.Context
-import androidx.appcompat.app.AlertDialog
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -11,6 +10,8 @@ import androidx.work.workDataOf
 import com.bolimot.mindtheclub.R
 import com.bolimot.mindtheclub.database.message.Message
 import com.bolimot.mindtheclub.database.peer.Peer
+import com.bolimot.mindtheclub.dialogs.MtcDialogPoint
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.tools.Type
 import com.bolimot.mindtheclub.works.AcquireContactWorker
@@ -58,20 +59,29 @@ object Support {
      * connection. [onResult] gets true when the user accepted.
      */
     fun confirmAndConnect(activity: Activity, onResult: (Boolean) -> Unit) {
-        AlertDialog.Builder(activity)
-            .setTitle(R.string.support_dialog_title)
-            .setMessage(R.string.support_dialog_text)
-            .setCancelable(false)
-            .setPositiveButton(R.string.support_dialog_add) { _, _ ->
+        showMtcMessageDialog(
+            activity,
+            icon = R.drawable.mtc_logo_icon,
+            tintIcon = false,
+            title = activity.getString(R.string.support_dialog_title),
+            message = activity.getString(R.string.support_dialog_intro),
+            points = listOf(
+                MtcDialogPoint(R.drawable.lock, R.string.support_dialog_chat),
+                MtcDialogPoint(R.drawable.profile, R.string.support_dialog_profile),
+                MtcDialogPoint(R.drawable.ic_support_agent, R.string.support_dialog_person)
+            ),
+            footer = activity.getString(R.string.support_dialog_hide),
+            cancelable = false,
+            confirmText = R.string.support_dialog_add,
+            onConfirm = {
                 setVisible(activity, true)
                 val appContext = activity.applicationContext
                 CoroutineScope(Dispatchers.IO).launch { connect(appContext) }
                 onResult(true)
-            }
-            .setNegativeButton(R.string.cancel) { _, _ ->
-                onResult(false)
-            }
-            .show()
+            },
+            cancelText = R.string.cancel,
+            onCancel = { onResult(false) }
+        )
     }
 
     /** First connection: the contact request worker plus the local welcome message. */

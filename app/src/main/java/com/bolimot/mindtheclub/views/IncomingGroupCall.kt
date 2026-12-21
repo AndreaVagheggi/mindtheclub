@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.bolimot.mindtheclub.functions.applyImmersiveFullScreen
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.wakeUpPhone
 import com.bolimot.mindtheclub.start.BaseActivity
@@ -24,7 +25,6 @@ import com.bolimot.mindtheclub.voip.GroupCallService
 import com.bolimot.mindtheclub.webrtc.group.VideoUsageTracker
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.imageview.ShapeableImageView
 import kotlin.math.abs
@@ -260,11 +260,14 @@ class IncomingGroupCall : BaseActivity() {
      */
     private fun showNoAllowance() {
         if (isFinishing || noAllowanceDialog != null) return
-        noAllowanceDialog = MaterialAlertDialogBuilder(this)
-            .setMessage(R.string.group_call_no_allowance)
-            .setCancelable(false)
-            .setPositiveButton(R.string.close) { _, _ -> decline() }
-            .show()
+        noAllowanceDialog = showMtcMessageDialog(
+            this,
+            icon = R.drawable.video_off,
+            message = getString(R.string.group_call_no_allowance),
+            cancelable = false,
+            confirmText = R.string.close,
+            onConfirm = { decline() }
+        )
     }
 
     private fun decline() {

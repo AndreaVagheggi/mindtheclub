@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Options, About: version, update check, user id, feedback. Shared look: MtcDialog styles in
+     themes.xml. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/MtcDialog.Card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                style="@style/MtcDialog.Content"
+                android:paddingBottom="0dp">
+
+                <FrameLayout
+                    android:id="@+id/aboutHero"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:background="@drawable/dialog_circle"
+                    android:backgroundTint="@color/dialog_chip_bg">
+
+                    <ImageView
+                        android:id="@+id/aboutIcon"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/mtc_logo_icon" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/aboutTitle"
+                    style="@style/MtcDialog.Title"
+                    android:accessibilityHeading="true"
+                    android:text="@string/app_name"
+                    tools:targetApi="p" />
+
+                <TextView
+                    android:id="@+id/aboutVersion"
+                    style="@style/MtcDialog.Body"
+                    android:layout_marginTop="4dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/aboutUpdate"
+                    style="@style/MtcDialog.TextButton"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/update_check" />
+
+                <LinearLayout
+                    style="@style/MtcDialog.InfoBox"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/empty_state_page"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/MtcDialog.Body"
+                        android:text="User ID"
+                        android:textSize="12sp"
+                        tools:ignore="HardcodedText" />
+
+                    <TextView
+                        android:id="@+id/aboutUserId"
+                        style="@style/MtcDialog.Body"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/empty_state_title"
+                        android:textIsSelectable="true"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/aboutFeedback"
+                    style="@style/MtcDialog.TextButton"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/about_feedback_link" />
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            android:id="@+id/dialogActions"
+            style="@style/MtcDialog.Actions"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="16dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/dialogConfirm"
+                style="@style/MtcDialog.FilledButton"
+                android:text="@string/close" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

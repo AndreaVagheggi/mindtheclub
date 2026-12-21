@@ -312,7 +312,12 @@
     <string name="assistant_bio">AI support for MindTheClub. Messages in this chat are processed by an AI model, not peer-to-peer.</string>
     <string name="assistant_welcome">Hi! I\'m Clubby, the AI support of MindTheClub. Ask me anything about using the app: adding contacts, groups, calls, backups and more. Unlike every other chat in this app, my replies come from an AI model in the cloud, so nothing here is peer-to-peer. Your other conversations stay fully private, as always.</string>
     <string name="assistant_disclosure_title">Before you chat with the Assistant</string>
-    <string name="assistant_disclosure_text">Clubby is the AI support of MindTheClub. Ask it how to use the app: adding contacts, groups, calls, backups, privacy and more. You can also chat with it about anything else.\n\nHow it works:\n• Clubby runs on Llama 3.1, an open AI model made by Meta, hosted by Cloudflare.\n• What you write to Clubby, together with your last few messages for context, is sent to Cloudflare to generate a reply. This chat is NOT peer-to-peer and NOT end-to-end encrypted.\n• Clubby does not know who you are. It never receives your name, your contacts or your MindTheClub ID, only a random code used to count the daily message limit.\n• Cloudflare does not keep your messages after replying and does not use them to train AI models. MindTheClub does not store or read them either.\n• Clubby cannot see your other chats, contacts or files. They stay private and peer-to-peer, as always.\n\nClubby is an AI and can make mistakes. Don\'t share sensitive personal information with it. You can turn Clubby off again at any time.</string>
+    <string name="assistant_disclosure_intro">The AI support of MindTheClub. Ask it how to use the app, or chat about anything else.</string>
+    <string name="assistant_disclosure_cloud">This chat is NOT peer-to-peer and NOT end-to-end encrypted. Your latest messages go to Cloudflare, which runs the AI (Llama 3.1 by Meta).</string>
+    <string name="assistant_disclosure_identity">It never gets your name, contacts or MindTheClub ID, only a random code for the daily limit.</string>
+    <string name="assistant_disclosure_training">Your messages are not kept after the reply, nor used to train AI.</string>
+    <string name="assistant_disclosure_other_chats">It cannot see your other chats, contacts or files.</string>
+    <string name="assistant_disclosure_care">Clubby can make mistakes. Don\'t share sensitive personal information. You can turn it off at any time.</string>
     <string name="assistant_disclosure_accept">I understand</string>
     <string name="assistant_enable_title">Turn on Clubby?</string>
     <string name="assistant_enable_accept">Turn on</string>
@@ -322,7 +327,11 @@
     <string name="show_support_help">Adds the MindTheClub team to your contacts, so you can ask us questions, report a problem or share ideas.</string>
     <string name="show_support_help_note">Turning it off hides the contact; your conversation is kept and comes back when you turn it on again.</string>
     <string name="support_dialog_title">Chat with the MTC team?</string>
-    <string name="support_dialog_text">This adds the MindTheClub team to your contacts, as a normal contact.\n\n• The chat is peer-to-peer and end-to-end encrypted, like all your other chats.\n• The team will see your profile name, bio and picture, as any contact does. Nothing else: not your other chats, not your contacts.\n• A real person answers, usually within 48 hours.\n\nYou can hide the contact again at any time by turning this option off.</string>
+    <string name="support_dialog_intro">This adds the MindTheClub team to your contacts, as a normal contact.</string>
+    <string name="support_dialog_chat">The chat is peer-to-peer and end-to-end encrypted, like all your other chats.</string>
+    <string name="support_dialog_profile">The team will see your profile name, bio and picture, as any contact does. Nothing else: not your other chats, not your contacts.</string>
+    <string name="support_dialog_person">A real person answers, usually within 48 hours.</string>
+    <string name="support_dialog_hide">You can hide the contact again at any time by turning this option off.</string>
     <string name="support_dialog_add">Add</string>
     <string name="support_welcome">Hi! This is the MindTheClub team. Write to us here for help, questions or ideas. A real person reads every message, and we usually answer within 48 hours.</string>
     <string name="support_connecting">Connecting to the MTC team. The chat will be available in a moment.</string>

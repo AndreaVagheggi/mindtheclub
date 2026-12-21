@@ -311,7 +311,12 @@
     <string name="assistant_bio">Wsparcie AI w MindTheClub. Wiadomości na tym czacie są przetwarzane przez model AI, a nie peer-to-peer.</string>
     <string name="assistant_welcome">Cześć! Jestem Clubby, wsparcie AI w MindTheClub. Pytaj mnie o wszystko, co dotyczy korzystania z aplikacji: dodawanie kontaktów, grupy, połączenia, kopie zapasowe i nie tylko. W przeciwieństwie do każdego innego czatu w tej aplikacji moje odpowiedzi pochodzą z modelu AI w chmurze, więc tutaj nic nie jest peer-to-peer. Twoje pozostałe rozmowy pozostają w pełni prywatne, jak zawsze.</string>
     <string name="assistant_disclosure_title">Zanim porozmawiasz z Asystentem</string>
-    <string name="assistant_disclosure_text">Clubby to wsparcie AI w MindTheClub. Zapytaj go, jak korzystać z aplikacji: dodawanie kontaktów, grupy, połączenia, kopie zapasowe, prywatność i nie tylko. Możesz też porozmawiać z nim o czymkolwiek innym.\n\nJak to działa:\n• Clubby korzysta z Llama 3.1, otwartego modelu AI stworzonego przez Metę i hostowanego przez Cloudflare.\n• To, co piszesz do Clubby\'ego, razem z kilkoma ostatnimi wiadomościami jako kontekstem, jest wysyłane do Cloudflare w celu wygenerowania odpowiedzi. Ten czat NIE jest peer-to-peer i NIE jest szyfrowany end-to-end.\n• Clubby nie wie, kim jesteś. Nigdy nie otrzymuje twojego imienia, twoich kontaktów ani twojego identyfikatora MindTheClub, tylko losowy kod służący do liczenia dziennego limitu wiadomości.\n• Cloudflare nie przechowuje twoich wiadomości po udzieleniu odpowiedzi i nie używa ich do trenowania modeli AI. MindTheClub również ich nie przechowuje ani nie czyta.\n• Clubby nie widzi twoich innych czatów, kontaktów ani plików. Pozostają prywatne i peer-to-peer, jak zawsze.\n\nClubby to AI i może się mylić. Nie udostępniaj Clubby\'emu wrażliwych danych osobowych. Możesz w każdej chwili ponownie wyłączyć Clubby\'ego.</string>
+    <string name="assistant_disclosure_intro">Wsparcie AI w MindTheClub. Zapytaj, jak korzystać z aplikacji, albo porozmawiaj o czymkolwiek innym.</string>
+    <string name="assistant_disclosure_cloud">Ten czat NIE jest peer-to-peer i NIE jest szyfrowany end-to-end. Twoje ostatnie wiadomości trafiają do Cloudflare, gdzie działa AI (Llama 3.1 od Meta).</string>
+    <string name="assistant_disclosure_identity">Clubby nigdy nie otrzymuje twojego imienia, kontaktów ani identyfikatora MindTheClub, tylko losowy kod do dziennego limitu.</string>
+    <string name="assistant_disclosure_training">Twoje wiadomości nie są przechowywane po odpowiedzi ani używane do trenowania AI.</string>
+    <string name="assistant_disclosure_other_chats">Clubby nie widzi twoich innych czatów, kontaktów ani plików.</string>
+    <string name="assistant_disclosure_care">Clubby może się mylić. Nie udostępniaj wrażliwych danych osobowych. Możesz go wyłączyć w każdej chwili.</string>
     <string name="assistant_disclosure_accept">Rozumiem</string>
     <string name="assistant_enable_title">Włączyć Clubby\'ego?</string>
     <string name="assistant_enable_accept">Włącz</string>
@@ -321,7 +326,11 @@
     <string name="show_support_help">Dodaje zespół MindTheClub do twoich kontaktów, abyś mógł zadawać nam pytania, zgłaszać problemy lub dzielić się pomysłami.</string>
     <string name="show_support_help_note">Po wyłączeniu kontakt zostaje ukryty; rozmowa jest zachowana i wraca po ponownym włączeniu.</string>
     <string name="support_dialog_title">Czatować z zespołem MTC?</string>
-    <string name="support_dialog_text">To doda zespół MindTheClub do twoich kontaktów jako zwykły kontakt.\n\n• Czat jest peer-to-peer i szyfrowany end-to-end, jak wszystkie twoje pozostałe czaty.\n• Zespół zobaczy twoją nazwę profilu, bio i zdjęcie, jak każdy kontakt. Nic więcej: ani twoich innych czatów, ani twoich kontaktów.\n• Odpowiada prawdziwa osoba, zwykle w ciągu 48 godzin.\n\nW każdej chwili możesz ponownie ukryć kontakt, wyłączając tę opcję.</string>
+    <string name="support_dialog_intro">To doda zespół MindTheClub do twoich kontaktów jako zwykły kontakt.</string>
+    <string name="support_dialog_chat">Czat jest peer-to-peer i szyfrowany end-to-end, jak wszystkie twoje pozostałe czaty.</string>
+    <string name="support_dialog_profile">Zespół zobaczy twoją nazwę profilu, bio i zdjęcie, jak każdy kontakt. Nic więcej: ani twoich innych czatów, ani twoich kontaktów.</string>
+    <string name="support_dialog_person">Odpowiada prawdziwa osoba, zwykle w ciągu 48 godzin.</string>
+    <string name="support_dialog_hide">W każdej chwili możesz ponownie ukryć kontakt, wyłączając tę opcję.</string>
     <string name="support_dialog_add">Dodaj</string>
     <string name="support_welcome">Cześć! Tu zespół MindTheClub. Napisz do nas tutaj, jeśli potrzebujesz pomocy, masz pytania lub pomysły. Każdą wiadomość czyta prawdziwa osoba, a zwykle odpowiadamy w ciągu 48 godzin.</string>
     <string name="support_connecting">Łączenie z zespołem MTC. Czat będzie dostępny za chwilę.</string>

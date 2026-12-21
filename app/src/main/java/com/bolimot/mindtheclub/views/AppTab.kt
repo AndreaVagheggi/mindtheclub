@@ -25,7 +25,6 @@ import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.billing.BillingManager
 import com.bolimot.mindtheclub.billing.SubscriptionCopy
 import com.bolimot.mindtheclub.billing.TrialManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.bolimot.mindtheclub.chat.SelectPeersForForward
@@ -61,6 +60,7 @@ import com.bolimot.mindtheclub.functions.stashClubInvite
 import com.bolimot.mindtheclub.functions.takePendingClubInvite
 import com.bolimot.mindtheclub.dialogs.ClubInviteDialog
 import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.functions.areNotificationsEnabled
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getBlockedUserRepository
@@ -542,12 +542,14 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
      */
     private fun maybeShowTrialStartedDialog(): Boolean {
         if (!TrialManager.consumeStartNotice(this)) return false
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.trial_started_title)
-            .setMessage(SubscriptionCopy.trialStartedBody(this))
-            .setPositiveButton(R.string.close, null)
-            .setCancelable(true)
-            .show()
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.mtc_logo_icon,
+            tintIcon = false,
+            title = getString(R.string.trial_started_title),
+            message = SubscriptionCopy.trialStartedBody(this),
+            confirmText = R.string.close
+        )
         return true
     }
 
@@ -574,15 +576,15 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
         // Marked before showing: whatever happens next, it never comes back.
         setPreference(FEEDBACK_PROMPT_SHOWN_KEY, "true", this)
         debugLine("AppTab", "Feedback prompt shown, installed $days days ago")
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.feedback_prompt_title)
-            .setMessage(R.string.feedback_prompt_body)
-            .setPositiveButton(R.string.feedback_prompt_yes) { _, _ ->
-                openWebsitePage(this, "contact.html")
-            }
-            .setNegativeButton(R.string.feedback_prompt_no, null)
-            .setCancelable(true)
-            .show()
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.ic_sms_outline,
+            title = getString(R.string.feedback_prompt_title),
+            message = getString(R.string.feedback_prompt_body),
+            confirmText = R.string.feedback_prompt_yes,
+            onConfirm = { openWebsitePage(this, "contact.html") },
+            cancelText = R.string.feedback_prompt_no
+        )
     }
 
     /**
@@ -603,11 +605,12 @@ class AppTab : BaseActivity(), DeletePeerDialog.DeletePeerListener {
 
         noPushNoticeShown = true
         debugLine("AppTab", "No usable Play Services or microG (code=$code), showing notice")
-        MaterialAlertDialogBuilder(this)
-            .setMessage(R.string.no_push_services_body)
-            .setPositiveButton(R.string.close, null)
-            .setCancelable(true)
-            .show()
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.error,
+            message = getString(R.string.no_push_services_body),
+            confirmText = R.string.close
+        )
         return true
     }
 

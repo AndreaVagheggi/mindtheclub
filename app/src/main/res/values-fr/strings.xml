@@ -310,7 +310,12 @@
     <string name="assistant_bio">Assistance IA de MindTheClub. Les messages de cette discussion sont traités par un modèle d\'IA, pas en pair-à-pair.</string>
     <string name="assistant_welcome">Bonjour ! Je suis Clubby, l\'assistance IA de MindTheClub. Demande-moi tout ce que tu veux sur l\'utilisation de l\'appli : ajouter des contacts, les groupes, les appels, les sauvegardes et plus encore. Contrairement à toutes les autres discussions de cette appli, mes réponses viennent d\'un modèle d\'IA dans le cloud, donc rien ici n\'est en pair-à-pair. Tes autres conversations restent totalement privées, comme toujours.</string>
     <string name="assistant_disclosure_title">Avant de discuter avec l\'Assistant</string>
-    <string name="assistant_disclosure_text">Clubby est l\'assistance IA de MindTheClub. Demande-lui comment utiliser l\'appli : ajouter des contacts, les groupes, les appels, les sauvegardes, la confidentialité et plus encore. Tu peux aussi discuter avec Clubby de tout autre sujet.\n\nComment ça marche :\n• Clubby fonctionne avec Llama 3.1, un modèle d\'IA ouvert créé par Meta et hébergé par Cloudflare.\n• Ce que tu écris à Clubby, avec tes derniers messages pour le contexte, est envoyé à Cloudflare pour générer une réponse. Cette discussion n\'est PAS en pair-à-pair et n\'est PAS chiffrée de bout en bout.\n• Clubby ne sait pas qui tu es. Il ne reçoit jamais ton nom, tes contacts ni ton identifiant MindTheClub, seulement un code aléatoire qui sert à compter la limite quotidienne de messages.\n• Cloudflare ne conserve pas tes messages après avoir répondu et ne les utilise pas pour entraîner des modèles d\'IA. MindTheClub ne les conserve pas et ne les lit pas non plus.\n• Clubby ne peut pas voir tes autres discussions, contacts ou fichiers. Ils restent privés et en pair-à-pair, comme toujours.\n\nClubby est une IA et peut se tromper. Ne partage pas d\'informations personnelles sensibles avec Clubby. Tu peux désactiver Clubby à tout moment.</string>
+    <string name="assistant_disclosure_intro">L\'assistance IA de MindTheClub. Demande-lui comment utiliser l\'appli, ou discute de tout autre sujet.</string>
+    <string name="assistant_disclosure_cloud">Cette discussion n\'est PAS en pair-à-pair et n\'est PAS chiffrée de bout en bout. Tes derniers messages sont envoyés à Cloudflare, qui fait tourner l\'IA (Llama 3.1 de Meta).</string>
+    <string name="assistant_disclosure_identity">Il ne reçoit jamais ton nom, tes contacts ni ton identifiant MindTheClub, seulement un code aléatoire pour la limite quotidienne.</string>
+    <string name="assistant_disclosure_training">Tes messages ne sont pas conservés après la réponse, ni utilisés pour entraîner une IA.</string>
+    <string name="assistant_disclosure_other_chats">Il ne peut pas voir tes autres discussions, contacts ou fichiers.</string>
+    <string name="assistant_disclosure_care">Clubby peut se tromper. Ne partage pas d\'informations personnelles sensibles. Tu peux le désactiver à tout moment.</string>
     <string name="assistant_disclosure_accept">J\'ai compris</string>
     <string name="assistant_enable_title">Activer Clubby ?</string>
     <string name="assistant_enable_accept">Activer</string>
@@ -320,7 +325,11 @@
     <string name="show_support_help">Ajoute l\'équipe MindTheClub à tes contacts, pour que tu puisses nous poser des questions, signaler un problème ou partager des idées.</string>
     <string name="show_support_help_note">Si tu désactives l\'option, le contact est masqué ; la conversation est conservée et revient dès que tu la réactives.</string>
     <string name="support_dialog_title">Discuter avec l\'équipe MTC ?</string>
-    <string name="support_dialog_text">Cela ajoute l\'équipe MindTheClub à tes contacts, comme un contact normal.\n\n• La discussion est en pair-à-pair et chiffrée de bout en bout, comme toutes tes autres discussions.\n• L\'équipe verra ton nom de profil, ta bio et ta photo, comme n\'importe quel contact. Rien d\'autre : ni tes autres discussions, ni tes contacts.\n• Une vraie personne te répond, généralement sous 48 heures.\n\nTu peux masquer à nouveau le contact à tout moment en désactivant cette option.</string>
+    <string name="support_dialog_intro">Cela ajoute l\'équipe MindTheClub à tes contacts, comme un contact normal.</string>
+    <string name="support_dialog_chat">La discussion est en pair-à-pair et chiffrée de bout en bout, comme toutes tes autres discussions.</string>
+    <string name="support_dialog_profile">L\'équipe verra ton nom de profil, ta bio et ta photo, comme n\'importe quel contact. Rien d\'autre : ni tes autres discussions, ni tes contacts.</string>
+    <string name="support_dialog_person">Une vraie personne te répond, généralement sous 48 heures.</string>
+    <string name="support_dialog_hide">Tu peux masquer à nouveau le contact à tout moment en désactivant cette option.</string>
     <string name="support_dialog_add">Ajouter</string>
     <string name="support_welcome">Salut ! Ici l\'équipe MindTheClub. Écris-nous ici pour de l\'aide, des questions ou des idées. Une vraie personne lit chaque message, et nous répondons généralement sous 48 heures.</string>
     <string name="support_connecting">Connexion à l\'équipe MTC. La discussion sera disponible dans un instant.</string>

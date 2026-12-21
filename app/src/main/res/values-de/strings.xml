@@ -311,7 +311,12 @@
     <string name="assistant_bio">KI-Support für MindTheClub. Nachrichten in diesem Chat werden von einem KI-Modell verarbeitet, nicht Peer-to-Peer.</string>
     <string name="assistant_welcome">Hallo! Ich bin Clubby, der KI-Support von MindTheClub. Frag mich alles rund um die App: Kontakte hinzufügen, Gruppen, Anrufe, Backups und mehr. Anders als in jedem anderen Chat dieser App kommen meine Antworten von einem KI-Modell in der Cloud, hier ist also nichts Peer-to-Peer. Deine anderen Unterhaltungen bleiben wie immer vollständig privat.</string>
     <string name="assistant_disclosure_title">Bevor du mit dem Assistenten chattest</string>
-    <string name="assistant_disclosure_text">Clubby ist der KI-Support von MindTheClub. Frag Clubby, wie du die App benutzt: Kontakte hinzufügen, Gruppen, Anrufe, Backups, Privatsphäre und mehr. Du kannst mit Clubby auch über alles andere chatten.\n\nSo funktioniert es:\n• Clubby läuft mit Llama 3.1, einem offenen KI-Modell von Meta, gehostet von Cloudflare.\n• Was du Clubby schreibst, wird zusammen mit deinen letzten Nachrichten als Kontext an Cloudflare gesendet, um eine Antwort zu erzeugen. Dieser Chat ist NICHT Peer-to-Peer und NICHT Ende-zu-Ende-verschlüsselt.\n• Clubby weiß nicht, wer du bist. Clubby erhält nie deinen Namen, deine Kontakte oder deine MindTheClub-ID, nur einen zufälligen Code, mit dem das tägliche Nachrichtenlimit gezählt wird.\n• Cloudflare speichert deine Nachrichten nach der Antwort nicht und nutzt sie nicht zum Trainieren von KI-Modellen. Auch MindTheClub speichert oder liest sie nicht.\n• Clubby kann deine anderen Chats, Kontakte und Dateien nicht sehen. Sie bleiben wie immer privat und Peer-to-Peer.\n\nClubby ist eine KI und kann Fehler machen. Teile keine sensiblen persönlichen Daten mit Clubby. Du kannst Clubby jederzeit wieder ausschalten.</string>
+    <string name="assistant_disclosure_intro">Der KI-Support von MindTheClub. Frag, wie du die App benutzt, oder chatte über alles andere.</string>
+    <string name="assistant_disclosure_cloud">Dieser Chat ist NICHT Peer-to-Peer und NICHT Ende-zu-Ende-verschlüsselt. Deine letzten Nachrichten gehen an Cloudflare, wo die KI läuft (Llama 3.1 von Meta).</string>
+    <string name="assistant_disclosure_identity">Clubby erhält nie deinen Namen, deine Kontakte oder deine MindTheClub-ID, nur einen zufälligen Code für das Tageslimit.</string>
+    <string name="assistant_disclosure_training">Deine Nachrichten werden nach der Antwort nicht gespeichert und nicht zum Trainieren von KI genutzt.</string>
+    <string name="assistant_disclosure_other_chats">Clubby kann deine anderen Chats, Kontakte und Dateien nicht sehen.</string>
+    <string name="assistant_disclosure_care">Clubby kann Fehler machen. Teile keine sensiblen persönlichen Daten. Du kannst Clubby jederzeit ausschalten.</string>
     <string name="assistant_disclosure_accept">Verstanden</string>
     <string name="assistant_enable_title">Clubby aktivieren?</string>
     <string name="assistant_enable_accept">Aktivieren</string>
@@ -321,7 +326,11 @@
     <string name="show_support_help">Fügt das MindTheClub-Team zu deinen Kontakten hinzu, damit du uns Fragen stellen, Probleme melden oder Ideen teilen kannst.</string>
     <string name="show_support_help_note">Wenn du die Option ausschaltest, wird der Kontakt ausgeblendet; die Unterhaltung bleibt erhalten und ist wieder da, sobald du sie einschaltest.</string>
     <string name="support_dialog_title">Mit dem MTC-Team chatten?</string>
-    <string name="support_dialog_text">Damit wird das MindTheClub-Team als ganz normaler Kontakt zu deinen Kontakten hinzugefügt.\n\n• Der Chat ist Peer-to-Peer und Ende-zu-Ende-verschlüsselt, wie alle deine anderen Chats.\n• Das Team sieht deinen Profilnamen, deine Bio und dein Bild, wie jeder Kontakt. Sonst nichts: weder deine anderen Chats noch deine Kontakte.\n• Es antwortet ein echter Mensch, meist innerhalb von 48 Stunden.\n\nDu kannst den Kontakt jederzeit wieder ausblenden, indem du diese Option ausschaltest.</string>
+    <string name="support_dialog_intro">Damit wird das MindTheClub-Team als ganz normaler Kontakt zu deinen Kontakten hinzugefügt.</string>
+    <string name="support_dialog_chat">Der Chat ist Peer-to-Peer und Ende-zu-Ende-verschlüsselt, wie alle deine anderen Chats.</string>
+    <string name="support_dialog_profile">Das Team sieht deinen Profilnamen, deine Bio und dein Bild, wie jeder Kontakt. Sonst nichts: weder deine anderen Chats noch deine Kontakte.</string>
+    <string name="support_dialog_person">Es antwortet ein echter Mensch, meist innerhalb von 48 Stunden.</string>
+    <string name="support_dialog_hide">Du kannst den Kontakt jederzeit wieder ausblenden, indem du diese Option ausschaltest.</string>
     <string name="support_dialog_add">Hinzufügen</string>
     <string name="support_welcome">Hallo! Hier ist das MindTheClub-Team. Schreib uns hier, wenn du Hilfe brauchst, Fragen oder Ideen hast. Jede Nachricht liest ein echter Mensch, und wir antworten meist innerhalb von 48 Stunden.</string>
     <string name="support_connecting">Verbindung zum MTC-Team wird hergestellt. Der Chat ist gleich verfügbar.</string>

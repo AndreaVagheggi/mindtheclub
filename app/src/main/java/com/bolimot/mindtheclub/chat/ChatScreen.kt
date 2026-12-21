@@ -95,6 +95,8 @@ import com.bolimot.mindtheclub.dialogs.GroupInviteDialog
 import com.bolimot.mindtheclub.dialogs.dialogInitialOf
 import com.bolimot.mindtheclub.dialogs.fitMtcDialogWindow
 import com.bolimot.mindtheclub.dialogs.popInOnShow
+import com.bolimot.mindtheclub.dialogs.showClubbyDisclosure
+import com.bolimot.mindtheclub.dialogs.showMtcMessageDialog
 import com.bolimot.mindtheclub.assistant.AiAssistant
 import com.bolimot.mindtheclub.functions.buildMultiImagePreview
 import com.bolimot.mindtheclub.functions.copyUri
@@ -1102,17 +1104,13 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     private fun showAssistantDisclosureIfNeeded() {
         if (getPreference(AiAssistant.DISCLOSURE_ACCEPTED_KEY, this) == "true") return
 
-        AlertDialog.Builder(this)
-            .setTitle(R.string.assistant_disclosure_title)
-            .setMessage(R.string.assistant_disclosure_text)
-            .setCancelable(false)
-            .setPositiveButton(R.string.assistant_disclosure_accept) { _, _ ->
-                setPreference(AiAssistant.DISCLOSURE_ACCEPTED_KEY, "true", this)
-            }
-            .setNegativeButton(R.string.cancel) { _, _ ->
-                finish()
-            }
-            .show()
+        showClubbyDisclosure(
+            this,
+            titleRes = R.string.assistant_disclosure_title,
+            acceptRes = R.string.assistant_disclosure_accept,
+            onAccept = { setPreference(AiAssistant.DISCLOSURE_ACCEPTED_KEY, "true", this) },
+            onDecline = { finish() }
+        )
     }
 
     override fun onDestroy() {
@@ -1173,10 +1171,13 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         if (PeerIdentityChange.pending(this, remoteUserId) == null) return
 
         keyChangeDialogShowing = true
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.key_change_title))
-            .setMessage(getString(R.string.key_change_message, name))
-            .setPositiveButton(getString(R.string.key_change_accept)) { _, _ ->
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.lock,
+            title = getString(R.string.key_change_title),
+            message = getString(R.string.key_change_message, name),
+            confirmText = R.string.key_change_accept,
+            onConfirm = {
                 lifecycleScope.launch {
                     val ok = PeerIdentityChange.acceptNewIdentity(this@ChatScreen, remoteUserId)
                     keyChangeDialogShowing = false
@@ -1189,13 +1190,10 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                         showToast(getString(R.string.key_change_failed), this@ChatScreen)
                     }
                 }
-            }
-            .setNegativeButton(getString(R.string.key_change_later)) { dialog, _ ->
-                keyChangeDialogShowing = false
-                dialog.dismiss()
-            }
-            .setOnCancelListener { keyChangeDialogShowing = false }
-            .show()
+            },
+            cancelText = R.string.key_change_later,
+            onCancel = { keyChangeDialogShowing = false }
+        ).setOnCancelListener { keyChangeDialogShowing = false }
     }
 
     override fun onPostResume() {
@@ -2215,9 +2213,13 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     override fun onSwipeToDismissPlaceholder(message: Message) {
         val isGroup = message.chatGroupId != null
 
-        AlertDialog.Builder(this)
-            .setMessage(R.string.cancel_transfer_confirm)
-            .setPositiveButton(R.string.yes) { _, _ ->
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.cancel,
+            danger = true,
+            message = getString(R.string.cancel_transfer_confirm),
+            confirmText = R.string.yes,
+            onConfirm = {
                 lifecycleScope.launch {
                     val current = messageViewModel.getMessage(message.messageId)
                     if (current == null || current.status != Status.RECEIVING) {
@@ -2234,15 +2236,19 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                         cancelIncomingTransfer(current, this@ChatScreen)
                     }
                 }
-            }
-            .setNegativeButton(R.string.no, null)
-            .show()
+            },
+            cancelText = R.string.no
+        )
     }
 
     override fun onSwipeToCancelSend(message: Message) {
-        AlertDialog.Builder(this)
-            .setMessage(R.string.cancel_send_confirm)
-            .setPositiveButton(R.string.yes) { _, _ ->
+        showMtcMessageDialog(
+            this,
+            icon = R.drawable.cancel,
+            danger = true,
+            message = getString(R.string.cancel_send_confirm),
+            confirmText = R.string.yes,
+            onConfirm = {
                 lifecycleScope.launch {
                     val current = messageViewModel.getMessage(message.messageId) ?: return@launch
                     if (current.status != getString(R.string.sending)
@@ -2255,9 +2261,9 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                     }
                     cancelOutgoingSend(current, this@ChatScreen)
                 }
-            }
-            .setNegativeButton(R.string.no, null)
-            .show()
+            },
+            cancelText = R.string.no
+        )
     }
 
     override fun onViewProfileClick(message: Message) {
