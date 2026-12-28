@@ -37,8 +37,8 @@ class OnboardingPermissionsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
 
         // Nothing left to ask for? Skip the screen entirely (onboarding re-run while testing,
-        // with the permissions already granted). Debug force mode keeps it visible.
-        if (!OnboardingActivity.forcedForTesting() && missingPermissions().isEmpty()) {
+        // with the permissions already granted). Debug force mode and "Play onboarding" keep it visible.
+        if (!OnboardingActivity.showEveryStep() && missingPermissions().isEmpty()) {
             goToInviteStep()
             return
         }

@@ -36,9 +36,9 @@ class OnboardingBatteryActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // In debug force mode always show the screen (no auto-skip when exempt), so the layout
+        // In debug force mode, and in "Play onboarding", always show the screen (no auto-skip when exempt), so the layout
         // and copy can be reviewed on every launch.
-        if (!OnboardingActivity.forcedForTesting() && isExempt()) {
+        if (!OnboardingActivity.showEveryStep() && isExempt()) {
             goToPlanStep()
             return
         }
