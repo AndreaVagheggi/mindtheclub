@@ -3,6 +3,9 @@ package com.bolimot.mindtheclub.views
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.SoundPool
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -36,6 +39,25 @@ class OnboardingActivity : BaseActivity() {
         fun forcedForTesting(): Boolean =
             BuildConfig.ENABLE_DEBUG_TOOLS && FORCE_ONBOARDING_FOR_TESTING
 
+        private const val EXTRA_REPLAY = "replay"
+        private const val POP_VOLUME = 0.35f
+
+        // Set each time this screen is created, so a normal first run is never a replay.
+        private var replaying = false
+
+        /**
+         * "Play onboarding" in the Options menu: only in the test build, the one that has both the
+         * debug tools and payments off. A production build has neither.
+         */
+        fun canReplay(): Boolean = BuildConfig.ENABLE_DEBUG_TOOLS && BuildConfig.NO_PAY
+
+        /** Runs the onboarding again on a phone that is already set up. */
+        fun replayIntent(context: Context): Intent =
+            Intent(context, OnboardingActivity::class.java).putExtra(EXTRA_REPLAY, true)
+
+        /** Permissions and battery screens show even when there is nothing left to ask. */
+        fun showEveryStep(): Boolean = forcedForTesting() || (canReplay() && replaying)
+
         /**
          * Onboarding runs only when no user name has been set yet. The name is the one thing the
          * app cannot work without, so its absence means this is a first run. Once a name exists
@@ -54,20 +76,25 @@ class OnboardingActivity : BaseActivity() {
 
     private var keyboardOpen = false
 
+    private var popPool: SoundPool? = null
+    private var popId = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        replaying = canReplay() && intent.getBooleanExtra(EXTRA_REPLAY, false)
         setContentView(R.layout.activity_onboarding)
 
         container = findViewById(R.id.container)
         nameEditText = findViewById(R.id.nameEditText)
         nextButton = findViewById(R.id.nextButton)
 
-        // The illustration arrives first, then title, text and field; then it keeps floating.
+        // The postman has his own entrance; title, text and field arrive one after another.
         if (savedInstanceState == null) {
-            val landed = OnboardingMotion.stagger(OnboardingMotion.contentOf(container as ViewGroup))
-            OnboardingMotion.breathe(findViewById(R.id.showcaseImage), this, landed)
-        } else {
-            OnboardingMotion.breathe(findViewById(R.id.showcaseImage), this, 0L)
+            val postman = findViewById<OnboardingPostmanView>(R.id.postman)
+            OnboardingMotion.stagger(OnboardingMotion.contentOf(container as ViewGroup, postman))
+            loadPop()
+            postman.onFullSize = { playPop() }
+            postman.welcome()
         }
 
         // Pre-fill in case the user comes back to this screen.
@@ -92,8 +119,11 @@ class OnboardingActivity : BaseActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 val name = s?.toString().orEmpty().trim()
-                // Save the name as soon as one is defined.
-                setPreference(MySelf.NAME_KEY, name, this@OnboardingActivity)
+                // Save the name as soon as one is defined. A replay left halfway must not erase
+                // the name of a phone that is already set up.
+                if (name.isNotEmpty() || !replaying) {
+                    setPreference(MySelf.NAME_KEY, name, this@OnboardingActivity)
+                }
                 refreshNextVisibility()
             }
         })
@@ -113,6 +143,30 @@ class OnboardingActivity : BaseActivity() {
             setPreference(MySelf.NAME_KEY, nameEditText.text?.toString().orEmpty().trim(), this)
             // Onboarding step 2: optional profile picture and bio.
             startActivity(Intent(this, OnboardingProfileActivity::class.java))
+        }
+    }
+
+    override fun onDestroy() {
+        popPool?.release()
+        popPool = null
+        super.onDestroy()
+    }
+
+    private fun loadPop() {
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        popPool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(attributes).build().also {
+            popId = it.load(this, R.raw.onboarding_pop, 1)
+        }
+    }
+
+    /** One soft "pop" as the postman appears, never on a phone set to silent or vibrate. */
+    private fun playPop() {
+        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+        if (audio.ringerMode == AudioManager.RINGER_MODE_NORMAL) {
+            popPool?.play(popId, POP_VOLUME, POP_VOLUME, 1, 0, 1f)
         }
     }
 

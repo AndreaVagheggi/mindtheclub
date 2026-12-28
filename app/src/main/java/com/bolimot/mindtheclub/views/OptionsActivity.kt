@@ -312,6 +312,13 @@ class OptionsActivity : BaseActivity() {
             menu.findItem(R.id.bug)?.isVisible = false
             menu.findItem(R.id.delete_log)?.isVisible = false
         }
+        // Added here and not in the menu file, so that a production build does not contain it.
+        if (OnboardingActivity.canReplay()) {
+            menu.add("Play onboarding").setOnMenuItemClickListener {
+                startActivity(OnboardingActivity.replayIntent(this))
+                true
+            }
+        }
         return true
     }
 

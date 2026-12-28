@@ -1,24 +1,20 @@
 package com.bolimot.mindtheclub.views
 
-import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.ScrollView
 import androidx.core.view.children
 import androidx.core.widget.NestedScrollView
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import com.bolimot.mindtheclub.R
 
 /**
  * The motion shared by the onboarding screens: a sideways slide between screens, the content
- * arriving one piece after another, the slow float of the welcome illustration and one haptic.
+ * arriving one piece after another and one haptic.
  *
  * Nothing here holds the user back: buttons work from the first frame, and with animations
  * turned off in the system settings every screen simply shows its final state.
@@ -28,8 +24,6 @@ object OnboardingMotion {
     private const val STEP_MS = 80L
     private const val ENTER_MS = 450L
     private const val RISE_DP = 14f
-    private const val FLOAT_DP = 6f
-    private const val FLOAT_MS = 1600L
 
     /** Fast start, soft landing, a hint of overshoot. */
     val ease = PathInterpolator(0.2f, 0.9f, 0.25f, 1.12f)
@@ -91,35 +85,6 @@ object OnboardingMotion {
                 .start()
         }
         return startDelay + (views.size - 1) * STEP_MS + ENTER_MS
-    }
-
-    /**
-     * A slow up and down float, as if breathing. Runs only while the screen is visible, so a
-     * screen left in the back stack costs nothing.
-     */
-    fun breathe(view: View, owner: LifecycleOwner, startDelay: Long) {
-        if (!enabled()) return
-        val lift = -FLOAT_DP * view.resources.displayMetrics.density
-        val float = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f, lift).apply {
-            duration = FLOAT_MS
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            this.startDelay = startDelay
-        }
-        owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) {
-                if (float.isStarted) float.resume() else float.start()
-            }
-
-            override fun onStop(owner: LifecycleOwner) {
-                float.pause()
-            }
-
-            override fun onDestroy(owner: LifecycleOwner) {
-                float.cancel()
-            }
-        })
     }
 
     /** One short, light confirmation; follows the user's system haptics setting. */
