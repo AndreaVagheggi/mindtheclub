@@ -51,7 +51,7 @@ class ReactionsAdapter(
 
         fun bind(item: ReactionItem) {
             nameView.text = item.name
-            emojiView.text = MtcEmoticon.draw(itemView.context, item.emoji)
+            emojiView.text = MtcEmoticon.draw(itemView.context, item.emoji, DRAWING_SCALE)
             emojiView.contentDescription = MtcEmoticon.plain(item.emoji)
             emojiView.textSize = 20f
             pendingIcon.visibility = View.GONE
@@ -78,6 +78,8 @@ class ReactionsAdapter(
     }
 
     companion object {
+        private const val DRAWING_SCALE = 1.6f // 32dp next to a 20sp emoji
+
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<ReactionItem>() {
             override fun areItemsTheSame(oldItem: ReactionItem, newItem: ReactionItem) =
                 oldItem.userId == newItem.userId

@@ -28,7 +28,12 @@ class EmojiPickerBottomSheet(
     private val onEmojiSelected: ((String) -> Unit)? = null
 ) : BottomSheetDialogFragment() {
 
-    private class Section(val title: Int, val icon: Int, val emojis: List<String>)
+    private class Section(
+        val title: Int,
+        val icon: Int,
+        val emojis: List<String>,
+        val large: Boolean = false
+    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -58,7 +63,7 @@ class EmojiPickerBottomSheet(
         val titlePositions = sections.map { section ->
             val position = items.size
             items += EmojiItem.Title(section.title)
-            section.emojis.mapTo(items) { EmojiItem.Emoji(it) }
+            section.emojis.mapTo(items) { EmojiItem.Emoji(it, section.large) }
             position
         }
 
@@ -67,9 +72,9 @@ class EmojiPickerBottomSheet(
             onSelected(emoji)
             dismiss()
         }
-        val grid = GridLayoutManager(context, COLUMNS)
+        val grid = GridLayoutManager(context, EmojiAdapter.SPANS)
         grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int) = if (emojiAdapter.isTitle(position)) COLUMNS else 1
+            override fun getSpanSize(position: Int) = emojiAdapter.spanSize(position)
         }.apply {
             isSpanIndexCacheEnabled = true
             isSpanGroupIndexCacheEnabled = true
@@ -108,7 +113,9 @@ class EmojiPickerBottomSheet(
 
     private fun buildSections(): List<Section> {
         val recent = RecentEmojis.get(requireContext())
-        val categories = EmojiCategory.entries.map { Section(it.title, it.icon, it.emojis) }
+        val categories = EmojiCategory.entries.map {
+            Section(it.title, it.icon, it.emojis, large = it == EmojiCategory.MTC)
+        }
         return if (recent.isEmpty()) categories
         else listOf(Section(R.string.emoji_recent, R.drawable.ic_emoji_recent, recent)) + categories
     }
@@ -127,7 +134,6 @@ class EmojiPickerBottomSheet(
     }
 
     companion object {
-        private const val COLUMNS = 8
         private const val SHEET_HEIGHT = 0.6f
     }
 }

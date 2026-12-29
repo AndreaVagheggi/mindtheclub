@@ -10,6 +10,7 @@ import android.text.style.ReplacementSpan
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import com.bolimot.mindtheclub.R
+import kotlin.math.roundToInt
 
 private const val TAG_BASE = 0xE0000
 private const val TAG_END = 0xE007F
@@ -49,8 +50,15 @@ enum class MtcEmoticon(private val emoji: String, number: Int, @DrawableRes priv
     companion object {
         private const val DRAWN = "\uFFFC"
 
-        /** [text] with the drawings in place of their codes, or [text] itself if it has none. */
-        fun draw(context: Context, text: CharSequence?): CharSequence? {
+        // Side of a drawing over the size of the text around it: 28dp in the 15sp reaction pill.
+        // A face with a cap needs more room than a standard emoji to be read.
+        private const val SCALE = 28f / 15f
+
+        /**
+         * [text] with the drawings in place of their codes, or [text] itself if it has none. Each
+         * drawing is [scale] times the text size.
+         */
+        fun draw(context: Context, text: CharSequence?, scale: Float = SCALE): CharSequence? {
             if (text.isNullOrEmpty()) return text
             var result: SpannableStringBuilder? = null
             for (emoticon in entries) {
@@ -59,7 +67,7 @@ enum class MtcEmoticon(private val emoji: String, number: Int, @DrawableRes priv
                     val drawable = ContextCompat.getDrawable(context, emoticon.drawable) ?: break
                     val builder = result ?: SpannableStringBuilder(text).also { result = it }
                     builder.replace(at, at + emoticon.code.length, DRAWN)
-                    builder.setSpan(DrawingSpan(drawable), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    builder.setSpan(DrawingSpan(drawable, scale), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     at = builder.indexOf(emoticon.code, at + 1)
                 }
             }
@@ -71,14 +79,25 @@ enum class MtcEmoticon(private val emoji: String, number: Int, @DrawableRes priv
             entries.fold(text.toString()) { plain, emoticon -> plain.replace(emoticon.code, emoticon.emoji) }
     }
 
-    /** As tall as the line of text it sits in, which it never makes taller. */
-    private class DrawingSpan(private val drawable: Drawable) : ReplacementSpan() {
+    /** Centred on the line of text it sits in, which grows to hold it. */
+    private class DrawingSpan(
+        private val drawable: Drawable,
+        private val scale: Float
+    ) : ReplacementSpan() {
 
         override fun getSize(
             paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?
         ): Int {
-            if (fm != null) paint.getFontMetricsInt(fm)
-            return side(paint)
+            val side = side(paint)
+            if (fm != null) {
+                paint.getFontMetricsInt(fm)
+                val above = above(paint, side)
+                fm.ascent = minOf(fm.ascent, above)
+                fm.top = fm.ascent
+                fm.descent = maxOf(fm.descent, above + side)
+                fm.bottom = fm.descent
+            }
+            return side
         }
 
         override fun draw(
@@ -87,12 +106,16 @@ enum class MtcEmoticon(private val emoji: String, number: Int, @DrawableRes priv
         ) {
             val side = side(paint)
             canvas.save()
-            canvas.translate(x, y + paint.fontMetricsInt.ascent.toFloat())
+            canvas.translate(x, (y + above(paint, side)).toFloat())
             drawable.setBounds(0, 0, side, side)
             drawable.draw(canvas)
             canvas.restore()
         }
 
-        private fun side(paint: Paint): Int = paint.fontMetricsInt.let { it.descent - it.ascent }
+        private fun side(paint: Paint): Int = (paint.textSize * scale).roundToInt()
+
+        /** Top of the drawing from the baseline. */
+        private fun above(paint: Paint, side: Int): Int =
+            paint.fontMetricsInt.let { (it.ascent + it.descent - side) / 2 }
     }
 }
