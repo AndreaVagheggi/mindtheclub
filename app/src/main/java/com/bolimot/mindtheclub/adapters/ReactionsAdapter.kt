@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.tools.MtcEmoticon
 import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bumptech.glide.Glide
 
@@ -50,7 +51,8 @@ class ReactionsAdapter(
 
         fun bind(item: ReactionItem) {
             nameView.text = item.name
-            emojiView.text = item.emoji
+            emojiView.text = MtcEmoticon.draw(itemView.context, item.emoji)
+            emojiView.contentDescription = MtcEmoticon.plain(item.emoji)
             emojiView.textSize = 20f
             pendingIcon.visibility = View.GONE
             badge.visibility = View.GONE

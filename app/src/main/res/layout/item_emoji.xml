@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sized in dp: the glyph has to fit one of the 8 columns whatever the font size of the phone. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/tvEmoji"
-    android:layout_width="48dp"
-    android:layout_height="48dp"
+    android:layout_width="match_parent"
+    android:layout_height="46dp"
+    android:background="?attr/selectableItemBackgroundBorderless"
     android:gravity="center"
-    android:textSize="24sp"
-    android:padding="8dp" />
+    android:includeFontPadding="false"
+    android:maxLines="1"
+    android:textColor="@color/black"
+    android:textSize="28dp"
+    tools:ignore="SpUsage" />

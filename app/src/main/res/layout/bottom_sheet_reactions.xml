@@ -21,7 +21,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:tabGravity="start"
-        app:tabMode="scrollable" />
+        app:tabMode="scrollable"
+        app:tabTextAppearance="@style/TabTextAppearance.NoCaps" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewReactions"

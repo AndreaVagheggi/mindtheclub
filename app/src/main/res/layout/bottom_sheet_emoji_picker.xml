@@ -2,22 +2,34 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/emojiPickerRoot"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/tvSelectEmoji"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Select an Emoji"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:paddingBottom="8dp" />
+    <View
+        android:layout_width="32dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/emoji_sheet_handle" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewEmojis"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:overScrollMode="never" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:overScrollMode="never"
+        android:paddingHorizontal="4dp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/club_card_stroke" />
+
+    <LinearLayout
+        android:id="@+id/emojiCategories"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal" />
 </LinearLayout>

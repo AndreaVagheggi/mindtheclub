@@ -117,6 +117,7 @@
     <string name="file">Archivo</string>
     <string name="gif">GIF</string>
     <string name="sticker">Sticker</string>
+    <string name="stickers">Stickers</string>
     <string name="link">Enlace</string>
     <string name="typing">Escribiendo…</string>
     <string name="audio">Mensaje de voz</string>
@@ -588,4 +589,15 @@
     <string name="disappearing_preview_off">Mensajes temporales: desactivados</string>
     <string name="disappearing_legacy_on">Activé los mensajes temporales en este chat: los mensajes nuevos desaparecerán %1$s después de enviarse. Actualiza MindTheClub para que también desaparezcan en tu teléfono.</string>
     <string name="disappearing_legacy_off">Desactivé los mensajes temporales en este chat.</string>
+
+    <!-- Emoji picker: category titles -->
+    <string name="emoji_recent">Recientes</string>
+    <string name="emoji_smileys">Emoticonos y personas</string>
+    <string name="emoji_animals">Animales y naturaleza</string>
+    <string name="emoji_food">Comida y bebida</string>
+    <string name="emoji_activity">Actividades</string>
+    <string name="emoji_travel">Viajes y lugares</string>
+    <string name="emoji_objects">Objetos</string>
+    <string name="emoji_symbols">Símbolos</string>
+    <string name="emoji_flags">Banderas</string>
 </resources>

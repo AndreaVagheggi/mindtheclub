@@ -118,6 +118,7 @@
     <string name="file">File</string>
     <string name="gif">GIF</string>
     <string name="sticker">Sticker</string>
+    <string name="stickers">Stickers</string>
     <string name="link">Link</string>
     <string name="typing">Typing…</string>
     <string name="audio">Voice message</string>
@@ -587,4 +588,15 @@
     <string name="disappearing_preview_off">Disappearing messages: off</string>
     <string name="disappearing_legacy_on">I turned on disappearing messages in this chat: new messages will disappear %1$s after they are sent. Update MindTheClub to have them disappear on your phone too.</string>
     <string name="disappearing_legacy_off">I turned off disappearing messages in this chat.</string>
+
+    <!-- Emoji picker: category titles -->
+    <string name="emoji_recent">Recent</string>
+    <string name="emoji_smileys">Smileys &amp; People</string>
+    <string name="emoji_animals">Animals &amp; Nature</string>
+    <string name="emoji_food">Food &amp; Drink</string>
+    <string name="emoji_activity">Activity</string>
+    <string name="emoji_travel">Travel &amp; Places</string>
+    <string name="emoji_objects">Objects</string>
+    <string name="emoji_symbols">Symbols</string>
+    <string name="emoji_flags">Flags</string>
 </resources>

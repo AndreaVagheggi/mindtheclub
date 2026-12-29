@@ -117,6 +117,7 @@
     <string name="file">Datei</string>
     <string name="gif">GIF</string>
     <string name="sticker">Sticker</string>
+    <string name="stickers">Sticker</string>
     <string name="link">Link</string>
     <string name="typing">Schreibt…</string>
     <string name="audio">Sprachnachricht</string>
@@ -588,4 +589,15 @@
     <string name="disappearing_preview_off">Selbstlöschende Nachrichten: aus</string>
     <string name="disappearing_legacy_on">Ich habe in diesem Chat selbstlöschende Nachrichten aktiviert: Neue Nachrichten verschwinden %1$s nach dem Senden. Aktualisiere MindTheClub, damit sie auch auf deinem Telefon verschwinden.</string>
     <string name="disappearing_legacy_off">Ich habe in diesem Chat selbstlöschende Nachrichten deaktiviert.</string>
+
+    <!-- Emoji picker: category titles -->
+    <string name="emoji_recent">Zuletzt verwendet</string>
+    <string name="emoji_smileys">Smileys &amp; Personen</string>
+    <string name="emoji_animals">Tiere &amp; Natur</string>
+    <string name="emoji_food">Essen &amp; Trinken</string>
+    <string name="emoji_activity">Aktivitäten</string>
+    <string name="emoji_travel">Reisen &amp; Orte</string>
+    <string name="emoji_objects">Objekte</string>
+    <string name="emoji_symbols">Symbole</string>
+    <string name="emoji_flags">Flaggen</string>
 </resources>

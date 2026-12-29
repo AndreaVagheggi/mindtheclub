@@ -117,6 +117,7 @@
     <string name="file">File</string>
     <string name="gif">GIF</string>
     <string name="sticker">Sticker</string>
+    <string name="stickers">Sticker</string>
     <string name="link">Link</string>
     <string name="typing">Sta scrivendo…</string>
     <string name="audio">Messaggio vocale</string>
@@ -585,4 +586,15 @@
     <string name="disappearing_preview_off">Messaggi effimeri: disattivati</string>
     <string name="disappearing_legacy_on">Ho attivato i messaggi effimeri in questa chat: i nuovi messaggi spariranno %1$s dopo l\'invio. Aggiorna MindTheClub perché spariscano anche sul tuo telefono.</string>
     <string name="disappearing_legacy_off">Ho disattivato i messaggi effimeri in questa chat.</string>
+
+    <!-- Emoji picker: category titles -->
+    <string name="emoji_recent">Recenti</string>
+    <string name="emoji_smileys">Faccine e persone</string>
+    <string name="emoji_animals">Animali e natura</string>
+    <string name="emoji_food">Cibo e bevande</string>
+    <string name="emoji_activity">Attività</string>
+    <string name="emoji_travel">Viaggi e luoghi</string>
+    <string name="emoji_objects">Oggetti</string>
+    <string name="emoji_symbols">Simboli</string>
+    <string name="emoji_flags">Bandiere</string>
 </resources>

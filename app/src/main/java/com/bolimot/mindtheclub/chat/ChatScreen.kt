@@ -149,6 +149,7 @@ import com.bolimot.mindtheclub.sharing.WebPreviewCache
 import com.bolimot.mindtheclub.sharing.shareContent
 import com.bolimot.mindtheclub.start.BaseActivity
 import com.bolimot.mindtheclub.tools.Broadcast
+import com.bolimot.mindtheclub.tools.MtcSticker
 import com.bolimot.mindtheclub.tools.MySelf
 import com.bolimot.mindtheclub.views.GroupCall
 import com.bolimot.mindtheclub.voip.GroupCallService
@@ -208,6 +209,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     private lateinit var lockingView: CardView
     private lateinit var editText: RichEditText
     private lateinit var attach: ImageButton
+    private lateinit var sticker: ImageButton
     private lateinit var camera: ImageButton
     private lateinit var recordingView: CardView
     private lateinit var microphone: AccessibleImageButton
@@ -555,6 +557,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         stopRecording = findViewById(R.id.cancelRecording)
         rewind = findViewById(R.id.rewind)
         attach = findViewById(R.id.attach)
+        sticker = findViewById(R.id.sticker)
         camera = findViewById(R.id.camera)
         upIcon = findViewById(R.id.up)
         recordingImage = findViewById(R.id.recordingImage)
@@ -577,6 +580,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         if (isAssistantChat) {
             // L'assistente capisce solo testo: no attachments, no voice notes.
             attach.visibility = ImageButton.GONE
+            sticker.visibility = ImageButton.GONE
             camera.visibility = ImageButton.GONE
             microphone.visibility = ImageButton.GONE
             showAssistantDisclosureIfNeeded()
@@ -927,6 +931,11 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
                 showToolbarWithAnimation()
                 startHideToolbarTimer()
             }
+        }
+
+        sticker.setOnClickListener {
+            StickerPickerBottomSheet { selected -> sendMtcSticker(selected) }
+                .show(supportFragmentManager, "StickerPickerBottomSheet")
         }
 
         camera.setOnClickListener {
@@ -1297,6 +1306,20 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         imageUrl = ""
         webPreviewDismissed = true
         editText.text?.clear()
+    }
+
+    private fun sendMtcSticker(selected: MtcSticker) {
+        lifecycleScope.launch {
+            val uri = withContext(Dispatchers.IO) { selected.copyForMessage(applicationContext) } ?: return@launch
+            sendObject(
+                listOf(remoteUserId),
+                uri.toString(),
+                "", "", "",
+                lifecycleScope,
+                messageViewModel,
+                Type.STICKER
+            )
+        }
     }
 
     private fun handlePasteContent(content: ContentInfoCompat) {
@@ -2824,6 +2847,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         editText.visibility = View.INVISIBLE
         camera.visibility = View.INVISIBLE
         attach.visibility = View.INVISIBLE
+        sticker.visibility = View.INVISIBLE
         cancelButton.visibility = View.VISIBLE
         rewind.visibility = View.VISIBLE
         lockingView.visibility = View.VISIBLE
@@ -2838,6 +2862,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         editText.visibility = View.VISIBLE
         camera.visibility = View.VISIBLE
         attach.visibility = View.VISIBLE
+        sticker.visibility = View.VISIBLE
         cancelButton.visibility = View.GONE
         rewind.visibility = View.GONE
         lockingView.visibility = View.GONE
@@ -2853,6 +2878,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         editText.visibility = View.INVISIBLE
         camera.visibility = View.INVISIBLE
         attach.visibility = View.INVISIBLE
+        sticker.visibility = View.INVISIBLE
         lockingView.visibility = View.GONE
         rewind.visibility = View.GONE
         rewind.clearAnimation()

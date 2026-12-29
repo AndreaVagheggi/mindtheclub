@@ -117,6 +117,7 @@
     <string name="file">Fichier</string>
     <string name="gif">GIF</string>
     <string name="sticker">Sticker</string>
+    <string name="stickers">Stickers</string>
     <string name="link">Lien</string>
     <string name="typing">En train d\'écrire…</string>
     <string name="audio">Message vocal</string>
@@ -587,4 +588,15 @@
     <string name="disappearing_preview_off">Messages éphémères : désactivés</string>
     <string name="disappearing_legacy_on">J\'ai activé les messages éphémères dans cette discussion : les nouveaux messages disparaîtront %1$s après leur envoi. Mets à jour MindTheClub pour qu\'ils disparaissent aussi sur ton téléphone.</string>
     <string name="disappearing_legacy_off">J\'ai désactivé les messages éphémères dans cette discussion.</string>
+
+    <!-- Emoji picker: category titles -->
+    <string name="emoji_recent">Récents</string>
+    <string name="emoji_smileys">Smileys et personnes</string>
+    <string name="emoji_animals">Animaux et nature</string>
+    <string name="emoji_food">Nourriture et boissons</string>
+    <string name="emoji_activity">Activités</string>
+    <string name="emoji_travel">Voyages et lieux</string>
+    <string name="emoji_objects">Objets</string>
+    <string name="emoji_symbols">Symboles</string>
+    <string name="emoji_flags">Drapeaux</string>
 </resources>
