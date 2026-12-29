@@ -242,6 +242,8 @@ object FCM {
     const val SUCCESS = "ok"
     const val FAILURE = "failed"
     const val TOKEN_NOT_FOUND = "not-found"
+    /** The recipient has no usable key: the signal was not sent, and retrying is useless. */
+    const val NO_KEY = "no-key"
 }
 
 @Serializable

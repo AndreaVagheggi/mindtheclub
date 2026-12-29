@@ -1,8 +1,9 @@
 package com.bolimot.mindtheclub.firebase
 
 import com.bolimot.mindtheclub.crypto.KeyManager
+import com.bolimot.mindtheclub.crypto.MemberKeys
 import com.bolimot.mindtheclub.functions.debugLine
-import com.bolimot.mindtheclub.transport.PeerIdentityResolver
+import com.bolimot.mindtheclub.start.App
 import org.json.JSONObject
 import com.bolimot.mindtheclub.tools.FCM
 import com.bolimot.mindtheclub.tools.MySelf
@@ -99,25 +100,19 @@ object FcmMessageSender {
             .build()
     }
 
-    private suspend fun sealPayload(data: Map<String, String?>): Map<String, String?> {
-        val toUserId = data["toUserId"] ?: return data
-        val recipientKey = PeerIdentityResolver.publicKeyForUserId(toUserId)
-        if (recipientKey.isNullOrEmpty()) {
-            debugLine("fcmMessageSender", "No public key for $toUserId, sending clear text")
-            return data
-        }
-
+    /** Null when sealing fails. A signal never leaves in clear text. */
+    private fun sealPayload(
+        data: Map<String, String?>,
+        toUserId: String,
+        recipientKey: String
+    ): Map<String, String?>? {
         val contentJson = JSONObject().apply {
             for ((k, v) in data) {
                 if (k !in ROUTING_KEYS && v != null) put(k, v)
             }
         }.toString()
 
-        val sealed = KeyManager.encryptFor(recipientKey, contentJson)
-        if (sealed == null) {
-            debugLine("fcmMessageSender", "encryptFor failed for $toUserId, sending clear text")
-            return data
-        }
+        val sealed = KeyManager.encryptFor(recipientKey, contentJson) ?: return null
 
         return buildMap {
             put("toUserId", toUserId)
@@ -136,7 +131,23 @@ object FcmMessageSender {
 
         AppTab.fcmSending = true
         try {
-            val outgoing = sealPayload(data)
+            val toUserId = data["toUserId"] ?: return@withContext FCM.FAILURE
+            val recipientKey = when (val lookup = MemberKeys.resolve(App.context(), toUserId)) {
+                is MemberKeys.Lookup.Found -> lookup.publicKey
+                MemberKeys.Lookup.NoUser -> return@withContext FCM.TOKEN_NOT_FOUND
+                MemberKeys.Lookup.NotPublished -> {
+                    debugLine("fcmMessageSender", "$toUserId has no published key, signal not sent")
+                    return@withContext FCM.NO_KEY
+                }
+                MemberKeys.Lookup.Unavailable -> {
+                    debugLine("fcmMessageSender", "Key of $toUserId unavailable now, signal not sent")
+                    return@withContext FCM.FAILURE
+                }
+            }
+            val outgoing = sealPayload(data, toUserId, recipientKey) ?: run {
+                debugLine("fcmMessageSender", "encryptFor failed for $toUserId, signal not sent")
+                return@withContext FCM.NO_KEY
+            }
 
             val inner = JSONObject().apply {
                 val dataObj = JSONObject()
