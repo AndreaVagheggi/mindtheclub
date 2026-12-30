@@ -1714,6 +1714,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
 
         // No picture or a picture that does not load: title and description only, no placeholder.
         if (imageUrl.isBlank()) {
+            Glide.with(this@ChatScreen).clear(imageView)
             hideWebPreviewImage(imageView)
             return
         }
@@ -1729,9 +1730,12 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             .into(imageView)
     }
 
-    /** The close button over the picture would sit on the title: use the plain one instead. */
+    /**
+     * The close button over the picture would sit on the title: use the plain one instead.
+     * Called from onLoadFailed too: never start or clear a Glide load here, inside a
+     * RequestListener Glide throws IllegalStateException and the app crashes.
+     */
     private fun hideWebPreviewImage(imageView: ImageView) {
-        Glide.with(this@ChatScreen).clear(imageView)
         imageView.visibility = View.GONE
         findViewById<ImageButton>(R.id.close_with_background).visibility = View.GONE
         findViewById<ImageButton>(R.id.close).apply {
