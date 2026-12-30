@@ -18,6 +18,7 @@ import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.functions.getMessageRepository
 import com.bolimot.mindtheclub.sending.sendReaction
 import com.bolimot.mindtheclub.start.App
+import com.bolimot.mindtheclub.tools.MtcEmoticon
 import com.bolimot.mindtheclub.tools.MySelf
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.tabs.TabLayout
@@ -118,7 +119,8 @@ class ReactionsBottomSheet : BottomSheetDialogFragment() {
         reactions.groupByEmoji(MySelf.userId()).forEach { group ->
             tabs.addTab(
                 tabs.newTab()
-                    .setText("${group.emoji} ${group.count}")
+                    .setText(MtcEmoticon.draw(requireContext(), "${group.emoji} ${group.count}"))
+                    .setContentDescription(MtcEmoticon.plain("${group.emoji} ${group.count}"))
                     .setTag(group.emoji)
             )
         }

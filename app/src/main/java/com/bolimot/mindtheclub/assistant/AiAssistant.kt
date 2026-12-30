@@ -55,7 +55,9 @@ object AiAssistant {
     private const val CLIENT_ID_KEY = "aiAssistantClientId"
 
     private const val WORKER_URL = "https://mtc-ai.long-sun-7368.workers.dev"
-    private const val AVATAR_FILE_NAME = "mtcAssistantAvatar"
+    // A new picture needs a new name: that is how installs that already have Clubby pick it up.
+    private const val AVATAR_FILE_NAME = "mtcAssistantPostman"
+    private const val OLD_AVATAR_FILE_NAME = "mtcAssistantAvatar"
     private const val HISTORY_LIMIT = 12
     private const val TAG = "AiAssistant"
 
@@ -92,13 +94,15 @@ object AiAssistant {
 
             val existing = peerDao.getPeer(USER_ID)
             if (existing != null) {
-                // Identity rebrand (name/avatar changed in an app update): refresh in place.
+                // Name, description (also a language change) or picture changed in an app update,
+                // or an older backup restored: refresh in place.
                 val bio = context.getString(R.string.assistant_bio)
-                if (existing.name != name) {
-                    peerDao.updatePeerProfile(USER_ID, name, bio, savedAvatarUri(context))
-                } else if (existing.bio != bio) {
-                    // New description (or a language change): picture left as it is.
-                    peerDao.updatePeerProfile(USER_ID, name, bio, existing.picture)
+                val avatar = File(context.filesDir, AVATAR_FILE_NAME)
+                val hasAvatar = existing.picture == Uri.fromFile(avatar).toString() && avatar.exists()
+                if (existing.name != name || existing.bio != bio || !hasAvatar) {
+                    val picture = if (hasAvatar) existing.picture else savedAvatarUri(context)
+                    peerDao.updatePeerProfile(USER_ID, name, bio, picture)
+                    if (picture != NO_PICTURE) File(context.filesDir, OLD_AVATAR_FILE_NAME).delete()
                 }
                 return
             }
@@ -288,12 +292,11 @@ object AiAssistant {
 
     /**
      * Copies the bundled avatar into filesDir so Peer.picture behaves exactly like any received
-     * profile picture (loadBitmap needs a real file:// path). Saved as PNG: clubby.png has
-     * transparency, which JPEG would turn black.
+     * profile picture (loadBitmap needs a real file:// path).
      */
     private fun savedAvatarUri(context: Context): String {
         return try {
-            val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.clubby)
+            val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.clubby_avatar)
             val file = File(context.filesDir, AVATAR_FILE_NAME)
             FileOutputStream(file).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)

@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bolimot.mindtheclub.R
+import com.bolimot.mindtheclub.tools.MtcEmoticon
 import com.bolimot.mindtheclub.tools.NO_PICTURE
 import com.bumptech.glide.Glide
 
@@ -50,7 +51,8 @@ class ReactionsAdapter(
 
         fun bind(item: ReactionItem) {
             nameView.text = item.name
-            emojiView.text = item.emoji
+            emojiView.text = MtcEmoticon.draw(itemView.context, item.emoji, DRAWING_SCALE)
+            emojiView.contentDescription = MtcEmoticon.plain(item.emoji)
             emojiView.textSize = 20f
             pendingIcon.visibility = View.GONE
             badge.visibility = View.GONE
@@ -76,6 +78,8 @@ class ReactionsAdapter(
     }
 
     companion object {
+        private const val DRAWING_SCALE = 1.6f // 32dp next to a 20sp emoji
+
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<ReactionItem>() {
             override fun areItemsTheSame(oldItem: ReactionItem, newItem: ReactionItem) =
                 oldItem.userId == newItem.userId

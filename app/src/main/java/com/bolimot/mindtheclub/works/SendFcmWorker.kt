@@ -47,6 +47,10 @@ class SendFcmWorker(
                     PendingMessageTracker.removeAllForPeer(applicationContext, userId)
                     Result.failure()
                 }
+                FCM.NO_KEY -> {
+                    debugLine("SendFcmWorker", "No usable key for $userId, signal dropped")
+                    Result.failure()
+                }
                 else -> {
                     Result.retry()
                 }

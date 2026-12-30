@@ -472,6 +472,23 @@
                 </com.google.android.material.card.MaterialCardView>
 
 
+                <ImageButton
+                    android:id="@+id/sticker"
+                    android:layout_width="44dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/custom_ripple"
+                    android:contentDescription="@string/stickers"
+                    android:paddingStart="12dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_mtc_postman"
+                    app:layout_constraintBottom_toBottomOf="@id/editTextMessage"
+                    app:layout_constraintStart_toStartOf="@+id/chat_layout_background"
+                    app:layout_constraintTop_toTopOf="@id/editTextMessage"
+                    app:tint="@color/grey" />
+
                 <com.bolimot.mindtheclub.customViews.RichEditText
                     android:id="@+id/editTextMessage"
                     android:layout_width="0dp"
@@ -486,7 +503,7 @@
                     android:textColorHint="@android:color/darker_gray"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@+id/attach"
-                    app:layout_constraintStart_toStartOf="@+id/chat_layout_background"
+                    app:layout_constraintStart_toEndOf="@+id/sticker"
                     app:layout_constraintTop_toBottomOf="@id/chat_insert" />
 
                 <ImageButton

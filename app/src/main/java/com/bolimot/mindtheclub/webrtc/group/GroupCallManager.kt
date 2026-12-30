@@ -2,6 +2,7 @@ package com.bolimot.mindtheclub.webrtc.group
 
 import android.content.Context
 import com.bolimot.mindtheclub.billing.BillingManager
+import com.bolimot.mindtheclub.crypto.MemberKeys
 import com.bolimot.mindtheclub.firebase.fcmSendInstant
 import com.bolimot.mindtheclub.functions.debugLine
 import com.bolimot.mindtheclub.functions.getPeerDao
@@ -548,6 +549,12 @@ object GroupCallManager : CallRoomSocket.Listener, GroupRtcClient.Listener {
         hadCompany = true
 
         client?.subscribe(participant)
+
+        // The host will have to seal the next call key to them: have their key ready now, so a
+        // rekey never waits for the network. Does nothing for a contact.
+        if (isHost && userId.isNotEmpty()) {
+            scope.launch { runCatching { MemberKeys.resolve(App.context(), userId) } }
+        }
     }
 
     override fun onLeft(pid: String) {

@@ -29,7 +29,7 @@ class StickerViewHolder(itemView: View, private val listener: MessagesAdapter.On
                 val image = itemView.findViewById<ImageView>(R.id.image)
 
                 val previewUri = it.uri.toUri()
-                val dimension = convertDpToPx(itemView.context, 82)
+                val dimension = convertDpToPx(itemView.context, 148)
 
                 Glide.with(itemView.context)
                     .load(previewUri)

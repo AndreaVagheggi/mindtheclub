@@ -117,6 +117,7 @@
     <string name="file">Plik</string>
     <string name="gif">GIF</string>
     <string name="sticker">Naklejka</string>
+    <string name="stickers">Naklejki</string>
     <string name="link">Link</string>
     <string name="typing">Pisze…</string>
     <string name="audio">Wiadomość głosowa</string>
@@ -595,4 +596,15 @@
     <string name="disappearing_preview_off">Znikające wiadomości: wyłączone</string>
     <string name="disappearing_legacy_on">W tym czacie są teraz włączone znikające wiadomości: nowe wiadomości znikną %1$s po wysłaniu. Zaktualizuj MindTheClub, aby znikały także na Twoim telefonie.</string>
     <string name="disappearing_legacy_off">W tym czacie wyłączono znikające wiadomości.</string>
+
+    <!-- Emoji picker: category titles -->
+    <string name="emoji_recent">Ostatnie</string>
+    <string name="emoji_smileys">Buźki i ludzie</string>
+    <string name="emoji_animals">Zwierzęta i przyroda</string>
+    <string name="emoji_food">Jedzenie i napoje</string>
+    <string name="emoji_activity">Aktywność</string>
+    <string name="emoji_travel">Podróże i miejsca</string>
+    <string name="emoji_objects">Przedmioty</string>
+    <string name="emoji_symbols">Symbole</string>
+    <string name="emoji_flags">Flagi</string>
 </resources>

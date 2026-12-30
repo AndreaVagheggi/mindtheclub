@@ -119,6 +119,7 @@
     <string name="file">Berkas</string>
     <string name="gif">GIF</string>
     <string name="sticker">Stiker</string>
+    <string name="stickers">Stiker</string>
     <string name="link">Tautan</string>
     <string name="typing">Mengetik…</string>
     <string name="audio">Pesan suara</string>
@@ -584,4 +585,15 @@
     <string name="disappearing_preview_off">Pesan sementara: nonaktif</string>
     <string name="disappearing_legacy_on">Saya mengaktifkan pesan sementara di obrolan ini: pesan baru akan hilang %1$s setelah dikirim. Perbarui MindTheClub agar pesan juga hilang di ponselmu.</string>
     <string name="disappearing_legacy_off">Saya menonaktifkan pesan sementara di obrolan ini.</string>
+
+    <!-- Emoji picker: category titles -->
+    <string name="emoji_recent">Terbaru</string>
+    <string name="emoji_smileys">Smiley &amp; Orang</string>
+    <string name="emoji_animals">Hewan &amp; Alam</string>
+    <string name="emoji_food">Makanan &amp; Minuman</string>
+    <string name="emoji_activity">Aktivitas</string>
+    <string name="emoji_travel">Perjalanan &amp; Tempat</string>
+    <string name="emoji_objects">Objek</string>
+    <string name="emoji_symbols">Simbol</string>
+    <string name="emoji_flags">Bendera</string>
 </resources>
