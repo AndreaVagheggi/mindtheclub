@@ -37,6 +37,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import com.bolimot.mindtheclub.tools.MtcEmoticon
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
@@ -200,7 +201,7 @@ object AiAssistant {
             if (content.isBlank()) continue
             messages.put(JSONObject().apply {
                 put("role", if (msg.fromUserId == USER_ID) "assistant" else "user")
-                put("content", content)
+                put("content", MtcEmoticon.plain(content))
             })
         }
 

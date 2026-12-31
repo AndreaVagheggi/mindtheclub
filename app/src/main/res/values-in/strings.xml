@@ -120,6 +120,9 @@
     <string name="gif">GIF</string>
     <string name="sticker">Stiker</string>
     <string name="stickers">Stiker</string>
+    <string name="emoji">Emoji</string>
+    <string name="emoji_and_stickers">Emoji dan stiker</string>
+    <string name="keyboard">Papan ketik</string>
     <string name="link">Tautan</string>
     <string name="typing">Mengetik…</string>
     <string name="audio">Pesan suara</string>

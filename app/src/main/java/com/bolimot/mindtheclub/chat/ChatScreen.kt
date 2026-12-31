@@ -78,6 +78,7 @@ import com.bolimot.mindtheclub.contactAcquisition.MemberProfileExchange
 import com.bolimot.mindtheclub.contactAcquisition.NewPeerDialog
 import com.bolimot.mindtheclub.contactAcquisition.acquiringNewContact
 import com.bolimot.mindtheclub.crypto.KeyManager
+import com.bolimot.mindtheclub.customViews.EmojiStickerPanel
 import com.bolimot.mindtheclub.customViews.AccessibleImageButton
 import com.bolimot.mindtheclub.customViews.CustomLinearLayoutManager
 import com.bolimot.mindtheclub.customViews.MyCustomRecyclerView
@@ -209,7 +210,8 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
     private lateinit var lockingView: CardView
     private lateinit var editText: RichEditText
     private lateinit var attach: ImageButton
-    private lateinit var sticker: ImageButton
+    private lateinit var emojiButton: ImageButton
+    private lateinit var emojiPanel: EmojiStickerPanel
     private lateinit var camera: ImageButton
     private lateinit var recordingView: CardView
     private lateinit var microphone: AccessibleImageButton
@@ -557,7 +559,8 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         stopRecording = findViewById(R.id.cancelRecording)
         rewind = findViewById(R.id.rewind)
         attach = findViewById(R.id.attach)
-        sticker = findViewById(R.id.sticker)
+        emojiButton = findViewById(R.id.emojiButton)
+        emojiPanel = findViewById(R.id.emojiPanel)
         camera = findViewById(R.id.camera)
         upIcon = findViewById(R.id.up)
         recordingImage = findViewById(R.id.recordingImage)
@@ -580,7 +583,6 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         if (isAssistantChat) {
             // L'assistente capisce solo testo: no attachments, no voice notes.
             attach.visibility = ImageButton.GONE
-            sticker.visibility = ImageButton.GONE
             camera.visibility = ImageButton.GONE
             microphone.visibility = ImageButton.GONE
             showAssistantDisclosureIfNeeded()
@@ -847,6 +849,10 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (emojiPanel.isOpen) {
+                    emojiPanel.close()
+                    return
+                }
                 val intent = Intent(this@ChatScreen, AppTab::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 startActivity(intent)
@@ -933,10 +939,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
             }
         }
 
-        sticker.setOnClickListener {
-            StickerPickerBottomSheet { selected -> sendMtcSticker(selected) }
-                .show(supportFragmentManager, "StickerPickerBottomSheet")
-        }
+        setupEmojiPanel()
 
         camera.setOnClickListener {
             val intent = Intent(this, ChatCamera::class.java).apply {
@@ -1306,6 +1309,40 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         imageUrl = ""
         webPreviewDismissed = true
         editText.text?.clear()
+    }
+
+    /** The button beside the message field swaps the keyboard with emojis and stickers, and back. */
+    private fun setupEmojiPanel() {
+        emojiPanel.setup(
+            editText,
+            // The assistant understands only text.
+            onSticker = if (isAssistantChat) null else ::sendMtcSticker,
+            onOpenChanged = { open ->
+                emojiButton.setImageResource(if (open) R.drawable.ic_keyboard else R.drawable.ic_mtc_postman)
+                emojiButton.contentDescription =
+                    getString(if (open) R.string.keyboard else R.string.emoji_and_stickers)
+            }
+        )
+
+        // On the decor view: below it the insets are already used up.
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            emojiPanel.onKeyboardHeight((keyboard - bars).coerceAtLeast(0))
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
+
+        emojiButton.setOnClickListener {
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+            editText.requestFocus()
+            if (emojiPanel.isOpen) {
+                // The panel closes by itself when the keyboard arrives.
+                imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT)
+            } else {
+                emojiPanel.open()
+                imm.hideSoftInputFromWindow(editText.windowToken, 0)
+            }
+        }
     }
 
     private fun sendMtcSticker(selected: MtcSticker) {
@@ -2851,7 +2888,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         editText.visibility = View.INVISIBLE
         camera.visibility = View.INVISIBLE
         attach.visibility = View.INVISIBLE
-        sticker.visibility = View.INVISIBLE
+        emojiButton.visibility = View.INVISIBLE
         cancelButton.visibility = View.VISIBLE
         rewind.visibility = View.VISIBLE
         lockingView.visibility = View.VISIBLE
@@ -2866,7 +2903,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         editText.visibility = View.VISIBLE
         camera.visibility = View.VISIBLE
         attach.visibility = View.VISIBLE
-        sticker.visibility = View.VISIBLE
+        emojiButton.visibility = View.VISIBLE
         cancelButton.visibility = View.GONE
         rewind.visibility = View.GONE
         lockingView.visibility = View.GONE
@@ -2882,7 +2919,7 @@ class ChatScreen : BaseActivity(), MessagesAdapter.OnItemClickListener {
         editText.visibility = View.INVISIBLE
         camera.visibility = View.INVISIBLE
         attach.visibility = View.INVISIBLE
-        sticker.visibility = View.INVISIBLE
+        emojiButton.visibility = View.INVISIBLE
         lockingView.visibility = View.GONE
         rewind.visibility = View.GONE
         rewind.clearAnimation()

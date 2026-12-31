@@ -74,7 +74,7 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
 
-                    <TextView
+                    <com.bolimot.mindtheclub.customViews.EmoticonTextView
                         android:id="@+id/insert_message"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -84,11 +84,12 @@
                         android:maxLines="2"
                         android:textStyle="italic"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@+id/insert_name" />
+                        app:layout_constraintTop_toBottomOf="@+id/insert_name"
+                        app:emoticonScale="1.45" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <TextView
+                <com.bolimot.mindtheclub.customViews.EmoticonTextView
                     android:id="@+id/message"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

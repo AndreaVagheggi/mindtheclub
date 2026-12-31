@@ -75,7 +75,7 @@
                         app:layout_constraintEnd_toStartOf="@+id/insert_image"
                         app:layout_constraintHorizontal_bias="0.0" />
 
-                    <TextView
+                    <com.bolimot.mindtheclub.customViews.EmoticonTextView
                         android:id="@+id/insert_message"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -90,7 +90,8 @@
                         app:layout_constraintTop_toBottomOf="@+id/insert_name"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toStartOf="@+id/insert_image"
-                        app:layout_constraintHorizontal_bias="0.0" />
+                        app:layout_constraintHorizontal_bias="0.0"
+                        app:emoticonScale="1.45" />
 
                     <com.google.android.material.imageview.ShapeableImageView
                         android:id="@+id/insert_image"
@@ -107,7 +108,7 @@
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <TextView
+                <com.bolimot.mindtheclub.customViews.EmoticonTextView
                     android:id="@+id/message"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

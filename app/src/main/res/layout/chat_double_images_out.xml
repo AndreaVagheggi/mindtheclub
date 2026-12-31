@@ -112,19 +112,20 @@
                             android:layout_height="wrap_content"
                             android:textStyle="bold|italic" />
 
-                        <TextView
+                        <com.bolimot.mindtheclub.customViews.EmoticonTextView
                             android:id="@+id/textAttached"
                             app:layout_constraintTop_toBottomOf="@+id/nameAttached"
                             app:layout_constraintStart_toStartOf="parent"
                             android:maxWidth="230dp"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textStyle="italic" />
+                            android:textStyle="italic"
+                            app:emoticonScale="1.45" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <TextView
+                <com.bolimot.mindtheclub.customViews.EmoticonTextView
                     android:id="@+id/message"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
