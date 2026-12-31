@@ -82,7 +82,7 @@
                             app:layout_constraintTop_toBottomOf="@id/image"
                             app:layout_constraintStart_toStartOf="parent" />
 
-                        <TextView
+                        <com.bolimot.mindtheclub.customViews.EmoticonTextView
                             android:id="@+id/textAttached"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -94,14 +94,15 @@
                             app:layout_constraintTop_toBottomOf="@id/nameAttached"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintBottom_toBottomOf="parent" />
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:emoticonScale="1.45" />
 
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
                 </com.google.android.material.card.MaterialCardView>
 
-                <TextView
+                <com.bolimot.mindtheclub.customViews.EmoticonTextView
                     android:id="@+id/message"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

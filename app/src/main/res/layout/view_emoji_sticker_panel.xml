@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp">
+
+        <LinearLayout
+            android:id="@+id/panelTabs"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_gravity="center_horizontal"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/panelEmojiTab"
+                android:layout_width="72dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/emoji_panel_tab_background"
+                android:contentDescription="@string/emoji"
+                android:src="@drawable/emoji"
+                app:tint="@color/emoji_category_tint" />
+
+            <ImageButton
+                android:id="@+id/panelStickerTab"
+                android:layout_width="72dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/emoji_panel_tab_background"
+                android:contentDescription="@string/stickers"
+                android:src="@drawable/ic_sticker"
+                app:tint="@color/emoji_category_tint" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/panelBackspace"
+            android:layout_width="56dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/delete"
+            android:src="@drawable/ic_backspace"
+            app:tint="@color/secondary_text" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.bolimot.mindtheclub.customViews.EmojiPickerView
+            android:id="@+id/panelEmojis"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/panelStickers"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="8dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone" />
+    </FrameLayout>
+</merge>

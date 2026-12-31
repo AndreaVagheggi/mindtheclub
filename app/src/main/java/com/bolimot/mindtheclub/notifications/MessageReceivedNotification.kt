@@ -21,6 +21,7 @@ import com.bolimot.mindtheclub.functions.makeItRound
 import com.bolimot.mindtheclub.start.App
 import com.bolimot.mindtheclub.tools.Type
 import com.bolimot.mindtheclub.views.AppTab
+import com.bolimot.mindtheclub.tools.MtcEmoticon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -151,7 +152,7 @@ class MessageReceivedNotification {
                     }
 
                     val text = when (message.type) {
-                        Type.TEXT, Type.MISSED_CALL -> message.text
+                        Type.TEXT, Type.MISSED_CALL -> MtcEmoticon.plain(message.text)
                         Type.IMAGE -> context.getString(R.string.image)
                         Type.MULTIPLE_IMAGES -> context.getString(R.string.images)
                         Type.VIDEO -> context.getString(R.string.video)

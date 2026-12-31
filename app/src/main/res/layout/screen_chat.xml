@@ -103,7 +103,7 @@
         android:layout_height="wrap_content"
         android:visibility="invisible"
         android:contentDescription="@string/accept"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/emojiPanel"
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginBottom="76dp"
         android:layout_marginEnd="8dp"
@@ -238,7 +238,7 @@
         android:id="@+id/chat_input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/emojiPanel"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         android:fitsSystemWindows="true">
@@ -455,7 +455,7 @@
                                 android:maxLines="1"
                                 android:ellipsize="end" />
 
-                            <TextView
+                            <com.bolimot.mindtheclub.customViews.EmoticonTextView
                                 android:id="@+id/chat_textAttached"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -463,7 +463,8 @@
                                 android:textColor="@color/black"
                                 android:textSize="14sp"
                                 android:maxLines="3"
-                                android:ellipsize="end" />
+                                android:ellipsize="end"
+                                app:emoticonScale="1.45" />
 
                         </LinearLayout>
 
@@ -473,11 +474,11 @@
 
 
                 <ImageButton
-                    android:id="@+id/sticker"
+                    android:id="@+id/emojiButton"
                     android:layout_width="44dp"
                     android:layout_height="48dp"
                     android:background="@drawable/custom_ripple"
-                    android:contentDescription="@string/stickers"
+                    android:contentDescription="@string/emoji_and_stickers"
                     android:paddingStart="12dp"
                     android:paddingTop="12dp"
                     android:paddingEnd="8dp"
@@ -503,7 +504,7 @@
                     android:textColorHint="@android:color/darker_gray"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@+id/attach"
-                    app:layout_constraintStart_toEndOf="@+id/sticker"
+                    app:layout_constraintStart_toEndOf="@+id/emojiButton"
                     app:layout_constraintTop_toBottomOf="@id/chat_insert" />
 
                 <ImageButton
@@ -628,5 +629,14 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <com.bolimot.mindtheclub.customViews.EmojiStickerPanel
+        android:id="@+id/emojiPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

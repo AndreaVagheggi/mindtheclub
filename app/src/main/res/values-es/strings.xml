@@ -118,6 +118,9 @@
     <string name="gif">GIF</string>
     <string name="sticker">Sticker</string>
     <string name="stickers">Stickers</string>
+    <string name="emoji">Emojis</string>
+    <string name="emoji_and_stickers">Emojis y stickers</string>
+    <string name="keyboard">Teclado</string>
     <string name="link">Enlace</string>
     <string name="typing">Escribiendo…</string>
     <string name="audio">Mensaje de voz</string>

@@ -140,17 +140,18 @@
 							android:layout_height="wrap_content"
 							android:textStyle="bold"/>
 
-						<TextView
+						<com.bolimot.mindtheclub.customViews.EmoticonTextView
 							android:id="@+id/chat_textAttached"
 							android:layout_width="wrap_content"
 							android:layout_height="wrap_content"
-							android:textStyle="italic"/>
+							android:textStyle="italic"
+							app:emoticonScale="1.45"/>
 
 					</LinearLayout>
 
 				</com.google.android.material.card.MaterialCardView>
 
-				<EditText
+				<com.bolimot.mindtheclub.customViews.EmoticonEditText
 					android:id="@+id/editTextMessage"
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"

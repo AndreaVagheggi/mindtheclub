@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="EmoticonTextView">
+        <!-- Size of MindTheClub's own emoticons over the size of the text. -->
+        <attr name="emoticonScale" format="float" />
+    </declare-styleable>
+</resources>
